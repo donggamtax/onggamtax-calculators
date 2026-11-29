@@ -349,12 +349,14 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return
 var $=function(s){return document.querySelector(s)};
 function val(k,def){var v=d(state.sel).v;return v[k]!==undefined?v[k]:(def||"")}
 function inp(k,ph,def){return '<input type="text" data-k="'+esc(k)+'" value="'+esc(val(k,def))+'" placeholder="'+(ph||"")+'" aria-label="'+esc(ph||k)+'">'}
-function nm(k,ph,def){return '<input type="text" class="num" inputmode="decimal" autocomplete="off" data-k="'+esc(k)+'" value="'+esc(val(k,def))+'" placeholder="'+(ph||"")+'" aria-label="'+esc(ph||"금액")+'">'}
+function nm(k,ph,def){return '<input type="text" class="num" inputmode="decimal" autocomplete="off" data-k="'+esc(k)+'" value="'+esc(dNum(val(k,def)))+'" placeholder="'+(ph||"")+'" aria-label="'+esc(ph||"금액")+'">'}
 function fmtNum(x){
   x=String(x).replace(/\+/g,"000");var neg=/^\s*-/.test(x),m=x.replace(/[^\d.]/g,""),i=m.indexOf("."),ip=i<0?m:m.slice(0,i),dp=i<0?null:m.slice(i+1).replace(/\./g,"");
   ip=ip.replace(/^0+(?=\d)/,"").replace(/\B(?=(\d{3})+(?!\d))/g,",");
   return (neg?"-":"")+ip+(dp!==null?"."+dp:"");
 }
+/* 숫자로만 된 값은 언제나 1,000,000 처럼 쉼표를 넣어 보여 준다("-"나 글자는 그대로) */
+function dNum(v){v=v==null?"":String(v);return /^\s*-?[\d,]+(\.\d+)?\s*$/.test(v)&&/\d/.test(v)?fmtNum(v.trim()):v}
 function applyNum(el){
   var raw=el.value,pos=el.selectionStart==null?raw.length:el.selectionStart,before=raw.slice(0,pos).replace(/\+/g,"000").replace(/[^\d.\-]/g,"").length;
   var f=fmtNum(raw);el.value=f;
@@ -707,8 +709,8 @@ function taxCompute(P,yr,isCorp){
 }
 function taxCell(P,res,c,id,raw,isPct){
   var key=P+c+"|"+id,ov=val(key),shown;
-  if(raw)shown=ov;
-  else shown=ov!==""?ov:(isPct?(res[c][id]*100).toFixed(1)+"%":fmtI(res[c][id]));
+  if(raw)shown=dNum(ov);
+  else shown=ov!==""?dNum(ov):(isPct?(res[c][id]*100).toFixed(1)+"%":fmtI(res[c][id]));
   var yc=c==="I"?" yr":"";
   if(isPct)return '<td class="c cc'+yc+'">'+shown+'</td>';
   var xr=id==="extra"&&(Number(String(shown).replace(/,/g,""))||0)!==0?" exr":"";
@@ -750,8 +752,8 @@ function paperTax(id){
     (hasB?'<div class="bw"><table class="ht tx bz" style="min-width:'+(res.B.ids.length*120+170)+'px"><tr><th>구분</th>'+res.B.ids.map(function(i){var q="b"+i+"|";return '<th class="bh">'+wn(P+q+"nm","사업자")+'<button type="button" class="mini" data-txdel="b:'+i+'" title="이 사업자 빼기">−</button></th>'}).join("")+'<th>합계</th></tr>'+
      [["rev","매출"],["cogs","매출원가"],["sga","판관비"],["inc","사업소득"]].map(function(r){var f=r[0];
       return '<tr'+(f==="inc"?' class="keyr"':'')+'><th>'+r[1]+'</th>'+res.B.ids.map(function(i){var q="b"+i+"|";
-       if(f!=="inc")return '<td class="cc rawc"><input type="text" class="num" inputmode="decimal" autocomplete="off" data-k="'+esc(P+q+f)+'" value="'+esc(val(P+q+f))+'" placeholder="0" aria-label="'+esc(r[1])+'"></td>';
-       return '<td class="cc'+(val(P+q+"inc")!==""?" ov":"")+'"><input type="text" class="num" inputmode="decimal" autocomplete="off" data-k="'+esc(P+q+"inc")+'" data-calc="B|inc'+i+'" value="'+esc(val(P+q+"inc")!==""?val(P+q+"inc"):fmtI(res.B["inc"+i]))+'" aria-label="사업소득"></td>'}).join("")+
+       if(f!=="inc")return '<td class="cc rawc"><input type="text" class="num" inputmode="decimal" autocomplete="off" data-k="'+esc(P+q+f)+'" value="'+esc(dNum(val(P+q+f)))+'" placeholder="0" aria-label="'+esc(r[1])+'"></td>';
+       return '<td class="cc'+(val(P+q+"inc")!==""?" ov":"")+'"><input type="text" class="num" inputmode="decimal" autocomplete="off" data-k="'+esc(P+q+"inc")+'" data-calc="B|inc'+i+'" value="'+esc(val(P+q+"inc")!==""?dNum(val(P+q+"inc")):fmtI(res.B["inc"+i]))+'" aria-label="사업소득"></td>'}).join("")+
        '<td class="c cc" data-bsum="'+f+'">'+fmtI(res.B[f])+'</td></tr>'}).join("")+'</table></div>':'')+
     '<button type="button" class="mini add" data-txadd="b">+ 사업자 넣기</button><div class="sub">합계가 가결산 수입금액·매출원가·판관비·사업소득금액에 들어갑니다(가결산 칸을 직접 적으면 그 값이 우선).</div></div>')+
    '</div>'+
@@ -1022,6 +1024,7 @@ document.addEventListener("focusout",function(e){
   var t=e.target;
   if(state.sel&&t&&t.tagName==="INPUT"&&t.classList.contains("num")&&t.dataset.k&&t.closest(".paper[data-vp],.paper[data-taxp]")&&/^[0,]*0(\.0*)?$/.test(t.value.trim())){t.value="-";d(state.sel).v[t.dataset.k]="-";touch()} /* 0을 넣으면 -로 표시 */
 });
+document.addEventListener("focusout",function(e){var t=e.target;if(!state.sel||!t||t.tagName!=="INPUT"||!t.classList.contains("num")||!t.dataset.k)return;var f=dNum(t.value);if(f!==t.value){t.value=f;d(state.sel).v[t.dataset.k]=f;touch()}},true); /* 칸을 떠날 때 쉼표가 빠진 숫자는 쉼표를 넣어 저장 */
 document.addEventListener("focusout",function(e){if(e.target.closest&&e.target.closest(".paper[data-vp]"))setTimeout(refreshVat,0)});
 document.addEventListener("focusin",function(e){var t=e.target;if(t&&t.tagName==="INPUT"&&t.classList.contains("num")&&t.closest(".paper[data-taxp],.paper[data-vp]"))setTimeout(function(){if(document.activeElement===t)t.select()},0)});
 document.addEventListener("focusout",function(e){if(e.target.closest&&e.target.closest(".paper[data-taxp]"))setTimeout(refreshTax,0)});
@@ -1103,7 +1106,7 @@ document.addEventListener("paste",function(e){
     line.forEach(function(v,ci){
       var cell=tr.cells[c0+ci];if(!cell)return;
       var el=cell.querySelector("input[data-k],select[data-k]");if(!el||el.type==="checkbox")return;
-      v=v.trim();
+      v=v.trim();if(el.classList.contains("num"))v=dNum(v);
       if(el.tagName==="SELECT"){var ok=[].some.call(el.options,function(o){return o.value===v||o.text===v});if(!ok&&v!=="")return}
       list.push({k:el.dataset.k,v:v});
     });
