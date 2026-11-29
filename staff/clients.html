@@ -211,14 +211,30 @@ body:has(.app[data-wide="1"]) .wrap{max-width:1700px}
 html[data-embed="1"] header h1,html[data-embed="1"] header .nav2,html[data-embed="1"] .lead{display:none}
 html[data-embed="1"] .wrap{padding-top:6px}
 .paper.taxp .tx{width:100%;table-layout:fixed}.paper.taxp .tx td.cc input{min-width:0;width:100%;text-align:right}.paper.taxp .tx td.c.cc{text-align:right;padding-right:8px}
-.paper.taxp .tx th.xn input{width:calc(100% - 24px)}.paper.taxp .tx:not(.sm) tr:first-child th:first-child{width:150px}.paper.taxp .tx:not(.sm) tr:first-child th:last-child{width:15%}
+.paper.taxp .tx th.xn input{width:calc(100% - 24px)}.paper.taxp .tx:not(.sm) tr:first-child th:first-child{width:146px}.paper.taxp .tx:not(.sm) tr:first-child th:last-child{width:21%}
 .paper.taxp .taxgrid{grid-template-columns:minmax(0,1fr) 380px;gap:12px 18px}.paper.taxp .taxgrid>div:first-child{overflow-x:auto}
 .paper.taxp .tx td.cc{text-align:right}.paper.taxp .tx td.cc input{text-align:right!important;padding-right:6px}
 .paper.taxp .tx tr.ratr td{font-weight:700}
 .paper.taxp .tx tr.credr td.cc,.paper.taxp .tx tr.credr td.cc input{color:#d62d2d!important;font-weight:700}
 .paper .ht tr:first-child>*{position:relative}.paper:not(.taxp){overflow-x:auto}.two>*{min-width:0;overflow-x:auto}.paper.taxp .tx th{position:relative}.rz{position:absolute;top:0;right:-3px;width:7px;height:100%;cursor:col-resize;z-index:2}.rz:hover{background:rgba(42,111,219,.35)}.rzr{position:absolute;left:0;bottom:-3px;width:100%;height:7px;cursor:row-resize;z-index:2}.rzr:hover{background:rgba(42,111,219,.35)}
 body:has(.app[data-tax="1"]) .wrap{max-width:1700px}
-@media (max-width:1500px){.paper.taxp .taxgrid{grid-template-columns:minmax(0,1fr)}}
+/* 세금예측 정돈: 오른쪽 세액공제 상자, 표 글자 크기 통일, 칸 경계 표시 */
+.paper.taxp{max-width:1250px}
+.paper.taxp .taxgrid{grid-template-columns:minmax(0,1fr) 430px}
+.paper.taxp .sm th,.paper.taxp .sm td,.paper.taxp .sm input,.paper.taxp .sm select,.paper.taxp .sm textarea.wn{font-size:12.5px}
+.paper.taxp .tx.dd{table-layout:fixed;width:100%}
+.paper.taxp .tx.dd tr:first-child th:nth-child(2),.paper.taxp .tx.dd tr:first-child th:nth-child(3){width:98px}
+.paper.taxp .tx.dd th.x{width:50px}.paper.taxp .tx.dd td.x{white-space:nowrap;padding:2px}.tx.dd td.x .mini{padding:0 4px;margin:0 1px}
+.tx.dd td.nm{width:auto;vertical-align:middle}.tx.dd td.nm textarea.wn{border-color:transparent;background:transparent;padding:3px 4px;width:100%;display:block}.tx.dd td.nm textarea.wn:focus{border-color:var(--line);background:var(--panel)}
+.tx.dd tbody[data-mtrows] th{font-weight:400}.tx.dd tr.cut td,.tx.dd tr.cut th{color:#d62d2d;font-weight:700}
+.tx.dd .mini.fx{opacity:.5}.tx.dd .mini.fx.on,.tx.dd tr:hover .mini.fx{opacity:1}
+.dflags{gap:2px 10px;margin:2px 4px 3px;font-size:11.5px}.dflags label.dfl{display:inline-flex;flex-direction:row;align-items:center;gap:3px;margin:0;font-size:11.5px;color:var(--ink)}.dflags select{font-size:11.5px!important}
+.smesel{display:flex!important;flex-direction:row!important;align-items:center;gap:6px;margin:0 0 6px;font-size:12.5px}.smesel select{width:auto;font-size:12.5px}.bzbox{margin-top:14px}.bzbox .sh .sub{font-weight:400}
+.paper.taxp .tx.bz th.bh .wn{height:auto;font-size:12.5px;line-height:1.35;padding:4px 20px;overflow:hidden;field-sizing:content}
+.paper.taxp .tx.bz th:first-child{width:90px}
+.paper.taxp .tx tr:first-child:hover .rz{border-right:2px dotted rgba(42,111,219,.55)}
+.paper.taxp .memo textarea{min-height:140px}
+@media (max-width:1350px){.paper.taxp .taxgrid{grid-template-columns:minmax(0,1fr)}}
 .paper.taxp .tx th{padding:3px 5px}.paper.taxp .tx td{padding:2px 4px}
 input.vauto,.ht input.vauto{color:var(--muted)}
 .oxc{display:flex;flex-wrap:wrap;gap:2px;align-items:center}.oxc select.ox{width:3.4em;min-width:0;flex:none;font-weight:700;text-align:center;padding:3px 0}.ht .oxc input[type=text]{min-width:64px;flex:1 1 64px;border-bottom:1px dotted var(--rule)}
@@ -634,20 +650,13 @@ function dedItem(P,i,isSME){
   return {i:i,name:nm,kind:val(P+"dk"+i)||df.kind,min:f("dm",df.min),nong:f("dg",df.nong),known:df.known,law:df.law,note:df.note};
 }
 var SME_OPT=[["sme","중소기업 (7%)"],["g1","중소기업 졸업 후 3년 이내 (8%)"],["g2","졸업 후 4~5년차 (9%)"],["gen","일반기업 (10~17%)"]];
-function mtBox(res,isCorp){ /* 예측 열 기준 최저한세·농특세 계산 내역 */
-  var e=res.I.eng,f=fmtI,row=function(a,b,c){return '<tr'+(c?' class="'+c+'"':'')+'><th>'+a+'</th><td class="c cc">'+b+'</td></tr>'};
-  return '<table class="ht tx sm mt">'+
-   row(isCorp?"산출세액":"사업소득분 산출세액"+(e.share<1?' <span class="sub">('+(e.share*100).toFixed(1)+'%)</span>':''),f(e.bizTax))+
-   row("최저한세액"+(isCorp?' <span class="sub">(과세표준×'+({sme:"7%",g1:"8%",g2:"9%",gen:"10~17%"})[res.sme]+')</span>':' <span class="sub">(3천만원 이하 35%·초과 45%)</span>'),f(e.minTax))+
-   row("최저한세 대상 공제·감면",f(e.subjSum))+
-   row("최저한세로 못 받는 금액",f(e.minCut),e.minCut>0?"cut":"")+
-   (e.shortCut>0?row("세액이 모자라 못 받는 금액",f(e.shortCut),"cut"):'')+
-   (e.carry>0?row('<span class="sub">└ 이월공제 가능(§144, 10년)</span>',f(e.carry)):'')+
-   row("실제 적용 공제·감면",f(e.allowed),"keyr")+
-   row("농특세 과세대상 감면액",f(e.nongBase))+
-   row("농어촌특별세 (×20%)",f(e.nong),"keyr")+'</table>'+
-   res.warn.map(function(w){return '<div class="mtw">⚠ '+esc(w)+'</div>'}).join("");
+function mtRows(res){ /* 세액공제·감면 표 아래: 최저한세(자동 계산)와, 걸려서 못 받는 금액이 있을 때만 그 줄 */
+  var f=fmtI,row=function(t,fn,c){return '<tr'+(c?' class="'+c+'"':'')+'><th>'+t+'</th>'+["I","K"].map(function(cc){return '<td class="c cc">'+fn(res[cc].eng)+'</td>'}).join("")+'<td class="x"></td></tr>'},has=function(k){return res.I.eng[k]>0||res.K.eng[k]>0};
+  return row("최저한세",function(e){return f(e.minTax)})+
+   (has("minCut")?row("최저한세로 제외",function(e){return e.minCut?f(e.minCut):"-"},"cut"):'')+
+   (has("shortCut")?row("세액 부족으로 제외",function(e){return e.shortCut?f(e.shortCut):"-"},"cut"):'');
 }
+function mtWarn(res){return res.warn.map(function(w){return '<div class="mtw">⚠ '+esc(w)+'</div>'}).join("")}
 function taxCompute(P,yr,isCorp){
   var R=function(k){var n=nvk(P,k);return n===null?0:n},O=function(k,def){var n=nvk(P,k);return n===null?def:n};
   var months=Math.max(1,Math.min(12,nvk(P,"months")||9));
@@ -680,7 +689,7 @@ function taxCompute(P,yr,isCorp){
     dl.forEach(function(i){var v=dp?O(k("d"+i),dp["d"+i]||0):R(k("d"+i));x["d"+i]=v;x.dsum+=v});
     /* 최저한세·농특세: 세액공제·감면 항목별 성격(최저한세 대상/농특세 대상)을 보고 tax-engine.js가 계산한다 */
     var bizI=Math.max(0,x.income+x.adj-x.loss),othI=Math.max(0,x.other-x.oexp);
-    x.eng=TaxEngine.compute({isCorp:isCorp,tax:x.tax,base:x.base,sme:sme,bizShare:bizI+othI>0?bizI/(bizI+othI):1,minOverride:nvk(P,k("min")),
+    x.eng=TaxEngine.compute({isCorp:isCorp,tax:x.tax,base:x.base,sme:sme,bizShare:bizI+othI>0?bizI/(bizI+othI):1,minOverride:null,
       items:items.map(function(it){return {name:it.name,kind:it.kind,min:it.min,nong:it.nong,amt:x["d"+it.i]}})});
     x.min=x.eng.minTax;
     var crOv=nvk(P,k("credit"));
@@ -706,6 +715,7 @@ function taxCell(P,res,c,id,raw,isPct){
   return '<td class="cc'+yc+xr+(raw?' rawc':'')+(!raw&&ov!==""?' ov':'')+'"><input type="text" class="num" inputmode="decimal" autocomplete="off" data-k="'+esc(key)+'"'+(raw?'':' data-calc="'+c+'|'+id+'"')+' value="'+esc(shown)+'"'+(raw?' placeholder="0"':'')+' aria-label="'+esc(id)+'"></td>';
 }
 function ny(h){return h.replace(/ yr( |")/g,function(m,t){return t})}
+var DFX={}; /* ⚙로 펼친 세액공제 줄(이 화면에서만 기억) */
 function paperTax(id){
   var D=d(state.sel),c=CLIENTS.filter(function(x){return x.id===state.sel})[0],P="tax|"+id+"|",name=D.tps.filter(function(x){return x.id===id})[0].name;
   var isCorp=c.type==="법인",yr=yearOf(name),res=taxCompute(P,yr,isCorp),yy=function(n){return String(n).slice(2)+"년"};
@@ -735,33 +745,31 @@ function paperTax(id){
      return '<tr'+(id2==="credit"?' class="credr"':kc)+'><th>'+r[1]+delb+'</th>'+taxCell(P,res,"I",id2,false)+taxCell(P,res,"J",id2,!!rawJ)+taxCell(P,res,"K",id2,!!raw)+'<td>'+inp(P+"note|"+id2,"",defNote[id2]||"")+'</td></tr>';
    }).join("")+'</table>'+
    '<div class="rowtools"><button type="button" class="mini add" data-txadd="x">+ 줄 추가(경비 항목)</button>'+(hiddenRows.length?'<span class="sub">뺀 줄 다시 넣기:</span>'+hiddenRows.map(function(r){return '<button type="button" class="mini add" data-txshow="'+r[0]+'">+ '+r[1]+'</button>'}).join(""):'')+'</div>'+
-   '<div class="sub" style="margin-top:4px">빨간 테두리가 '+yr+'년 예측입니다. 칸에 숫자를 직접 적으면 그 값이 쓰이고(노란색), 지우면 다시 자동 계산됩니다. 예측의 수입금액·매출원가·판관비는 가결산 ÷ 개월수 × 12 입니다. 줄 끝 "−"로 뺀 줄은 계산에서도 0으로 빠집니다.</div></div>'+
-   '<div class="side"><div class="sbox"><div class="sh">세액공제·감면 입력</div><table class="ht tx sm dd"><tr><th style="width:38%">항목</th><th>예측</th><th>전년도</th><th class="x"></th></tr>'+
-   res.items.map(function(it){var i=it.i,fk=function(s,on,lb,tt){return '<label class="dfl" title="'+esc(tt)+'"><input type="checkbox" data-txf="'+esc(P+s+i)+'"'+(on?' checked':'')+'>'+lb+'</label>'};
-     return ny('<tr><td class="nm">'+wn(P+"dn"+i,"항목",DED_NAMES[i]||"")+'<div class="dflags"><select data-k="'+esc(P+"dk"+i)+'" aria-label="감면/공제">'+["공제","감면"].map(function(o){return '<option'+(it.kind===o?' selected':'')+'>'+o+'</option>'}).join("")+'</select>'+
-       fk("dm",it.min,"최저","최저한세 적용 대상 (조특법 §132)"+(it.note?" · "+it.note:""))+fk("dg",it.nong,"농특","농어촌특별세 과세 대상 (농특세법 §5①1, 비과세 §4)")+
-       (it.law?'<span class="sub" title="항목명으로 자동 분류">'+esc(it.law)+'</span>':'<span class="sub dq">분류 확인</span>')+'</div></td>'+taxCell(P,res,"I","d"+i,false)+taxCell(P,res,"K","d"+i,true)+'<td class="x"><button type="button" class="mini" data-txdel="d:'+i+'" title="이 줄 빼기">−</button></td></tr>')}).join("")+
-   '<tr class="keyr"><th>합계</th>'+["I","K"].map(function(cc){return '<td class="c cc" data-dsum="'+cc+'">'+fmtI(res[cc].dsum)+'</td>'}).join("")+'<td class="x"></td></tr>'+
-   ny('<tr><th>최저한세</th>'+taxCell(P,res,"I","min",false)+taxCell(P,res,"K","min",false)+'<td class="x"></td></tr>')+'</table>'+
-   '<button type="button" class="mini add" data-txadd="d">+ 항목 넣기</button><div class="sub">항목마다 "최저"(최저한세 대상)·"농특"(농특세 대상)이 이름으로 자동 체크됩니다. 최저한세에 걸리는 만큼 빼고 남은 금액이 "세액공제 및 감면"에, 농특세 대상 금액의 20%가 "농어촌특별세"에 들어갑니다. 창업감면을 100% 받는 해는 "최저"를 풀어 주세요.</div></div>'+
-   '<div class="sbox"><div class="sh">최저한세·농특세 계산 ('+yr+'년 예측)</div>'+(isCorp?'<label class="inl" style="display:block;margin-bottom:4px">기업 구분 <select data-k="'+esc(P+"sme")+'">'+SME_OPT.map(function(o){return '<option value="'+o[0]+'"'+(res.sme===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join("")+'</select></label>':'')+
-   '<div data-mtbox>'+mtBox(res,isCorp)+'</div><div class="sub">근거: 조특법 §132·§144, 조특령 §126⑤(공제 먼저, 다음 감면 순으로 배제), 농특세법 §4·§5, 국세청 소득세과-716(사업소득분 산출세액 안분)</div></div>'+
-   (isCorp?'':'<div class="sbox"><div class="sh">사업자별 가결산 (사업자가 여러 개일 때)</div>'+
-    (hasB?'<div class="bw"><table class="ht tx bz" style="min-width:'+(res.B.ids.length*96+150)+'px"><tr><th>구분</th>'+res.B.ids.map(function(i){var q="b"+i+"|";return '<th class="bh">'+wn(P+q+"nm","사업자")+'<button type="button" class="mini" data-txdel="b:'+i+'" title="이 사업자 빼기">−</button></th>'}).join("")+'<th>합계</th></tr>'+
+   '<div class="sub" style="margin-top:4px">빨간 테두리가 '+yr+'년 예측입니다. 숫자를 직접 적으면 그 값이 쓰이고(노란색), 지우면 자동 계산으로 돌아갑니다. 예측의 수입금액·매출원가·판관비는 가결산 ÷ 개월수 × 12 입니다. 머리글 칸 경계를 끌면 너비를 바꿀 수 있고, 더블클릭하면 처음 크기로 돌아갑니다.</div>'+
+   (isCorp?'':'<div class="sbox bzbox"><div class="sh">사업자별 가결산 <span class="sub">(사업자가 여러 개일 때)</span></div>'+
+    (hasB?'<div class="bw"><table class="ht tx bz" style="min-width:'+(res.B.ids.length*120+170)+'px"><tr><th>구분</th>'+res.B.ids.map(function(i){var q="b"+i+"|";return '<th class="bh">'+wn(P+q+"nm","사업자")+'<button type="button" class="mini" data-txdel="b:'+i+'" title="이 사업자 빼기">−</button></th>'}).join("")+'<th>합계</th></tr>'+
      [["rev","매출"],["cogs","매출원가"],["sga","판관비"],["inc","사업소득"]].map(function(r){var f=r[0];
       return '<tr'+(f==="inc"?' class="keyr"':'')+'><th>'+r[1]+'</th>'+res.B.ids.map(function(i){var q="b"+i+"|";
        if(f!=="inc")return '<td class="cc rawc"><input type="text" class="num" inputmode="decimal" autocomplete="off" data-k="'+esc(P+q+f)+'" value="'+esc(val(P+q+f))+'" placeholder="0" aria-label="'+esc(r[1])+'"></td>';
        return '<td class="cc'+(val(P+q+"inc")!==""?" ov":"")+'"><input type="text" class="num" inputmode="decimal" autocomplete="off" data-k="'+esc(P+q+"inc")+'" data-calc="B|inc'+i+'" value="'+esc(val(P+q+"inc")!==""?val(P+q+"inc"):fmtI(res.B["inc"+i]))+'" aria-label="사업소득"></td>'}).join("")+
        '<td class="c cc" data-bsum="'+f+'">'+fmtI(res.B[f])+'</td></tr>'}).join("")+'</table></div>':'')+
-    '<button type="button" class="mini add" data-txadd="b">+ 사업자 넣기</button><div class="sub">사업자를 넣으면 이 합계가 가결산 수입금액·매출원가·판관비·사업소득금액에 자동으로 들어갑니다(가결산 칸을 직접 적으면 그 값이 우선).</div></div>')+
-   '</div><div class="memo"><div class="sh">특이사항 · 상담 메모</div><textarea data-k="'+esc(P+"memo")+'" rows="12" placeholder="이 업체의 특이사항, 상담 내용, 절세 방향, 확인할 것 등을 자유롭게 적어두세요.">'+esc(val(P+"memo"))+'</textarea></div></div></div>';
+    '<button type="button" class="mini add" data-txadd="b">+ 사업자 넣기</button><div class="sub">합계가 가결산 수입금액·매출원가·판관비·사업소득금액에 들어갑니다(가결산 칸을 직접 적으면 그 값이 우선).</div></div>')+
+   '</div>'+
+   '<div class="side"><div class="sbox"><div class="sh">세액공제·감면</div>'+(isCorp?'<label class="inl smesel">최저한세 기업 구분 <select data-k="'+esc(P+"sme")+'">'+SME_OPT.map(function(o){return '<option value="'+o[0]+'"'+(res.sme===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join("")+'</select></label>':'')+'<div class="bw"><table class="ht tx sm dd"><tr><th>항목</th><th>예측</th><th>전년도</th><th class="x"></th></tr>'+
+   res.items.map(function(it){var i=it.i,open=!it.known||DFX[P+i],fk=function(s,on,lb,tt){return '<label class="dfl" title="'+esc(tt)+'"><input type="checkbox" data-txf="'+esc(P+s+i)+'"'+(on?' checked':'')+'>'+lb+'</label>'};
+     return ny('<tr><td class="nm">'+wn(P+"dn"+i,"항목",DED_NAMES[i]||"")+(open?'<div class="dflags">'+(it.known?'':'<span class="dq">분류 확인:</span>')+'<select data-k="'+esc(P+"dk"+i)+'" aria-label="감면/공제">'+["공제","감면"].map(function(o){return '<option'+(it.kind===o?' selected':'')+'>'+o+'</option>'}).join("")+'</select>'+
+       fk("dm",it.min,"최저한세 대상",it.note||"")+fk("dg",it.nong,"농특세 대상","")+'</div>':'')+'</td>'+taxCell(P,res,"I","d"+i,false)+taxCell(P,res,"K","d"+i,true)+
+       '<td class="x"><button type="button" class="mini fx'+(open?' on':'')+'" data-dfx="'+esc(P+i)+'" title="최저한세·농특세 대상 바꾸기 (항목명으로 자동 분류됨)">⚙</button><button type="button" class="mini" data-txdel="d:'+i+'" title="이 줄 빼기">−</button></td></tr>')}).join("")+
+   '<tr class="keyr"><th>합계</th>'+["I","K"].map(function(cc){return '<td class="c cc" data-dsum="'+cc+'">'+fmtI(res[cc].dsum)+'</td>'}).join("")+'<td class="x"></td></tr>'+
+   '<tbody data-mtrows>'+mtRows(res)+'</tbody></table></div><div data-mtw>'+mtWarn(res)+'</div>'+
+   '<button type="button" class="mini add" data-txadd="d">+ 항목 넣기</button><div class="sub">최저한세·농특세 대상은 항목명으로 자동 분류되고, 최저한세에 걸리는 금액은 빼고 "세액공제 및 감면"에 들어갑니다. 바꿀 때만 ⚙를 누르세요(창업감면 100%인 해 등).</div></div></div>'+
+   '</div><div class="memo"><div class="sh">특이사항 · 상담 메모</div><textarea data-k="'+esc(P+"memo")+'" rows="12" placeholder="이 업체의 특이사항, 상담 내용, 절세 방향, 확인할 것 등을 자유롭게 적어두세요.">'+esc(val(P+"memo"))+'</textarea></div></div>';
   return h;
 }
 /* 칸보다 숫자가 길면 글자를 조금씩 줄여서 칸 안에 맞춘다(칸을 넓히면 다시 커진다) */
 function fitTaxIn(el){
   if(!el||!el.closest||!el.closest("table.dd,table.bz"))return;
-  el.style.fontSize="";var sz=parseFloat(getComputedStyle(el).fontSize)||11.5;
-  while(el.scrollWidth>el.clientWidth&&sz>8){sz-=.5;el.style.fontSize=sz+"px"}
+  el.style.fontSize=""; /* 글자 크기는 줄이지 않고 표 전체를 같은 크기로 둔다(칸이 좁으면 칸을 넓힌다) */
 }
 function fitAllTax(){[].forEach.call(document.querySelectorAll("table.dd input.num,table.bz input.num"),fitTaxIn)}
 /* 표 칸 너비: 머리글 경계를 끌어 조정(브라우저에 저장), 더블클릭하면 처음 크기. 세금예측·부가세·소득세·법인세 표 공통 */
@@ -770,8 +778,8 @@ function rzTables(){return [].slice.call(document.querySelectorAll(".paper table
   if(t.classList.contains("in")||(t.classList.contains("sm")&&!t.classList.contains("dd"))||!t.rows.length)return false;
   return [].every.call(t.rows[0].cells,function(c){return c.colSpan===1&&c.rowSpan===1})})}
 function rzKey(t){
-  if(t.classList.contains("bz"))return "tax.cw.bz."+t.rows[0].cells.length;
-  if(t.classList.contains("dd"))return "tax.cw.dd."+t.rows[0].cells.length;
+  if(t.classList.contains("bz"))return "tax.cw2.bz."+t.rows[0].cells.length;
+  if(t.classList.contains("dd"))return "tax.cw2.dd."+t.rows[0].cells.length;
   var p=t.closest(".paper");if(p.dataset.taxp!==undefined)return TXW_KEY;
   var kind=p.dataset.vp!==undefined?"vp":state.tab,idx=rzTables().filter(function(x){return x.closest(".paper")===p}).indexOf(t);
   return "tbl.cw."+kind+"."+idx;
@@ -794,9 +802,7 @@ function applyTaxW(){
 var BZH_KEY="tax.rh.bz";
 function bzGet(t){try{var a=JSON.parse(localStorage.getItem(BZH_KEY)||"null");return a&&a.length===t.rows.length&&a.every(function(n){return n>=20})?a:null}catch(e){return null}}
 function fitBzName(el,h){
-  el.style.height=Math.max(16,h-10)+"px";el.style.fontSize="";
-  var sz=parseFloat(getComputedStyle(el).fontSize)||12;
-  while(el.scrollHeight>el.clientHeight+1&&sz>7){sz-=.5;el.style.fontSize=sz+"px"}
+  el.style.fontSize="";el.style.height="auto";el.style.height=Math.max(el.scrollHeight,h-10)+"px";
 }
 function applyBzH(){
   [].forEach.call(document.querySelectorAll(".paper table.bz"),function(t){
@@ -854,7 +860,7 @@ function refreshTax(){
       el.value=fmtI(res[pr[0]][pr[1]]);fitTaxIn(el);
     });
     p.querySelectorAll("[data-dsum]").forEach(function(td){td.textContent=fmtI(res[td.dataset.dsum].dsum)});
-    p.querySelectorAll("[data-mtbox]").forEach(function(b){b.innerHTML=mtBox(res,isCorp)});
+    p.querySelectorAll("[data-mtrows]").forEach(function(b){b.innerHTML=mtRows(res)});p.querySelectorAll("[data-mtw]").forEach(function(b){b.innerHTML=mtWarn(res)});
     p.querySelectorAll('input[data-k$="|extra"]').forEach(function(el){var td=el.closest("td");if(td)td.classList.toggle("exr",(Number(String(el.value).replace(/,/g,""))||0)!==0)});
     p.querySelectorAll("[data-bsum]").forEach(function(td){td.textContent=fmtI(res.B[td.dataset.bsum])});
     p.querySelectorAll("td[data-krev]").forEach(function(td){td.textContent=fmtI(res.I.rev+res.I.other)});
@@ -948,6 +954,7 @@ document.addEventListener("click",function(e){
   else if(e.target.closest("[data-askno]")){state.ask=null;drawDetail()}
   else if((t=e.target.closest("[data-delp]"))){var k3=t.dataset.delp,list3=LISTOF(D,k3),cur3=state[k3];
     var i3=list3.findIndex(function(x){return x.id===cur3});list3.splice(i3,1);dropPrefix(PREF[k3]+cur3+"|");state[k3]=null;state.ask=null;drawDetail()}
+  else if((t=e.target.closest("[data-dfx]"))){DFX[t.dataset.dfx]=!DFX[t.dataset.dfx];drawDetail()}
   else if((t=e.target.closest("[data-txadd],[data-txdel],[data-txshow]"))){var holder=t.closest(".paper[data-taxp]");if(holder){var TP=holder.dataset.taxp,V=D.v,LK={d:["dl","0,1,2,3"],b:["bl",""],x:["xl",""]};
     var gl=function(key,def){return (V[key]!==undefined?V[key]:def).split(",").filter(Boolean)};
     if(t.dataset.txadd){var cf=LK[t.dataset.txadd],ls=gl(TP+cf[0],cf[1]),nx=ls.reduce(function(m,x){return Math.max(m,+x+1)},0);ls.push(String(nx));V[TP+cf[0]]=ls.join(",")}
@@ -1210,10 +1217,22 @@ document.addEventListener("click",function(e){
   loadCap(function(err){
     if(err||!window.html2canvas){b.textContent=old;if(gotBlob)gotBlob.rej(new Error("load"));alert("그림 저장 기능을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.");return}
     clearSel();
-    window.html2canvas(paper,{scale:2,backgroundColor:"#ffffff",useCORS:true,onclone:function(doc){
-      doc.querySelectorAll("[data-savepic],.closebtn,.att,.mini,.add").forEach(function(x){x.style.display="none"});
-      doc.querySelectorAll("input").forEach(function(i){i.setAttribute("placeholder","")});doc.querySelectorAll(".help").forEach(function(x){x.style.display="none"});doc.querySelectorAll(".rdel").forEach(function(x){x.style.display="none"});doc.querySelectorAll(".rowtools").forEach(function(x){x.style.display="none"});doc.querySelectorAll("textarea").forEach(function(t){var dv=doc.createElement("div");dv.textContent=t.value;dv.style.cssText="white-space:pre-wrap;line-height:1.55;padding:10px;border:1px solid #ccd;border-radius:8px;min-height:"+(t.value?0:60)+"px";if(!t.value){dv.parentNode;}t.parentNode.replaceChild(dv,t)});
+    var capW=paper.dataset.taxp!==undefined?1250:Math.max(800,paper.scrollWidth);
+    window.html2canvas(paper,{scale:2,backgroundColor:"#ffffff",useCORS:true,windowWidth:capW+120,width:capW,onclone:function(doc){
+      var win=doc.defaultView,cp=doc.querySelector('.paper[data-pid="'+paper.dataset.pid+'"]')||doc.querySelector(".paper");
+      doc.querySelectorAll("[data-savepic],.closebtn,.att,.mini,.add,.help,.rdel,.rowtools,.rz,.rzr,.dflags,.sm td.x,.sm th.x").forEach(function(x){x.style.display="none"});
       doc.querySelectorAll(".paper").forEach(function(p){p.style.overflow="visible";p.style.maxWidth="none"});
+      if(cp){cp.style.width=capW+"px";cp.style.margin="0";cp.style.border="0";cp.classList.add("cap")}
+      doc.querySelectorAll(".bw,.taxgrid>div,.two>*").forEach(function(x){x.style.overflow="visible"});
+      /* 입력칸(input·select·textarea)은 그림에서 글자가 잘리거나 어긋나므로 같은 모양의 글자로 바꾼다 */
+      [].slice.call(cp?cp.querySelectorAll("input,select,textarea"):[]).forEach(function(el){
+        if(el.type==="checkbox"||el.type==="radio"||el.type==="file"||el.offsetParent===null)return;
+        var cs=win.getComputedStyle(el),tx=el.tagName==="SELECT"?(el.options[el.selectedIndex]||{}).text||"":el.value,isMemo=el.tagName==="TEXTAREA"&&!el.classList.contains("wn");
+        var sp=doc.createElement(isMemo?"div":"span");sp.textContent=tx;
+        sp.style.cssText="display:"+(el.classList.contains("mo")?"inline-block":"block")+";box-sizing:border-box;white-space:"+(el.tagName==="TEXTAREA"?"pre-wrap":el.classList.contains("num")?"nowrap":"normal")+";overflow-wrap:anywhere;font-family:"+cs.fontFamily+";font-size:"+cs.fontSize+";font-weight:"+cs.fontWeight+";color:"+cs.color+";text-align:"+cs.textAlign+";line-height:1.4;padding:"+(isMemo?"10px":cs.paddingTop+" "+cs.paddingRight+" "+cs.paddingBottom+" "+cs.paddingLeft)+(isMemo?";border:1px solid #ccd;border-radius:8px;line-height:1.55":"");
+        if(isMemo&&!tx){var m=el.closest(".memo");if(m){m.style.display="none";return}}
+        el.parentNode.replaceChild(sp,el);
+      });
     }}).then(function(cv){
       b.textContent=old;
       var title=(paper.querySelector("h2.ttl")||{}).textContent||"서식",nm=((CLIENTS.filter(function(x){return x.id===state.sel})[0]||{}).name||"")+" "+title.trim();
