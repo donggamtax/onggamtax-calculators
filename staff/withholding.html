@@ -329,7 +329,7 @@ function drawMonth(){
       '<td class="ac">'+(S.sort||isPin(r)?'':'<button type="button" class="mv" data-mv="'+esc(r.id)+'" data-d="-1" title="위로" aria-label="위로">▲</button><button type="button" class="mv" data-mv="'+esc(r.id)+'" data-d="1" title="아래로" aria-label="아래로">▼</button>')+'<button type="button" class="rm'+(S.rmAsk===r.id?" cf":"")+'" data-rm="'+esc(r.id)+'" title="이 달에서 업체 빼기">'+(S.rmAsk===r.id?"빼기 확인":"빼기")+'</button></td></tr>').join("")
     :'<tr><td colspan="'+(cs.length+2)+'" class="sub" style="padding:16px;text-align:left">'+(S.rows.length?'조건에 맞는 업체가 없습니다.':'아직 업체가 없습니다. 아래 "엑셀 파일에서 가져오기"로 엑셀 시트를 그대로 넣거나, 업체를 한 곳씩 추가하세요.')+'</td></tr>')+
     '</tbody></table></div>';
-  h+='<p class="sub legend"><span>체크 칸: <b>11/5</b>처럼 날짜를 적거나 <kbd>.</kbd> 또는 더블클릭하면 오늘 날짜</span><span><b>-</b> 해당없음(회색)</span><span><b style="color:var(--eq-i)">=</b> 전월과 같음(파란 칸)</span><span>빗금 칸: 소득 구분에 ㅇ이 없어 닫힌 지급명세</span><span><b>x</b> 빨간색</span><span>최종완료 칸이 채워지면 초록색 줄</span><span>소득 구분 칸은 더블클릭하면 ㅇ ↔ -</span><span>칸을 끌거나 <kbd>Shift</kbd>+클릭으로 여러 칸 고르기 → <kbd>Ctrl</kbd>+<kbd>C</kbd> 복사, <kbd>Ctrl</kbd>+<kbd>V</kbd> 붙여넣기, <kbd>Delete</kbd> 지우기</span><span><kbd>Ctrl</kbd>+<kbd>Z</kbd> 되돌리기, <kbd>Ctrl</kbd>+<kbd>Y</kbd> 다시 하기</span><span>머리글을 누르면 정렬(▲ 오름 ▼ 내림), 왼쪽 번호(≡)를 끌거나 오른쪽 ▲▼로 업체 순서 바꾸기</span></p>';
+  h+='<p class="sub legend"><span>체크 칸: <b>11/5</b>처럼 날짜를 적거나 <kbd>.</kbd> 또는 더블클릭하면 오늘 날짜</span><span><b>-</b> 해당없음(회색)</span><span><b style="color:var(--eq-i)">=</b> 전월과 같음(파란 칸)</span><span>빗금 칸: 소득 구분에 ㅇ이 없어 닫힌 지급명세</span><span><b>x</b> 빨간색</span><span>최종완료 칸이 채워지면 초록색 줄</span><span>소득 구분 칸은 더블클릭하면 ㅇ ↔ -</span><span>화살표 <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd>로 칸 이동</span><span>칸을 끌거나 <kbd>Shift</kbd>+클릭으로 여러 칸 고르기 → <kbd>Ctrl</kbd>+<kbd>C</kbd> 복사, <kbd>Ctrl</kbd>+<kbd>V</kbd> 붙여넣기, <kbd>Delete</kbd> 지우기</span><span><kbd>Ctrl</kbd>+<kbd>Z</kbd> 되돌리기, <kbd>Ctrl</kbd>+<kbd>Y</kbd> 다시 하기</span><span>머리글을 누르면 정렬(▲ 오름 ▼ 내림), 왼쪽 번호(≡)를 끌거나 오른쪽 ▲▼로 업체 순서 바꾸기</span></p>';
   h+='<div class="row"><button class="btn ghost sm" id="imp">엑셀 파일에서 가져오기</button><button class="btn ghost sm" id="exp">엑셀로 내려받기</button><button class="btn ghost sm" id="cedit">열 편집 (지급명세서 등 추가)</button>'+
     (!S.canDelete?'':S.delAsk?'<span class="err">이 달의 체크 기록이 모두 사라집니다.</span><button class="btn danger sm" id="delyes">삭제 확인</button><button class="btn ghost sm" id="delno">취소</button>':'<button class="btn ghost sm" id="del">이 달 삭제…</button>')+'</div>';
   h+='</div>';
@@ -698,6 +698,12 @@ function undoRedo(back){
 }
 
 /* 엔터·위아래 화살표로 위아래 칸 이동 (엑셀처럼) */
+/* 왼쪽·오른쪽 화살표로 옆 칸 이동 */
+function moveH(el,d){
+  let td=el.closest("td");
+  do{td=d>0?td.nextElementSibling:td.previousElementSibling}while(td&&!td.querySelector("[data-k]"));
+  const n=td&&td.querySelector("[data-k]");if(n){n.focus();if(n.select)n.select();SEL={a:posOf(n),b:posOf(n)};n.closest("td").scrollIntoView({block:"nearest",inline:"nearest"})}
+}
 function moveV(el,d){
   const tr=el.closest("tr"),k=el.dataset.k;let x=tr;
   do{x=d>0?x.nextElementSibling:x.previousElementSibling}while(x&&!x.dataset.row);
@@ -731,8 +737,17 @@ document.addEventListener("keydown",e=>{
     if(onGrid)return;
   }
   if(!inCell)return;
-  if(e.key==="Enter"||e.key==="ArrowDown"){if(t.tagName==="SELECT"&&e.key==="ArrowDown")return;e.preventDefault();if(t.tagName==="INPUT")saveCell(t,t.value);moveV(t,1)}
-  else if(e.key==="ArrowUp"&&t.tagName!=="SELECT"){e.preventDefault();saveCell(t,t.value);moveV(t,-1)}
+  if(e.altKey||mod)return; /* Alt+↓ 등은 목록 열기 같은 기본 동작 */
+  if(e.key==="Enter"||e.key==="ArrowDown"){e.preventDefault();if(t.tagName==="INPUT")saveCell(t,t.value);moveV(t,1)}
+  else if(e.key==="ArrowUp"){e.preventDefault();if(t.tagName==="INPUT")saveCell(t,t.value);moveV(t,-1)}
+  else if(e.key==="ArrowLeft"||e.key==="ArrowRight"){
+    if(e.shiftKey)return;const d=e.key==="ArrowRight"?1:-1;
+    /* 글자 칸은 커서가 글 끝(→)·처음(←)에 있거나 글 전체가 선택돼 있을 때 옆 칸으로 */
+    const ct=(cols().find(c=>c.k===t.dataset.k)||{}).t;
+    /* 체크·ㅇ/- 칸은 글이 짧아서 항상 옆 칸으로 */
+    if(t.tagName==="INPUT"&&ct!=="chk"&&ct!=="ox"){const a=t.selectionStart,b=t.selectionEnd,n=t.value.length,all=a===0&&b===n;if(!all&&!(a===b&&(d>0?a===n:a===0)))return}
+    e.preventDefault();if(t.tagName==="INPUT")saveCell(t,t.value);moveH(t,d);
+  }
   else if(e.key==="Escape"&&t.tagName==="INPUT"){const r=rowById(t.dataset.id),c=cols().find(x=>x.k===t.dataset.k);t.value=c&&c.t==="chk"?fmt(r.d[t.dataset.k]):(r.d[t.dataset.k]||"");t.blur()}
 });
 
