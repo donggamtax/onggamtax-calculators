@@ -64,6 +64,7 @@ function route(req) {
   if (!session) throw fail("다시 로그인해 주세요.", 401);
   const who = session.user;
 
+  if (action.indexOf("auto.") === 0) return autoRoute(action, req, who); // 자동분개는 Auto.gs 파일에 따로 있다
   switch (action) {
     case "config": return staffConfig(p);
     case "password.change": return passwordChange(req, who, p);
@@ -1268,6 +1269,7 @@ function checkToken(token, secret) {
 // 스크립트 편집기에서 한 번 실행하면 시트 탭을 만들고 권한 승인 창을 띄운다
 function setup() {
   clSheet(CL_SHEET, CL_COLS); clSheet(CD_SHEET, CD_COLS); clSheet(LOG_SHEET, LOG_COLS); clSheet(TPL_SHEET, TPL_COLS);
+  autoSetup();
   const p = props();
   Logger.log("SESSION_SECRET: " + (p.SESSION_SECRET ? "있음" : "없음") + " / STAFF_PASSWORD: " + (p.STAFF_PASSWORD ? "있음" : "없음") + " / STAFF_USERS: " + Object.keys(parseUsers(p.STAFF_USERS)).length + "명");
 }

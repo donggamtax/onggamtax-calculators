@@ -54,6 +54,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 #progressFrame[hidden]{display:none}
 #whFrame{display:block;width:100%;height:calc(100vh - 130px);min-height:560px;border:0;background:transparent}
 #whFrame[hidden]{display:none}
+#autoFrame{display:block;width:100%;height:calc(100vh - 130px);min-height:560px;border:0;background:transparent}
+#autoFrame[hidden]{display:none}
 .err{color:var(--stamp);font-size:14px;font-weight:600}
 
 /* 본문 */
@@ -135,6 +137,7 @@ button,input,select,textarea{font:inherit;color:inherit}
   <button type="button" role="tab" data-tab="clients" aria-selected="false">업체별 기장</button>
   <button type="button" role="tab" data-tab="wh" aria-selected="false">원천세</button>
   <button type="button" role="tab" data-tab="progress" aria-selected="false">진도체크</button>
+  <button type="button" role="tab" data-tab="auto" aria-selected="false">자동분개</button>
   <button type="button" role="tab" data-tab="tpl" aria-selected="false">안내문·템플릿</button>
   <button type="button" role="tab" data-tab="guide" aria-selected="false">고객 안내</button>
   <button type="button" role="tab" data-tab="notice" aria-selected="false">공지·매뉴얼</button>
@@ -145,6 +148,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 <iframe id="clientsFrame" title="업체별 기장" allow="clipboard-write" hidden></iframe>
 <iframe id="whFrame" title="원천세" hidden></iframe>
 <iframe id="progressFrame" title="진도체크" hidden></iframe>
+<iframe id="autoFrame" title="자동분개" hidden></iframe>
 
 
 <script src="config.js"></script>
@@ -169,7 +173,7 @@ async function api(action, data = {}){
 }
 
 // ── 로그인 ──
-function showApp(on){ $("#loginView").hidden = on; $("#tabs").hidden = !on; $("#logout").hidden = !on; $("#pwBtn").hidden = !on; $("#who").hidden = !on; if(on){ if(!PEOPLE.length) api("config").then(cf => { PEOPLE = cf.people || []; }).catch(() => {}); $("#who").textContent = store.get("staff.who") ? store.get("staff.who") + " 님" : ""; showTab(new URLSearchParams(location.search).get("tab") || store.get("staff.tab") || "clients"); } else { $("#boardView").hidden = true; $("#clientsFrame").hidden = true; $("#progressFrame").hidden = true; $("#whFrame").hidden = true; } }
+function showApp(on){ $("#loginView").hidden = on; $("#tabs").hidden = !on; $("#logout").hidden = !on; $("#pwBtn").hidden = !on; $("#who").hidden = !on; if(on){ if(!PEOPLE.length) api("config").then(cf => { PEOPLE = cf.people || []; }).catch(() => {}); $("#who").textContent = store.get("staff.who") ? store.get("staff.who") + " 님" : ""; showTab(new URLSearchParams(location.search).get("tab") || store.get("staff.tab") || "clients"); } else { $("#boardView").hidden = true; $("#clientsFrame").hidden = true; $("#progressFrame").hidden = true; $("#whFrame").hidden = true; $("#autoFrame").hidden = true; } }
 function logout(){ token = null; store.set("staff.token", null); try{ sessionStorage.removeItem("staff.clients.light"); }catch{} showApp(false); }
 $("#logout").onclick = logout;
 $("#pwBtn").onclick = () => { ["#pwCur","#pwNew","#pwNew2"].forEach(i => $(i).value = ""); $("#pwErr").hidden = true; $("#pwOk").hidden = true; $("#pwDlg").showModal(); $("#pwCur").focus(); };
@@ -209,7 +213,7 @@ const BOARD_UI = {
 let guideKey = null; // 고객용 링크 키(서버 설정). null=아직 안 불러옴
 const boards = {}; // board → { items, q, cat, editing, open }
 function showTab(tab){
-  if(!BOARD_UI[tab] && tab !== "leave" && tab !== "clients" && tab !== "progress" && tab !== "wh") tab = "clients";
+  if(!BOARD_UI[tab] && tab !== "leave" && tab !== "clients" && tab !== "progress" && tab !== "wh" && tab !== "auto") tab = "clients";
   store.set("staff.tab", tab);
   document.querySelectorAll("#tabs [data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
   // 업체별 기장은 같은 화면 안에서 열고(처음 한 번만 불러옴), 다른 메뉴로 갔다 와도 입력 중이던 화면이 그대로 남는다
@@ -219,6 +223,13 @@ function showTab(tab){
   pf.hidden = tab !== "progress";
   const wf = $("#whFrame");
   wf.hidden = tab !== "wh";
+  const af = $("#autoFrame");
+  af.hidden = tab !== "auto";
+  if(tab === "auto"){
+    $("#boardView").hidden = true;
+    if(!af.getAttribute("src")) af.src = "auto.html?v=20261203a";
+    return;
+  }
   if(tab === "wh"){
     $("#boardView").hidden = true;
     if(!wf.getAttribute("src")) wf.src = "withholding.html?v=20261130a";
