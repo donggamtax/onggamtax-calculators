@@ -83,6 +83,7 @@ table.co td input[type=text]:focus{border-color:var(--accent);background:var(--p
 .rb{border:1px solid var(--line);background:none;color:var(--ink);border-radius:5px;font:inherit;font-size:12px;padding:2px 8px;cursor:pointer;white-space:nowrap}
 .rb.has{border-color:var(--accent);color:var(--accent)}
 tr.exp td{background:var(--soft);padding:10px 12px}
+.info select,.info input{background:var(--panel)}.info .fname{width:220px}
 .rgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:1100px}
 .rgrid label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--accent);min-width:0}
 .rgrid textarea{min-height:120px;font-weight:400;background:var(--panel)}
@@ -288,7 +289,16 @@ function rowEl(c){
     ta.addEventListener("blur",()=>{if(timers.has(id+"r"+t)){clearTimeout(timers.get(id+"r"+t));timers.delete(id+"r"+t);saveRules(id,t)}});
     r.rules[t]={ta,base:""};const na=el("span",{class:"na",text:"통장분개는 법인만 합니다."});r.rlabels[t]={lb:el("label",{},t,ta,na),na};grid.append(r.rlabels[t].lb)});
   r.meta=el("span",{class:"sub"});
-  r.exp=el("tr",{class:"exp"},el("td",{colspan:"12"},el("div",{class:"row",style:"margin-top:0"},el("h2",{text:"업체별 규칙"}),r.meta,el("button",{type:"button",class:"btn ghost sm",text:"이 업체 수정 이력",onclick:()=>openHist({target:String(id),title:c.name+" 수정 이력"})})),grid));
+  /* 업체 정보(업체명·개인/법인·기장/신고·담당자·상태): 업체별 기장 명단과 같은 자료라 여기서 고치면 그쪽에도 바로 반영된다 */
+  const sel=(k,opts,lb)=>{const x=el("select",{"aria-label":lb},...opts.map(o=>el("option",{value:o,text:o||"담당자 없음"})));x.addEventListener("change",()=>saveMeta(id,{[k]:x.value}));return x};
+  r.fName=el("input",{type:"text","aria-label":"업체명",class:"fname"});
+  r.fName.addEventListener("input",()=>later(id+"name",900,()=>{const v=r.fName.value.trim();if(v)saveMeta(id,{name:v})}));
+  r.fName.addEventListener("blur",()=>{if(!r.fName.value.trim())r.fName.value=c.name});
+  r.fType=sel("type",["개인","법인"],"개인/법인");r.fSvc=sel("svc",["기장","신고"],"기장/신고");
+  r.fOwner=sel("owner",["",...S.people],"담당자");r.fStatus=sel("status",["거래중","폐업","이탈"],"상태");
+  const info=el("div",{class:"row info",style:"margin-top:0"},el("h2",{text:"업체 정보"}),r.fName,r.fType,r.fSvc,r.fOwner,r.fStatus,el("span",{class:"sub",text:"업체별 기장 명단에도 함께 반영됩니다."}));
+  r.exp=el("tr",{class:"exp"},el("td",{colspan:"12"},info,el("div",{class:"row"},el("h2",{text:"업체별 규칙"}),r.meta,el("button",{type:"button",class:"btn ghost sm",text:"이 업체 수정 이력",onclick:()=>openHist({target:String(id),title:c.name+" 수정 이력"})})),grid));
+  r.nm.title="눌러서 업체 정보·규칙 펼치기";r.nm.style.cursor="pointer";r.nm.addEventListener("click",()=>{S.open.has(id)?S.open.delete(id):S.open.add(id);render()});
   S.rowEls.set(id,r);return r;
 }
 function fillRow(r,c){
@@ -296,6 +306,9 @@ function fillRow(r,c){
   r.nm.textContent=c.name;
   r.tag.textContent=[c.type,c.tf?"면세":""].filter(Boolean).join("·");r.tag.classList.toggle("corp",c.type==="법인");
   r.svc.textContent=c.svc;r.owner.textContent=c.owner||"";
+  if(document.activeElement!==r.fName&&!timers.has(c.id+"name"))r.fName.value=c.name;
+  if(c.owner&&![...r.fOwner.options].some(o=>o.value===c.owner))r.fOwner.append(el("option",{value:c.owner,text:c.owner}));
+  r.fType.value=c.type;r.fSvc.value=c.svc;r.fOwner.value=c.owner||"";r.fStatus.value=c.status||"거래중";
   if(!keep(r.industry))r.industry.value=s.industry||"";
   if(!keep(r.note))r.note.value=s.note||"";
   r.circ.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(!!(s.emp&&s.emp[b.dataset.v]))));
@@ -338,6 +351,11 @@ function renderOwners(){
 }
 function saveCo(id,patch){
   return queue("co"+id,()=>saving(api("auto.coSave",{clientId:id,patch})).then(x=>{const cur=setOf(id);S.settings[id]=Object.assign(cur,{by:x.settings.by,at:x.settings.at,last:x.settings.last});const r=S.rowEls.get(id),c=S.clients.find(c=>c.id===id);if(r&&c)fillRow(r,c)}).catch(()=>{}));
+}
+function saveMeta(id,m){
+  const c=S.clients.find(c=>c.id===id);if(!c)return;
+  return queue("cl"+id,()=>saving(api("clients.save",{items:[{id,meta:m}]})).then(()=>{Object.assign(c,m);const r=S.rowEls.get(id);if(r)fillRow(r,c);if("owner" in m)renderOwners();if(!("name" in m))render()})
+    .catch(()=>{const r=S.rowEls.get(id);if(r)fillRow(r,c)}));
 }
 function saveRules(id,t){
   const r=S.rowEls.get(id);if(!r)return;const rr=r.rules[t],text=rr.ta.value;
