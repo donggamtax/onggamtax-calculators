@@ -2,5 +2,6 @@ User-agent: *
 Allow: /
 Disallow: /staff/
 Disallow: /sign/
+Disallow: /new/
 
 Sitemap: https://taxdg.com/sitemap.xml

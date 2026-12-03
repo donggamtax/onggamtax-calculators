@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>신규 거래처 등록</title>
+<style>
+  :root { --b:#2656c5; --bd:#d9dde5; --bg:#f4f6fa; --t:#1d2433; --m:#6b7385; --err:#d93025; --ok:#1e8e3e; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--t); font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif; font-size:14px; }
+  .wrap { max-width:880px; margin:28px auto; padding:0 16px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  .sub { color:var(--m); margin:0 0 20px; }
+  .card { background:#fff; border:1px solid var(--bd); border-radius:12px; padding:20px 22px; margin-bottom:16px; }
+  .card h2 { font-size:15px; margin:0 0 14px; color:var(--b); }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:14px 18px; }
+  .full { grid-column:1 / -1; }
+  label { display:block; font-weight:600; margin-bottom:6px; }
+  label .req { color:var(--err); margin-left:2px; }
+  label .opt { color:var(--m); font-weight:400; font-size:12px; margin-left:4px; }
+  input, select { width:100%; height:38px; border:1px solid var(--bd); border-radius:8px; padding:0 10px; font-size:14px; font-family:inherit; background:#fff; }
+  input:focus, select:focus { outline:none; border-color:var(--b); box-shadow:0 0 0 3px rgba(38,86,197,.15); }
+  .invalid { border-color:var(--err) !important; }
+  .hint { font-size:12px; color:var(--m); margin-top:4px; min-height:16px; }
+  .hint.err { color:var(--err); } .hint.ok { color:var(--ok); }
+  .pw { position:relative; } .pw button { position:absolute; right:6px; top:6px; height:26px; border:0; background:#eef1f7; border-radius:6px; padding:0 8px; cursor:pointer; font-size:12px; }
+  .bar { display:flex; gap:10px; justify-content:flex-end; align-items:center; }
+  .btn { height:42px; padding:0 22px; border-radius:8px; border:1px solid var(--bd); background:#fff; font-size:15px; font-weight:600; cursor:pointer; font-family:inherit; }
+  .btn.primary { background:var(--b); border-color:var(--b); color:#fff; }
+  #done { display:none; background:#e8f5ec; border:1px solid #b7dfc3; color:#14532d; border-radius:10px; padding:14px 16px; margin-bottom:16px; }
+  #done b { font-size:15px; }
+  #errbox { display:none; background:#fdecea; border:1px solid #f5c2bd; color:#8a1c14; border-radius:10px; padding:12px 16px; margin-bottom:16px; }
+  .addr { display:flex; gap:8px; } .addr input { flex:1; background:#f7f8fb; } .addr .btn { height:38px; padding:0 14px; font-size:14px; white-space:nowrap; }
+  .detail { margin-top:8px; }
+  .checks { display:flex; flex-direction:column; gap:10px; }
+  .chk { display:flex; align-items:flex-start; gap:10px; padding:12px 14px; border:1px solid var(--bd); border-radius:10px; cursor:pointer; font-weight:400; margin:0; }
+  .chk input { width:18px; height:18px; margin:1px 0 0; flex:0 0 18px; accent-color:var(--b); }
+  .chk b { display:block; } .chk span { color:var(--m); font-size:12px; }
+  .chk.fixed { background:#f7f8fb; cursor:default; }
+  #pcLayer { display:none; position:fixed; inset:0; background:rgba(0,0,0,.35); z-index:50; }
+  #pcBox { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:min(500px,94vw); height:min(560px,86vh); background:#fff; border-radius:12px; overflow:hidden; display:flex; flex-direction:column; }
+  #pcHead { display:flex; justify-content:space-between; align-items:center; padding:10px 14px; border-bottom:1px solid var(--bd); font-weight:600; }
+  #pcHead button { border:0; background:none; font-size:20px; cursor:pointer; }
+  #pcWrap { flex:1; }
+  @media (max-width:640px) { .grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>신규 거래처 등록</h1>
+  <p class="sub">입력 후 <b>입력 완료</b>를 누르고 Aside에게 "입력했어"라고 말해주세요. 입력값은 이 화면에만 있고 어디에도 저장되지 않아요.</p>
+
+  <div id="done"><b>입력 완료!</b> Aside에게 "입력했어"라고 말해주세요. (수정하려면 고친 뒤 다시 입력 완료)</div>
+  <div id="errbox"></div>
+
+  <form id="f" autocomplete="off" novalidate>
+    <div class="card">
+      <h2>처리 항목</h2>
+      <div class="checks">
+        <label class="chk fixed"><input type="checkbox" checked disabled><div><b>구글시트 추가 · 택스봇 수임처 추가 · 동감 직원사이트 업체 추가</b><span>항상 진행해요.</span></div></label>
+        <label class="chk"><input type="checkbox" id="doWehago" checked><div><b>위하고 수임처 생성</b><span>위하고에 거래처 등록이 필요 없으면 체크를 해제하세요.</span></div></label>
+        <label class="chk"><input type="checkbox" id="doConsent"><div><b>택스봇 수임동의 발송</b><span>택스봇 등록 후 해당 회사 체크 → 수임관리 → 수임동의발송.</span></div></label>
+      </div>
+    </div>
+    <div class="card">
+      <h2>기본 정보</h2>
+      <div class="grid">
+        <div>
+          <label for="type">사업자 유형<span class="req">*</span></label>
+          <select id="type" required>
+            <option value="">선택하세요</option>
+            <option>개인</option><option>법인</option><option>면세</option><option>간이</option>
+          </select>
+        </div>
+        <div>
+          <label for="manager">담당자<span class="opt">(공란 가능)</span></label>
+          <select id="manager">
+            <option value="">공란</option>
+            <option>김유리</option><option>김혜빈</option><option>이동희</option><option>이연서</option>
+          </select>
+        </div>
+        <div>
+          <label for="biz">사업자등록번호<span class="req">*</span></label>
+          <input id="biz" inputmode="numeric" placeholder="000-00-00000" maxlength="12" required>
+          <div class="hint" id="biz_h"></div>
+        </div>
+        <div>
+          <label for="name">상호 (사업자등록증상)<span class="req">*</span></label>
+          <input id="name" required>
+        </div>
+        <div class="full">
+          <label for="bizRoad">사업장 주소<span class="req">*</span></label>
+          <div class="addr"><input id="bizZip" placeholder="우편번호" readonly style="flex:0 0 110px"><input id="bizRoad" placeholder="주소검색을 눌러 주소를 선택하세요" readonly required><button type="button" class="btn" data-pc="biz">주소검색</button></div>
+          <input id="bizDetail" class="detail" placeholder="나머지 주소 (동·층·호수 등)">
+        </div>
+        <div>
+          <label for="openDate">개업연월일<span class="req">*</span></label>
+          <input id="openDate" inputmode="numeric" placeholder="예) 2020-03-15 (숫자 8자리만 입력)" maxlength="10" required><div class="hint" id="openDate_h"></div>
+        </div>
+        <div>
+          <label for="contractDate">계약일<span class="opt">(공란 가능)</span></label>
+          <input id="contractDate" inputmode="numeric" placeholder="예) 2026-12-01 (숫자 8자리만 입력)" maxlength="10"><div class="hint" id="contractDate_h"></div>
+        </div>
+        <div>
+          <label for="fee">기장료 (VAT 별도 월액)<span class="opt">(공란 가능)</span></label>
+          <input id="fee" inputmode="numeric" placeholder="예) 90,000">
+          <div class="hint" id="fee_h"></div>
+        </div>
+        <div>
+          <label for="indCode">업종코드<span class="opt">(공란 가능)</span></label>
+          <input id="indCode" inputmode="numeric" placeholder="예) 552101 (6자리)" maxlength="6">
+          <div class="hint">입력하면 위하고 수임처 생성 시 업종코드로 넣어요.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>대표자 정보</h2>
+      <div class="grid">
+        <div>
+          <label for="ceo">대표자명<span class="req">*</span></label>
+          <input id="ceo" required>
+        </div>
+        <div>
+          <label for="rrn">대표자 주민등록번호</label>
+          <input id="rrn" inputmode="numeric" placeholder="000000-0000000" maxlength="14">
+          <div class="hint" id="rrn_h"></div>
+        </div>
+        <div>
+          <label for="phone">대표자 연락처<span class="req">*</span></label>
+          <input id="phone" inputmode="numeric" placeholder="010-0000-0000" maxlength="13" required><div class="hint">위하고 사업장전화번호에도 들어가요.</div>
+        </div>
+        <div>
+          <label for="email">대표자 메일</label>
+          <input id="email" type="email" placeholder="example@naver.com">
+        </div>
+        <div class="full">
+          <label for="ceoRoad">대표자 주소</label>
+          <div class="addr"><input id="ceoZip" placeholder="우편번호" readonly style="flex:0 0 110px"><input id="ceoRoad" placeholder="주소검색을 눌러 주소를 선택하세요" readonly><button type="button" class="btn" data-pc="ceo">주소검색</button></div>
+          <input id="ceoDetail" class="detail" placeholder="나머지 주소 (동·층·호수 등)">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>홈택스</h2>
+      <div class="grid">
+        <div>
+          <label for="htId">홈택스 ID</label>
+          <input id="htId">
+        </div>
+        <div>
+          <label for="htPw">홈택스 PW</label>
+          <div class="pw"><input id="htPw" type="password"><button type="button" id="pwt">보기</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bar">
+      <button type="button" class="btn" id="reset">초기화</button>
+      <button type="submit" class="btn primary">입력 완료</button>
+    </div>
+  </form>
+</div>
+
+<div id="pcLayer"><div id="pcBox"><div id="pcHead"><span>주소 검색</span><button type="button" id="pcClose" aria-label="닫기">×</button></div><div id="pcWrap"></div></div></div>
+<script src="https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const digits = (s) => String(s || '').replace(/\D/g, '');
+  window.__OB_INFO = null;
+
+  const fmtBiz = (d) => d.length <= 3 ? d : d.length <= 5 ? d.slice(0,3)+'-'+d.slice(3) : d.slice(0,3)+'-'+d.slice(3,5)+'-'+d.slice(5,10);
+  const fmtRrn = (d) => d.length <= 6 ? d : d.slice(0,6)+'-'+d.slice(6,13);
+  const fmtTel = (d) => d.length < 4 ? d : d.length < 8 ? d.slice(0,3)+'-'+d.slice(3) : d.length === 10 ? d.slice(0,3)+'-'+d.slice(3,6)+'-'+d.slice(6) : d.slice(0,3)+'-'+d.slice(3,7)+'-'+d.slice(7,11);
+  const bizValid = (d) => { if (d.length !== 10) return false; const k=[1,3,7,1,3,7,1,3,5]; let s=0; for (let i=0;i<9;i++) s += k[i]*+d[i]; s += Math.floor(k[8]*+d[8]/10); return (10 - s % 10) % 10 === +d[9]; };
+  const corpCode = (d) => d.length === 10 && +d.slice(3,5) >= 81 && +d.slice(3,5) <= 88;
+
+    const fmtDate = (d) => d.length <= 4 ? d : d.length <= 6 ? d.slice(0,4)+'-'+d.slice(4) : d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8);
+  const dateOk = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s); if (!m) return false; const y=+m[1], mo=+m[2], da=+m[3]; const dt = new Date(y, mo-1, da); return y >= 1950 && y <= 2100 && dt.getMonth() === mo-1 && dt.getDate() === da; };
+  ['openDate','contractDate'].forEach((id) => $(id).addEventListener('input', (e) => {
+    const v = fmtDate(digits(e.target.value).slice(0,8)); e.target.value = v; const h = $(id + '_h');
+    if (v.length === 10) { h.textContent = dateOk(v) ? '' : '없는 날짜예요. 다시 확인해주세요.'; h.className = 'hint err'; } else { h.textContent = ''; }
+  }));
+  $('indCode').addEventListener('input', (e) => { e.target.value = digits(e.target.value).slice(0,6); });
+  $('biz').addEventListener('input', (e) => {
+    const d = digits(e.target.value).slice(0,10); e.target.value = fmtBiz(d);
+    const h = $('biz_h');
+    if (d.length < 10) { h.textContent=''; h.className='hint'; return; }
+    if (!bizValid(d)) { h.textContent='사업자등록번호 형식이 맞지 않아요. 다시 확인해주세요.'; h.className='hint err'; return; }
+    const t = $('type').value; const c = corpCode(d);
+    if (t && (t === '법인') !== c) { h.textContent = c ? '법인 번호로 보여요. 유형을 확인해주세요.' : '개인사업자 번호로 보여요. 유형을 확인해주세요.'; h.className='hint err'; }
+    else { h.textContent='정상적인 사업자등록번호예요.'; h.className='hint ok'; }
+  });
+  $('type').addEventListener('change', () => $('biz').dispatchEvent(new Event('input')));
+  $('rrn').addEventListener('input', (e) => { const d = digits(e.target.value).slice(0,13); e.target.value = fmtRrn(d); $('rrn_h').textContent = d.length && d.length < 13 ? '13자리를 입력해주세요.' : ''; $('rrn_h').className = 'hint err'; });
+  $('phone').addEventListener('input', (e) => { e.target.value = fmtTel(digits(e.target.value).slice(0,11)); });
+  $('fee').addEventListener('input', (e) => { const d = digits(e.target.value); e.target.value = d ? Number(d).toLocaleString('ko-KR') : ''; $('fee_h').textContent = d ? 'VAT 포함 ' + Math.round(Number(d)*1.1).toLocaleString('ko-KR') + '원' : ''; });
+  $('pwt').addEventListener('click', () => { const p = $('htPw'); p.type = p.type === 'password' ? 'text' : 'password'; $('pwt').textContent = p.type === 'password' ? '보기' : '숨기기'; });
+
+  const fields = ['type','manager','biz','name','bizZip','bizRoad','bizDetail','openDate','contractDate','fee','indCode','ceo','rrn','phone','email','ceoZip','ceoRoad','ceoDetail','htId','htPw'];
+  const required = ['type','biz','name','bizRoad','openDate','ceo','phone'];
+  const labels = { type:'사업자 유형', biz:'사업자등록번호', name:'상호', bizRoad:'사업장 주소(주소검색)', openDate:'개업연월일', ceo:'대표자명', phone:'대표자 연락처' };
+
+  $('f').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const miss = []; fields.forEach((k) => $(k).classList.remove('invalid'));
+    required.forEach((k) => { if (!$(k).value.trim()) { miss.push(labels[k]); $(k).classList.add('invalid'); } });
+    const bd = digits($('biz').value);
+    if (bd && bd.length !== 10) { miss.push('사업자등록번호(10자리)'); $('biz').classList.add('invalid'); }
+    const rd = digits($('rrn').value);
+    if (rd && rd.length !== 13) { miss.push('주민등록번호(13자리)'); $('rrn').classList.add('invalid'); }
+    if ($('openDate').value && !dateOk($('openDate').value)) { miss.push('개업연월일(형식 YYYY-MM-DD)'); $('openDate').classList.add('invalid'); }
+    if ($('contractDate').value && !dateOk($('contractDate').value)) { miss.push('계약일(형식 YYYY-MM-DD)'); $('contractDate').classList.add('invalid'); }
+    if ($('indCode').value && $('indCode').value.length !== 6) { miss.push('업종코드(6자리)'); $('indCode').classList.add('invalid'); }
+    if (digits($('phone').value) && digits($('phone').value).length < 10) { miss.push('대표자 연락처(10~11자리)'); $('phone').classList.add('invalid'); }
+    if (miss.length) { $('errbox').textContent = '다음 항목을 확인해주세요: ' + miss.join(', '); $('errbox').style.display='block'; $('done').style.display='none'; window.__OB_INFO = null; window.scrollTo(0,0); return; }
+    $('errbox').style.display='none';
+    const info = {};
+    fields.forEach((k) => { info[k] = $(k).value.trim(); });
+    info.fee = digits(info.fee);
+    info.doWehago = $('doWehago').checked; info.doConsent = $('doConsent').checked;
+    info.bizAddr = info.bizRoad ? info.bizRoad + (info.bizDetail ? ', ' + info.bizDetail : '') : '';
+    info.ceoAddr = info.ceoRoad ? info.ceoRoad + (info.ceoDetail ? ', ' + info.ceoDetail : '') : '';
+    info.submittedAt = new Date().toISOString();
+    window.__OB_INFO = info;
+    $('done').style.display='block'; window.scrollTo(0,0);
+  });
+  // 카카오 우편번호: 위하고와 같은 서비스. 도로명주소를 기본주소로 채우고 상세주소로 포커스.
+  let pcTarget = null;
+  const closePc = () => { $('pcLayer').style.display = 'none'; $('pcWrap').innerHTML = ''; };
+  $('pcClose').addEventListener('click', closePc);
+  $('pcLayer').addEventListener('click', (e) => { if (e.target.id === 'pcLayer') closePc(); });
+  document.querySelectorAll('[data-pc]').forEach((b) => b.addEventListener('click', () => {
+    if (!window.daum || !daum.Postcode) { alert('주소검색을 불러오지 못했어요. 인터넷 연결을 확인해주세요.'); return; }
+    pcTarget = b.dataset.pc; $('pcLayer').style.display = 'block';
+    new daum.Postcode({
+      width: '100%', height: '100%',
+      oncomplete: (d) => {
+        const road = d.roadAddress || d.jibunAddress || d.address;
+        $(pcTarget + 'Zip').value = d.zonecode || '';
+        $(pcTarget + 'Road').value = road;
+        $(pcTarget + 'Road').classList.remove('invalid');
+        closePc(); $(pcTarget + 'Detail').focus();
+      },
+    }).embed($('pcWrap'), { autoClose: false });
+  }));
+  $('reset').addEventListener('click', () => { if (confirm('입력한 내용을 모두 지울까요?')) { $('f').reset(); $('doWehago').checked = true; $('doConsent').checked = false; window.__OB_INFO = null; $('done').style.display='none'; $('errbox').style.display='none'; ['biz_h','rrn_h','fee_h'].forEach((h) => $(h).textContent=''); } });
+})();
+</script>
+</body>
+</html>
