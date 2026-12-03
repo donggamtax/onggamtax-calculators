@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>자동분개 | 동감 세무회계</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* 레이아웃: 위 상태줄 → 공통 규칙(접기) → 검색줄 → 업체 표(넓음, 가로 스크롤) → 작업 대기열 */
+:root{
+  --bg:#f5f7f8; --panel:#ffffff; --ink:#1d2a30; --muted:#5f7078; --line:#dbe3e6;
+  --accent:#2f5d6e; --accent-ink:#ffffff; --soft:#e6eff2; --ok:#1d7a4d; --ok-bg:#e2f4ea; --bad:#d62d2d; --warn:#a15c07; --warn-bg:#fbefdc;
+  --font:"Noto Sans KR","Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --mono:ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12191c; --panel:#1b2428; --ink:#e7eef0; --muted:#9db0b8; --line:#2f3d43;
+  --accent:#7db7cc; --accent-ink:#0f1d23; --soft:#243239; --ok:#6fcf9b; --ok-bg:#16322a; --bad:#f08a82; --warn:#e8a54b; --warn-bg:#3a2c17; color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.55;margin:0;padding:12px 16px 40px;word-break:keep-all}
+h1{font-size:21px;margin:6px 0 4px}h2{font-size:15px;margin:0}
+.sub{color:var(--muted);font-size:12.5px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;justify-content:space-between}
+.btn{border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);border-radius:6px;padding:7px 14px;font:inherit;font-size:14px;cursor:pointer}
+.btn.ghost{background:none;color:var(--accent)}.btn.sm{padding:3px 9px;font-size:12.5px}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+input,select,textarea{font:inherit;font-size:13.5px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 7px}
+textarea{width:100%;resize:vertical;line-height:1.6}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.st{font-size:12.5px;color:var(--muted)}.st.bad{color:var(--bad);font-weight:700}.st.ok{color:var(--ok)}
+/* 공통 규칙 */
+details.panel>summary{display:flex;gap:10px;align-items:center;cursor:pointer;list-style:none}
+details.panel>summary::-webkit-details-marker{display:none}
+details.panel>summary::before{content:"▸";color:var(--muted);font-size:12px}
+details.panel[open]>summary::before{content:"▾"}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-top:10px;flex-wrap:wrap}
+.tabs button{border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);padding:6px 12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--accent);border-bottom-color:var(--accent)}
+.tabs .n{font-family:var(--mono);font-size:11px;font-weight:400;margin-left:4px}
+ol.rules{list-style:none;margin:0;padding:0;max-height:460px;overflow-y:auto;border:1px solid var(--line);border-radius:6px}
+ol.rules li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:6px;align-items:start;padding:4px 6px;border-bottom:1px solid var(--line)}
+ol.rules li:last-child{border-bottom:0}
+ol.rules .no{font-family:var(--mono);font-size:11px;color:var(--muted);padding-top:8px;text-align:right}
+ol.rules textarea{border-color:transparent;background:transparent;resize:none;overflow:hidden;padding:5px 6px}
+ol.rules textarea:hover{border-color:var(--line)}ol.rules textarea:focus{border-color:var(--accent);background:var(--panel)}
+ol.rules .meta{display:flex;flex-direction:column;align-items:flex-end;gap:2px;padding-top:4px}
+ol.rules .who{font-size:11px;color:var(--muted);white-space:nowrap}
+ol.rules .empty{display:block;padding:16px;text-align:center;color:var(--muted)}
+.lnk{border:0;background:none;color:var(--muted);font:inherit;font-size:12px;cursor:pointer;padding:2px 4px}
+.lnk:hover{color:var(--accent)}.lnk.cf{color:#fff;background:var(--bad);border-radius:4px}
+/* 업체 표 */
+.scroll{overflow:auto;max-height:calc(100vh - 170px);border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+table.co{border-collapse:collapse;width:100%;min-width:1180px}
+table.co th,table.co td{border-bottom:1px solid var(--line);padding:3px 5px;font-size:13px;text-align:left;vertical-align:middle}
+table.co th{position:sticky;top:0;z-index:2;background:var(--soft);font-weight:500;color:var(--muted);font-size:12px;white-space:nowrap;padding:6px 5px}
+table.co th.t,table.co td.t{text-align:center;border-left:1px solid var(--line)}
+table.co tbody tr.main:hover td{background:var(--bg)}
+table.co td input[type=text]{border-color:transparent;background:transparent;padding:3px 5px;font-size:13px;width:100%}
+table.co td input[type=text]:hover{border-color:var(--line)}
+table.co td input[type=text]:focus{border-color:var(--accent);background:var(--panel)}
+.nm{font-weight:700;white-space:nowrap}
+.tag{font-size:10.5px;padding:1px 6px;border-radius:4px;background:var(--soft);color:var(--muted);margin-left:5px;font-weight:500;white-space:nowrap}
+.tag.corp{background:var(--accent);color:var(--accent-ink)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:5px;overflow:hidden}
+.seg button{border:0;background:none;color:var(--muted);font:inherit;font-size:12px;padding:2px 8px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--soft);color:var(--accent);font-weight:700}
+.circ{display:flex;gap:3px}
+.circ button{width:26px;height:26px;padding:0;border-radius:50%;border:1.5px dashed var(--line);background:none;color:var(--muted);font:inherit;font-size:11px;cursor:pointer}
+.circ button[aria-pressed=true]{border:2px solid var(--accent);color:var(--accent);font-weight:700}
+.circ button.none[aria-pressed=true]{border-color:var(--muted);color:var(--muted)}
+.tc{display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+.tc input{width:16px;height:16px;accent-color:var(--accent);margin:0;cursor:pointer}
+.dt{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.dt.none{opacity:.55}.dt.old{color:var(--warn)}
+.pend{font-size:11px;color:var(--warn);font-weight:700}
+.rb{border:1px solid var(--line);background:none;color:var(--ink);border-radius:5px;font:inherit;font-size:12px;padding:2px 8px;cursor:pointer;white-space:nowrap}
+.rb.has{border-color:var(--accent);color:var(--accent)}
+tr.exp td{background:var(--soft);padding:10px 12px}
+.rgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:1100px}
+.rgrid label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--accent);min-width:0}
+.rgrid textarea{min-height:120px;font-weight:400;background:var(--panel)}
+.rgrid .na{font-size:12px;color:var(--muted);font-weight:400;padding:8px 0}
+@media (max-width:760px){.rgrid{grid-template-columns:1fr}}
+.empty{padding:28px 16px;text-align:center;color:var(--muted)}
+/* 대기열 */
+.job{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin-top:6px}
+.job .w{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0}
+.chip{font-size:11px;padding:2px 9px;border-radius:99px;background:var(--soft);color:var(--muted);white-space:nowrap}
+.chip.wait{background:var(--warn-bg);color:var(--warn)}.chip.run{background:var(--soft);color:var(--accent)}.chip.fail{background:var(--warn-bg);color:var(--bad)}.chip.done{background:var(--ok-bg);color:var(--ok)}
+/* 이력 창 */
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:9;padding:16px}
+.dlg>div{background:var(--panel);border-radius:10px;padding:18px;max-width:900px;width:100%;max-height:90vh;overflow:auto}
+.hist{border-collapse:collapse;width:100%}
+.hist th,.hist td{border-bottom:1px solid var(--line);padding:6px 6px;font-size:12.5px;text-align:left;vertical-align:top}
+.hist th{color:var(--muted);font-weight:500;white-space:nowrap}
+.hist .bf,.hist .af{white-space:pre-wrap;word-break:break-all;max-width:330px}
+.hist .bf{color:var(--muted);text-decoration:line-through;text-decoration-color:rgba(214,45,45,.5)}
+.hist .when{white-space:nowrap;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script src="config.js"></script>
+</head>
+<body>
+<div class="top">
+  <div><h1>자동분개</h1><p class="sub">업체별 계정과목·분개 규칙을 모아 두고, 위하고 자동 입력 작업을 요청합니다. 모든 수정은 이력에 남습니다.</p></div>
+  <div class="row"><span class="st" id="status">불러오는 중입니다…</span><button type="button" class="btn ghost sm" id="histAll">수정 이력</button><button type="button" class="btn ghost sm" id="reload">새로고침</button></div>
+</div>
+
+<details class="panel" id="common">
+  <summary><h2>공통 규칙</h2><span class="sub" id="ruleSum"></span></summary>
+  <div class="tabs" id="ctabs" role="tablist" aria-label="업무"></div>
+  <div class="row">
+    <input type="text" id="newRule" placeholder="새 규칙을 입력하고 Enter" style="flex:3 1 280px">
+    <button type="button" class="btn sm" id="addRule">추가</button>
+    <input type="text" id="rq" placeholder="규칙 검색" style="flex:1 1 140px" aria-label="규칙 검색">
+  </div>
+  <ol class="rules" id="rules"></ol>
+  <p class="sub">규칙은 한 줄씩 따로 저장됩니다. 다른 직원이 먼저 고친 규칙을 덮어쓰려고 하면 저장하지 않고 최신 내용을 다시 보여 줍니다.</p>
+</details>
+
+<div class="row">
+  <input type="text" id="q" placeholder="회사명·담당자·업종 검색" style="flex:1 1 200px" aria-label="업체 검색">
+  <select id="fOwner" aria-label="담당자"><option value="">전체 담당자</option></select>
+  <select id="fType" aria-label="개인/법인"><option value="">개인·법인 전체</option><option>개인</option><option>법인</option><option value="면세">면세만</option></select>
+  <select id="fSvc" aria-label="기장/신고"><option value="">기장·신고 전체</option><option>기장</option><option>신고</option></select>
+  <select id="fStatus" aria-label="상태"><option value="거래중">거래중만</option><option value="">상태 전체</option></select>
+  <label class="sub"><input type="checkbox" id="fRules"> 업체별 규칙 있는 곳만</label>
+  <button type="button" class="btn" id="runAll" disabled>선택한 작업 요청 (0)</button>
+</div>
+
+<div class="scroll">
+  <table class="co">
+    <thead><tr>
+      <th style="width:17%">회사명</th><th>기장/신고</th><th>담당</th><th style="width:10%">업종</th>
+      <th>직원유무</th><th>차량공제</th><th style="width:16%">특이사항</th><th>업체별 규칙</th>
+      <th class="t">전표</th><th class="t">인건비</th><th class="t">통장분개</th><th></th>
+    </tr></thead>
+    <tbody id="tb"></tbody>
+  </table>
+  <div class="empty" id="empty" hidden></div>
+</div>
+
+<section class="panel" style="margin-top:12px" aria-labelledby="hq">
+  <div class="top"><h2 id="hq">작업 대기열</h2><span class="sub">작업을 요청하면 여기에 쌓이고, 위하고 처리가 끝나면 마지막 처리일이 바뀝니다.</span></div>
+  <div id="queue"></div>
+</section>
+
+<section class="panel" id="importBox" hidden>
+  <h2>예전 관리 화면 자료 가져오기</h2>
+  <p class="sub">Claude가 준비한 자료 파일(.json)을 고르면 공통 규칙과 업체별 설정을 넣습니다. 업체는 업체별 기장 명단에서 이름으로 찾고, 이미 적어 둔 칸은 건드리지 않습니다. 여러 번 해도 겹치지 않습니다.</p>
+  <div class="row"><input type="file" id="importFile" accept=".json,application/json"><button type="button" class="btn sm" id="importBtn" disabled>가져오기</button><span class="st" id="importMsg"></span></div>
+</section>
+
+<div class="dlg" id="dlg" hidden><div role="dialog" aria-modal="true" aria-labelledby="dlgT">
+  <div class="top"><h2 id="dlgT">수정 이력</h2><div class="row" style="margin:0"><select id="hKind" aria-label="구분"><option value="">전체</option><option>공통규칙</option><option>업체설정</option><option>업체규칙</option><option>작업</option></select><button type="button" class="btn ghost sm" id="dlgClose">닫기</button></div></div>
+  <div id="dlgBody" style="margin-top:10px"></div>
+</div></div>
+
+<script>
+(function(){
+"use strict";
+const API=(window.STAFF_API||"").replace(/\/$/,"");
+let token=null;try{token=localStorage.getItem("staff.token")}catch(e){}
+function goLogin(){(window.top||window).location.href="index.html"}
+if(!token||Number(String(token).split(".")[0])<Date.now())goLogin();
+function api(action,data){
+  if(!API)return Promise.reject(new Error("서버 주소가 설정되지 않았습니다."));
+  const tries=/^auto\.(load|history)$/.test(action)?3:1;let n=0;
+  const go=()=>fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({action,token},data||{}))})
+    .then(r=>r.json().catch(()=>{const x=new Error("서버 응답을 읽지 못했습니다.");x.retry=1;throw x}))
+    .then(b=>{if(b.status===401){goLogin();throw new Error("다시 로그인해 주세요.")}if(b.error){const x=new Error(b.error);x.status=b.status;if(b.status===500)x.retry=1;throw x}return b},e=>{if(!e.retry&&e.name==="TypeError")e.retry=1;throw e})
+    .catch(e=>{if(e.retry&&++n<tries)return new Promise(r=>setTimeout(r,700*n)).then(go);throw e});
+  return go();
+}
+const $=s=>document.querySelector(s);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+function el(t,p,...k){const e=document.createElement(t);for(const[a,v]of Object.entries(p||{})){if(v==null||v===false)continue;if(a==="class")e.className=v;else if(a==="text")e.textContent=v;else if(a.startsWith("on"))e.addEventListener(a.slice(2),v);else e.setAttribute(a,v===true?"":v)}k.forEach(c=>c!=null&&c!==false&&e.append(c));return e}
+const TASKS=["전표","인건비","통장분개"],EMPS=["근로","사업","일용","없음"];
+const S={clients:[],settings:{},rules:[],jobs:[],people:[],admin:false,picks:{},open:new Set(),rowEls:new Map(),ruleEls:new Map(),ctab:store.get("auto.ctab")||"전표",loaded:false};
+let busy=0;
+function status(t,kind){const s=$("#status");s.textContent=t;s.className="st"+(kind?" "+kind:"")}
+function saving(p){busy++;status("저장 중…");return p.then(r=>{busy--;if(!busy)status("저장됨 "+new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"}),"ok");return r},e=>{busy--;status(e.message||"저장하지 못했습니다.","bad");throw e})}
+/* 같은 칸 저장은 차례대로 (앞 저장이 끝나야 다음 저장) */
+const chains=new Map();
+function queue(key,fn){const p=(chains.get(key)||Promise.resolve()).catch(()=>{}).then(fn);chains.set(key,p);return p}
+const timers=new Map();
+function later(key,ms,fn){clearTimeout(timers.get(key));timers.set(key,setTimeout(()=>{timers.delete(key);fn()},ms))}
+function fmtDate(v){if(!v)return"없음";const d=new Date(v);if(isNaN(d))return"없음";const p=n=>String(n).padStart(2,"0");return String(d.getFullYear()).slice(2)+"."+p(d.getMonth()+1)+"."+p(d.getDate())}
+function fmtTime(v){const d=new Date(v);return isNaN(d)?"":d.toLocaleString("ko-KR",{year:"2-digit",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}
+const isOld=v=>v&&(Date.now()-new Date(v).getTime())>45*864e5;
+const setOf=id=>S.settings[id]||(S.settings[id]={industry:"",emp:{},vehicle:"",note:"",rulesBy:{},last:{}});
+const bankOk=c=>c.type==="법인";
+
+/* ── 불러오기 ── */
+async function load(quiet){
+  if(!quiet)status("불러오는 중입니다…");
+  try{
+    const r=await api("auto.load");
+    S.clients=r.clients||[];S.rules=r.rules||[];S.jobs=r.jobs||[];S.people=r.people||[];S.admin=!!r.admin;
+    const fresh=r.settings||{};
+    /* 지금 고치고 있는 칸은 화면 값을 지킨다 */
+    S.settings=fresh;S.loaded=true;
+    $("#importBox").hidden=!S.admin;
+    renderOwners();renderRules();render();renderQueue();
+    if(!busy)status("업체 "+S.clients.filter(c=>c.status==="거래중").length+"곳 · 공통 규칙 "+S.rules.length+"개");
+  }catch(e){status(e.message||"불러오지 못했습니다.","bad")}
+}
+
+/* ── 공통 규칙 ── */
+function autosize(t){t.style.height="auto";t.style.height=t.scrollHeight+"px"}
+function ruleEl(r){
+  let e=S.ruleEls.get(r.id);if(e)return e;
+  const ta=el("textarea",{rows:"1","aria-label":"규칙 내용"});
+  const who=el("span",{class:"who"});
+  const del=el("button",{type:"button",class:"lnk",text:"삭제"});
+  const hist=el("button",{type:"button",class:"lnk",text:"이력",onclick:()=>openHist({kind:"공통규칙",target:r.id,title:"공통 규칙 이력"})});
+  e={li:el("li",{},el("span",{class:"no"}),ta,el("div",{class:"meta"},who,el("div",{},hist,del))),ta,who,no:null,base:r.text};
+  e.no=e.li.firstChild;
+  ta.addEventListener("input",()=>{autosize(ta);later("rule"+r.id,1200,()=>saveRule(r.id))});
+  ta.addEventListener("blur",()=>{if(timers.has("rule"+r.id)){clearTimeout(timers.get("rule"+r.id));timers.delete("rule"+r.id);saveRule(r.id)}});
+  let armed=false;
+  del.addEventListener("click",()=>{if(!armed){armed=true;del.textContent="한 번 더";del.classList.add("cf");setTimeout(()=>{armed=false;del.textContent="삭제";del.classList.remove("cf")},3000);return}
+    saving(api("auto.ruleDelete",{id:r.id})).then(()=>{S.rules=S.rules.filter(x=>x.id!==r.id);S.ruleEls.delete(r.id);renderRules()}).catch(()=>{})});
+  S.ruleEls.set(r.id,e);return e;
+}
+function saveRule(id){
+  const e=S.ruleEls.get(id),r=S.rules.find(x=>x.id===id);if(!e||!r)return;
+  const text=e.ta.value.trim();if(!text||text===e.base)return;
+  const base=e.base;
+  return queue("rule"+id,()=>saving(api("auto.ruleSave",{id,text,base})).then(x=>{Object.assign(r,x.rule);e.base=x.rule.text;fillRule(e,r)}).catch(err=>{if(err.status===409||err.status===404)load(true).then(()=>{const n=S.ruleEls.get(id);if(n)n.ta.focus()})}));
+}
+function fillRule(e,r){
+  if(document.activeElement!==e.ta&&!timers.has("rule"+r.id)){e.ta.value=r.text;e.base=r.text}
+  e.who.textContent=[r.by,r.at?fmtDate(r.at):""].filter(Boolean).join(" · ");
+  e.who.title=r.at?"마지막 수정 "+fmtTime(r.at):"";
+}
+function renderRules(){
+  const cnt=t=>S.rules.filter(r=>r.cat===t).length;
+  $("#ctabs").replaceChildren(...TASKS.map(t=>el("button",{type:"button",role:"tab","aria-selected":String(S.ctab===t),onclick:()=>{S.ctab=t;store.set("auto.ctab",t);renderRules()}},t,el("span",{class:"n",text:String(cnt(t))}))));
+  $("#ruleSum").textContent=TASKS.map(t=>t+" "+cnt(t)).join(" · ");
+  const q=$("#rq").value.trim().toLowerCase(),box=$("#rules"),frag=document.createDocumentFragment();
+  let i=0,shown=0;
+  S.rules.filter(r=>r.cat===S.ctab).forEach(r=>{i++;if(q&&!r.text.toLowerCase().includes(q))return;const e=ruleEl(r);e.no.textContent=i;fillRule(e,r);frag.append(e.li);shown++});
+  const act=document.activeElement;box.replaceChildren(frag);
+  if(!shown)box.append(el("li",{class:"empty",text:q?"검색 결과가 없습니다.":S.ctab+" 공통 규칙이 아직 없습니다. 위 칸에 적고 Enter를 누르면 추가됩니다."}));
+  if(act&&document.contains(act))act.focus({preventScroll:true});
+  if($("#common").open)box.querySelectorAll("textarea").forEach(autosize);
+  $("#newRule").placeholder="새 "+S.ctab+" 규칙을 입력하고 Enter";
+}
+async function addRule(){
+  const inp=$("#newRule"),text=inp.value.trim();if(!text)return;
+  $("#addRule").disabled=true;
+  try{const r=await saving(api("auto.ruleSave",{cat:S.ctab,text}));S.rules.push(r.rule);inp.value="";renderRules();const b=$("#rules");b.scrollTop=b.scrollHeight}catch(e){}
+  $("#addRule").disabled=false;
+}
+
+/* ── 업체 표 ── */
+function rowEl(c){
+  let r=S.rowEls.get(c.id);if(r)return r;
+  const id=c.id;r={id};
+  const txt=(field,ph)=>{const i=el("input",{type:"text",placeholder:ph,"aria-label":ph});i.addEventListener("input",()=>later(id+field,900,()=>saveCo(id,{[field]:i.value.trim()})));r[field]=i;return i};
+  r.nm=el("span",{class:"nm"});r.tag=el("span",{class:"tag"});
+  r.svc=el("span",{class:"sub"});r.owner=el("span",{});
+  r.circ=el("div",{class:"circ",role:"group","aria-label":"직원유무"});
+  EMPS.forEach(v=>{const b=el("button",{type:"button",class:v==="없음"?"none":"",text:v,title:v==="없음"?"직원 없음":v+"소득자 있음",onclick:()=>{
+    const e=Object.assign({},setOf(id).emp);if(v==="없음"){const on=!e["없음"];EMPS.forEach(x=>delete e[x]);if(on)e["없음"]=true}else{if(e[v])delete e[v];else{e[v]=true;delete e["없음"]}}
+    setOf(id).emp=e;fillRow(r,c);saveCo(id,{emp:e})}});b.dataset.v=v;r.circ.append(b)});
+  r.car=el("div",{class:"seg",role:"group","aria-label":"차량공제"});
+  ["해당","없음"].forEach(v=>{const b=el("button",{type:"button",text:v,onclick:()=>{const nv=setOf(id).vehicle===v?"":v;setOf(id).vehicle=nv;fillRow(r,c);saveCo(id,{vehicle:nv})}});b.dataset.v=v;r.car.append(b)});
+  r.rb=el("button",{type:"button",class:"rb",onclick:()=>{S.open.has(id)?S.open.delete(id):S.open.add(id);render()}});
+  r.tasks={};
+  const tds=TASKS.map(t=>{const cb=el("input",{type:"checkbox","aria-label":t+" 작업 선택"});cb.addEventListener("change",()=>{(S.picks[id]=S.picks[id]||{})[t]=cb.checked;refreshRun()});
+    const d=el("span",{class:"dt"}),p=el("span",{class:"pend",text:"대기"});const box=el("div",{class:"tc"},cb,d,p);r.tasks[t]={cb,d,p,box};return el("td",{class:"t"},box)});
+  r.run=el("button",{type:"button",class:"btn sm",text:"작업하기",onclick:()=>requestJobs([id],r.run)});
+  r.tr=el("tr",{class:"main"},el("td",{},r.nm,r.tag),el("td",{},r.svc),el("td",{},r.owner),el("td",{},txt("industry","업종")),el("td",{},r.circ),el("td",{},r.car),el("td",{},txt("note","특이사항")),el("td",{},r.rb),...tds,el("td",{},r.run));
+  /* 펼친 줄: 업체별 규칙 */
+  r.rules={};r.rlabels={};
+  const grid=el("div",{class:"rgrid"});
+  TASKS.forEach(t=>{const ta=el("textarea",{rows:"5",placeholder:t+" 작업 때 이 업체에만 적용할 규칙. 공통 규칙과 다르면 이쪽이 우선합니다."});
+    ta.addEventListener("input",()=>later(id+"r"+t,1200,()=>saveRules(id,t)));
+    ta.addEventListener("blur",()=>{if(timers.has(id+"r"+t)){clearTimeout(timers.get(id+"r"+t));timers.delete(id+"r"+t);saveRules(id,t)}});
+    r.rules[t]={ta,base:""};const na=el("span",{class:"na",text:"통장분개는 법인만 합니다."});r.rlabels[t]={lb:el("label",{},t,ta,na),na};grid.append(r.rlabels[t].lb)});
+  r.meta=el("span",{class:"sub"});
+  r.exp=el("tr",{class:"exp"},el("td",{colspan:"12"},el("div",{class:"row",style:"margin-top:0"},el("h2",{text:"업체별 규칙"}),r.meta,el("button",{type:"button",class:"btn ghost sm",text:"이 업체 수정 이력",onclick:()=>openHist({target:String(id),title:c.name+" 수정 이력"})})),grid));
+  S.rowEls.set(id,r);return r;
+}
+function fillRow(r,c){
+  const s=setOf(c.id),keep=i=>document.activeElement===i||timers.has(c.id+(i===r.industry?"industry":"note"));
+  r.nm.textContent=c.name;
+  r.tag.textContent=[c.type,c.tf?"면세":""].filter(Boolean).join("·");r.tag.classList.toggle("corp",c.type==="법인");
+  r.svc.textContent=c.svc;r.owner.textContent=c.owner||"";
+  if(!keep(r.industry))r.industry.value=s.industry||"";
+  if(!keep(r.note))r.note.value=s.note||"";
+  r.circ.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(!!(s.emp&&s.emp[b.dataset.v]))));
+  r.car.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(s.vehicle===b.dataset.v)));
+  const n=TASKS.filter(t=>s.rulesBy&&s.rulesBy[t]&&s.rulesBy[t].trim()).length;
+  r.rb.textContent=S.open.has(c.id)?"닫기":n?"규칙 "+n:"규칙 작성";r.rb.classList.toggle("has",!!n);r.rb.setAttribute("aria-expanded",String(S.open.has(c.id)));
+  const pend=pendingFor(c.id);
+  TASKS.forEach(t=>{const x=r.tasks[t],ok=t!=="통장분개"||bankOk(c),v=s.last&&s.last[t];
+    x.box.hidden=!ok;if(!ok&&S.picks[c.id])S.picks[c.id][t]=false;
+    x.d.textContent=fmtDate(v);x.d.classList.toggle("none",!v);x.d.classList.toggle("old",!!isOld(v));x.d.title=v?"마지막 자동 처리 "+fmtTime(v):"아직 자동 처리한 적 없음";
+    x.p.hidden=!pend.has(t);x.cb.checked=!!(S.picks[c.id]&&S.picks[c.id][t]);
+    const rr=r.rules[t],ta=rr.ta;r.rlabels[t].na.hidden=ok;ta.hidden=!ok;
+    if(document.activeElement!==ta&&!timers.has(c.id+"r"+t)){ta.value=(s.rulesBy&&s.rulesBy[t])||"";rr.base=ta.value}});
+  r.meta.textContent=s.by?"마지막 수정 "+s.by+" · "+fmtTime(s.at):"";
+}
+function pendingFor(id){const s=new Set();S.jobs.forEach(j=>{if(j.clientId===id&&(j.status==="대기"||j.status==="진행중"))j.tasks.forEach(t=>s.add(t))});return s}
+function visible(){
+  const q=$("#q").value.trim().toLowerCase(),fo=$("#fOwner").value,ft=$("#fType").value,fs=$("#fSvc").value,st=$("#fStatus").value,fr=$("#fRules").checked;
+  return S.clients.filter(c=>{
+    if(st&&c.status!==st)return false;if(fo&&c.owner!==fo)return false;if(fs&&c.svc!==fs)return false;
+    if(ft&&(ft==="면세"?!c.tf:c.type!==ft))return false;
+    const s=S.settings[c.id]||{};
+    if(fr&&!TASKS.some(t=>s.rulesBy&&s.rulesBy[t]))return false;
+    if(q&&![c.name,c.owner,s.industry,s.note].join(" ").toLowerCase().includes(q))return false;
+    return true}).sort((a,b)=>a.name.localeCompare(b.name,"ko"));
+}
+function render(){
+  if(!S.loaded)return;
+  const list=visible(),frag=document.createDocumentFragment();
+  list.forEach(c=>{const r=rowEl(c);fillRow(r,c);frag.append(r.tr);if(S.open.has(c.id))frag.append(r.exp)});
+  const act=document.activeElement;$("#tb").replaceChildren(frag);if(act&&document.contains(act))act.focus({preventScroll:true});
+  const em=$("#empty");em.hidden=!!list.length;em.textContent=S.clients.length?"조건에 맞는 업체가 없습니다.":"업체가 없습니다. 업체별 기장 메뉴에서 업체를 먼저 등록해 주세요.";
+  refreshRun();
+}
+function renderOwners(){
+  const sel=$("#fOwner"),cur=sel.value||store.get("auto.owner")||"";
+  const names=[...new Set(S.clients.map(c=>c.owner).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"ko"));
+  sel.replaceChildren(el("option",{value:"",text:"전체 담당자"}),...names.map(n=>el("option",{value:n,text:n})));
+  sel.value=names.includes(cur)?cur:"";
+}
+function saveCo(id,patch){
+  return queue("co"+id,()=>saving(api("auto.coSave",{clientId:id,patch})).then(x=>{const cur=setOf(id);S.settings[id]=Object.assign(cur,{by:x.settings.by,at:x.settings.at,last:x.settings.last});const r=S.rowEls.get(id),c=S.clients.find(c=>c.id===id);if(r&&c)fillRow(r,c)}).catch(()=>{}));
+}
+function saveRules(id,t){
+  const r=S.rowEls.get(id);if(!r)return;const rr=r.rules[t],text=rr.ta.value;
+  if(text===rr.base)return;const base=rr.base;
+  return queue("co"+id,()=>saving(api("auto.coSave",{clientId:id,patch:{rulesBy:{[t]:text}},base:{rulesBy:{[t]:base}}})).then(x=>{S.settings[id]=x.settings;rr.base=text;const c=S.clients.find(c=>c.id===id);if(c)fillRow(r,c)})
+    .catch(err=>{if(err.status===409)load(true)}));
+}
+
+/* ── 작업 요청·대기열 ── */
+function picked(){const out=[];for(const[id,p]of Object.entries(S.picks)){const c=S.clients.find(x=>x.id===Number(id));if(!c)continue;const t=TASKS.filter(x=>p[x]&&(x!=="통장분개"||bankOk(c)));if(t.length)out.push({clientId:c.id,tasks:t})}return out}
+function refreshRun(){const n=picked().reduce((a,x)=>a+x.tasks.length,0),b=$("#runAll");b.textContent="선택한 작업 요청 ("+n+")";b.disabled=!n}
+async function requestJobs(ids,btn){
+  const items=picked().filter(x=>!ids||ids.includes(x.clientId));
+  if(!items.length){if(btn){btn.textContent="먼저 체크하세요";setTimeout(()=>btn.textContent="작업하기",1800)}return}
+  try{const r=await saving(api("auto.jobAdd",{items}));items.forEach(x=>delete S.picks[x.clientId]);S.jobs=(r.jobs||[]).concat(S.jobs);
+    if(r.added<items.length)status("이미 대기 중인 작업은 빼고 요청했습니다.","ok");render();renderQueue()}catch(e){}
+}
+function renderQueue(){
+  const box=$("#queue"),cls={"대기":"wait","진행중":"run","완료":"done","실패":"fail"};
+  const jobs=[...S.jobs].sort((a,b)=>(b.at||"").localeCompare(a.at||"")).slice(0,40);
+  if(!jobs.length){box.replaceChildren(el("p",{class:"sub",text:"요청된 작업이 없습니다."}));return}
+  box.replaceChildren(...jobs.map(j=>{
+    const right=el("div",{class:"row",style:"margin:0"});
+    if(j.status==="대기"||j.status==="완료"||j.status==="실패")right.append(el("button",{type:"button",class:"lnk",text:j.status==="대기"?"요청 취소":"목록에서 지우기",onclick:()=>saving(api("auto.jobRemove",{id:j.id})).then(()=>{S.jobs=S.jobs.filter(x=>x.id!==j.id);renderQueue();render()}).catch(()=>{})}));
+    return el("div",{class:"job"},el("div",{class:"w"},el("span",{class:"chip "+(cls[j.status]||""),text:j.status}),el("strong",{text:j.name}),el("span",{text:j.tasks.join(" · ")}),
+      el("span",{class:"sub",text:[fmtTime(j.at),j.by].filter(Boolean).join(" · ")+(j.doneAt&&j.status!=="대기"?" → "+[j.doneBy,fmtTime(j.doneAt)].filter(Boolean).join(" · "):"")}),j.message?el("span",{class:"sub",text:j.message}):null),right)}));
+}
+
+/* ── 수정 이력 ── */
+let histQ=null;
+async function openHist(q){
+  histQ=q||{};$("#dlgT").textContent=histQ.title||"수정 이력";$("#hKind").value=histQ.kind||"";$("#hKind").hidden=!!histQ.target;
+  $("#dlg").hidden=false;$("#dlgClose").focus();drawHist();
+}
+async function drawHist(){
+  const body=$("#dlgBody");body.replaceChildren(el("p",{class:"sub",text:"불러오는 중입니다…"}));
+  try{
+    const r=await api("auto.history",{kind:histQ.target?(histQ.kind||""):$("#hKind").value,target:histQ.target||"",limit:200});
+    if(!r.items.length){body.replaceChildren(el("p",{class:"sub",text:"아직 기록이 없습니다."}));return}
+    body.replaceChildren(el("table",{class:"hist"},el("thead",{},el("tr",{},...["일시","수정자","대상","항목","이전","이후"].map(h=>el("th",{text:h})))),
+      el("tbody",{},...r.items.map(h=>el("tr",{},el("td",{class:"when",text:fmtTime(h.at)}),el("td",{text:h.by||"-"}),el("td",{text:h.kind==="공통규칙"?"공통 "+h.name:h.name||h.kind}),el("td",{text:h.field}),el("td",{class:"bf",text:hv(h.before)}),el("td",{class:"af",text:hv(h.after)}))))));
+  }catch(e){body.replaceChildren(el("p",{class:"st bad",text:e.message}))}
+}
+const hv=v=>/^\d{4}-\d{2}-\d{2}T[\d:.]+(Z|[+-]\d{2}:\d{2})$/.test(v)?fmtTime(v):v;
+function closeHist(){$("#dlg").hidden=true}
+
+/* ── 가져오기 (관리자) ── */
+$("#importFile").addEventListener("change",()=>{$("#importBtn").disabled=!$("#importFile").files.length});
+$("#importBtn").addEventListener("click",async()=>{
+  const f=$("#importFile").files[0];if(!f)return;const msg=$("#importMsg");$("#importBtn").disabled=true;msg.textContent="가져오는 중…";msg.className="st";
+  try{const data=JSON.parse(await f.text());const r=await api("auto.import",{rules:data.rules||[],companies:data.companies||[]});
+    msg.textContent="공통 규칙 "+r.rules+"개, 업체 "+r.companies+"곳을 넣었습니다."+(r.unmatched.length?" 명단에서 못 찾은 업체 "+r.unmatched.length+"곳: "+r.unmatched.slice(0,30).join(", ")+(r.unmatched.length>30?" 외":""):"");msg.className="st ok";load(true)}
+  catch(e){msg.textContent=e.message||"가져오지 못했습니다.";msg.className="st bad"}
+  $("#importBtn").disabled=false;
+});
+
+/* ── 이벤트 ── */
+["#q","#fRules"].forEach(s=>$(s).addEventListener("input",render));
+["#fType","#fSvc","#fStatus"].forEach(s=>$(s).addEventListener("change",render));
+$("#fOwner").addEventListener("change",()=>{store.set("auto.owner",$("#fOwner").value);render()});
+$("#runAll").addEventListener("click",()=>requestJobs(null));
+$("#addRule").addEventListener("click",addRule);
+$("#newRule").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();addRule()}});
+$("#rq").addEventListener("input",renderRules);
+$("#reload").addEventListener("click",()=>load());
+$("#histAll").addEventListener("click",()=>openHist({}));
+$("#hKind").addEventListener("change",drawHist);
+$("#dlgClose").addEventListener("click",closeHist);
+$("#dlg").addEventListener("click",e=>{if(e.target.id==="dlg")closeHist()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#dlg").hidden)closeHist()});
+{const box=$("#common");if(store.get("auto.common")==="1")box.open=true;box.addEventListener("toggle",()=>{store.set("auto.common",box.open?"1":"0");if(box.open)box.querySelectorAll("textarea").forEach(autosize)})}
+/* 다른 직원이 고친 내용·작업 상태를 1분마다 다시 받아 온다 (화면을 보고 있고, 고치는 중이 아닐 때만) */
+setInterval(()=>{if(document.visibilityState==="visible"&&!busy&&!timers.size&&!document.activeElement.matches("textarea,input[type=text]"))load(true)},60000);
+window.addEventListener("beforeunload",e=>{if(timers.size||busy){e.preventDefault();e.returnValue=""}});
+load();
+})();
+</script>
+</body>
+</html>
