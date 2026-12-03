@@ -179,7 +179,7 @@ function autoHistory(req) {
 // 작업 요청: items [{ clientId, tasks: ["전표", …] }]. 같은 업체·업무가 이미 대기/진행중이면 그 업무는 건너뛴다.
 function autoJobAdd(req, who) {
   const items = (Array.isArray(req.items) ? req.items : []).slice(0, 200);
-  return withLock(() => {
+  const out = withLock(() => {
     const cl = autoClients(), busy = {}, now = new Date().toISOString(), add = [], logs = [];
     autoJobRows().forEach(j => { if (j.status === "대기" || j.status === "진행중") j.tasks.forEach(t => { busy[j.clientId + "|" + t] = 1; }); });
     items.forEach((it, i) => {
@@ -194,6 +194,28 @@ function autoJobAdd(req, who) {
     autoLog(logs);
     return { added: add.length, jobs: add.map(r => ({ id: r[0], clientId: r[1], name: r[2], tasks: JSON.parse(r[3]), status: "대기", by: who, at: now, doneBy: "", doneAt: "", message: "" })) };
   });
+  if (out.added) autoFireClaude();
+  return out;
+}
+// 작업이 새로 들어오면 Claude 예약 작업('자동분개 대기열 전표처리')을 바로 실행시킨다.
+// 스크립트 속성 CLAUDE_ROUTINE_TOKEN(claude.ai 예약 작업의 API 토큰)이 없으면 아무것도 하지 않는다(매시간 확인만).
+// 1시간 안에 시작한 진행 중 작업이 있거나 10분 안에 부른 적이 있으면 다시 부르지 않는다(크롬 하나로 한 업체씩 처리하므로).
+const CLAUDE_ROUTINE_ID = "trig_01KACvWt1PevwYruusGoQ4nc";
+function autoFireClaude() {
+  try {
+    const token = PropertiesService.getScriptProperties().getProperty("CLAUDE_ROUTINE_TOKEN");
+    if (!token) return;
+    if (autoJobRows().some(j => j.status === "진행중" && Date.now() - new Date(j.doneAt).getTime() < 3600e3)) return; // 1시간 넘게 진행중이면 멈춘 것으로 본다
+    const cache = CacheService.getScriptCache();
+    if (cache.get("claudeFired")) return;
+    const res = UrlFetchApp.fetch("https://api.anthropic.com/v1/claude_code/routines/" + CLAUDE_ROUTINE_ID + "/fire", {
+      method: "post", contentType: "application/json", muteHttpExceptions: true,
+      headers: { Authorization: "Bearer " + token, "anthropic-version": "2023-06-01", "anthropic-beta": "experimental-cc-routine-2026-04-01" },
+      payload: JSON.stringify({ text: "작업하기 버튼으로 새 작업이 들어왔습니다." })
+    });
+    if (res.getResponseCode() === 200) cache.put("claudeFired", "1", 600);
+    else console.warn("Claude 실행 실패 " + res.getResponseCode() + " " + res.getContentText().slice(0, 300));
+  } catch (e) { console.warn("Claude 실행 오류 " + e); }
 }
 // 대기 중인 작업 취소, 끝난 작업(완료·실패) 목록에서 지우기
 function autoJobRemove(req, who) {
