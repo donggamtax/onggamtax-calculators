@@ -138,8 +138,9 @@ button,input,select,textarea{font:inherit;color:inherit}
   <button type="button" role="tab" data-tab="wh" aria-selected="false">원천세</button>
   <button type="button" role="tab" data-tab="progress" aria-selected="false">진도체크</button>
   <button type="button" role="tab" data-tab="auto" aria-selected="false">자동분개</button>
-  <button type="button" role="tab" data-tab="tpl" aria-selected="false">안내문·템플릿</button>
-  <button type="button" role="tab" data-tab="guide" aria-selected="false">고객 안내</button>
+  <!-- 안내문·템플릿, 고객 안내는 지금 안 써서 숨겨 둠(2026-12). 다시 쓰려면 아래 두 줄의 hidden과 스크립트의 HIDDEN_TABS를 지우면 된다. 자료(시트 탭)와 서버 코드는 그대로 있다. -->
+  <button type="button" role="tab" data-tab="tpl" aria-selected="false" hidden>안내문·템플릿</button>
+  <button type="button" role="tab" data-tab="guide" aria-selected="false" hidden>고객 안내</button>
   <button type="button" role="tab" data-tab="notice" aria-selected="false">공지·매뉴얼</button>
   <button type="button" role="tab" data-tab="leave" aria-selected="false">휴가 신청</button>
 </nav>
@@ -212,7 +213,9 @@ const BOARD_UI = {
 };
 let guideKey = null; // 고객용 링크 키(서버 설정). null=아직 안 불러옴
 const boards = {}; // board → { items, q, cat, editing, open }
+const HIDDEN_TABS = ["tpl", "guide"]; // 숨겨 둔 메뉴. 주소(?tab=)나 마지막으로 본 탭으로도 열리지 않게 한다
 function showTab(tab){
+  if(HIDDEN_TABS.includes(tab)) tab = "clients";
   if(!BOARD_UI[tab] && tab !== "leave" && tab !== "clients" && tab !== "progress" && tab !== "wh" && tab !== "auto") tab = "clients";
   store.set("staff.tab", tab);
   document.querySelectorAll("#tabs [data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
@@ -227,7 +230,7 @@ function showTab(tab){
   af.hidden = tab !== "auto";
   if(tab === "auto"){
     $("#boardView").hidden = true;
-    if(!af.getAttribute("src")) af.src = "auto.html?v=20261203a";
+    if(!af.getAttribute("src")) af.src = "auto.html?v=20261203b";
     return;
   }
   if(tab === "wh"){
