@@ -200,7 +200,7 @@ function autoJobAdd(req, who) {
 // 작업이 새로 들어오면 Claude 예약 작업('자동분개 대기열 전표처리')을 바로 실행시킨다.
 // 스크립트 속성 CLAUDE_ROUTINE_TOKEN(claude.ai 예약 작업의 API 토큰)이 없으면 아무것도 하지 않는다(매시간 확인만).
 // 1시간 안에 시작한 진행 중 작업이 있거나 10분 안에 부른 적이 있으면 다시 부르지 않는다(크롬 하나로 한 업체씩 처리하므로).
-const CLAUDE_ROUTINE_ID = "trig_01687N1biQTUeFDRB8AAc5vc";
+const CLAUDE_ROUTINE_ID = "trig_01KACvWt1PevwYruusGoQ4nc";
 function autoFireClaude() {
   try {
     const token = PropertiesService.getScriptProperties().getProperty("CLAUDE_ROUTINE_TOKEN");
