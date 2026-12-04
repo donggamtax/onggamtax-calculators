@@ -2,6 +2,7 @@ User-agent: *
 Allow: /
 Disallow: /staff/
 Disallow: /sign/
+Disallow: /new/
 
 # AI 검색·답변 서비스(ChatGPT, Claude, Gemini, Perplexity 등)도 읽을 수 있게 허용
 User-agent: GPTBot

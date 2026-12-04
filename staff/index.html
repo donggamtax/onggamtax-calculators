@@ -52,6 +52,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 #clientsFrame[hidden]{display:none}
 #progressFrame{display:block;width:100%;height:calc(100vh - 130px);min-height:560px;border:0;background:transparent}
 #progressFrame[hidden]{display:none}
+#whFrame{display:block;width:100%;height:calc(100vh - 130px);min-height:560px;border:0;background:transparent}
+#whFrame[hidden]{display:none}
+#autoFrame{display:block;width:100%;height:calc(100vh - 130px);min-height:560px;border:0;background:transparent}
+#autoFrame[hidden]{display:none}
 .err{color:var(--stamp);font-size:14px;font-weight:600}
 
 /* 본문 */
@@ -131,16 +135,21 @@ button,input,select,textarea{font:inherit;color:inherit}
 
 <nav class="tabs" id="tabs" role="tablist" aria-label="메뉴" hidden>
   <button type="button" role="tab" data-tab="clients" aria-selected="false">업체별 기장</button>
+  <button type="button" role="tab" data-tab="wh" aria-selected="false">원천세</button>
   <button type="button" role="tab" data-tab="progress" aria-selected="false">진도체크</button>
-  <button type="button" role="tab" data-tab="tpl" aria-selected="false">안내문·템플릿</button>
-  <button type="button" role="tab" data-tab="guide" aria-selected="false">고객 안내</button>
+  <button type="button" role="tab" data-tab="auto" aria-selected="false">자동분개</button>
+  <!-- 안내문·템플릿, 고객 안내는 지금 안 써서 숨겨 둠(2026-12). 다시 쓰려면 아래 두 줄의 hidden과 스크립트의 HIDDEN_TABS를 지우면 된다. 자료(시트 탭)와 서버 코드는 그대로 있다. -->
+  <button type="button" role="tab" data-tab="tpl" aria-selected="false" hidden>안내문·템플릿</button>
+  <button type="button" role="tab" data-tab="guide" aria-selected="false" hidden>고객 안내</button>
   <button type="button" role="tab" data-tab="notice" aria-selected="false">공지·매뉴얼</button>
   <button type="button" role="tab" data-tab="leave" aria-selected="false">휴가 신청</button>
 </nav>
 
 <div class="cols one" id="boardView" hidden><div class="main" id="board"></div></div>
 <iframe id="clientsFrame" title="업체별 기장" allow="clipboard-write" hidden></iframe>
+<iframe id="whFrame" title="원천세" hidden></iframe>
 <iframe id="progressFrame" title="진도체크" hidden></iframe>
+<iframe id="autoFrame" title="자동분개" hidden></iframe>
 
 
 <script src="config.js"></script>
@@ -165,7 +174,7 @@ async function api(action, data = {}){
 }
 
 // ── 로그인 ──
-function showApp(on){ $("#loginView").hidden = on; $("#tabs").hidden = !on; $("#logout").hidden = !on; $("#pwBtn").hidden = !on; $("#who").hidden = !on; if(on){ if(!PEOPLE.length) api("config").then(cf => { PEOPLE = cf.people || []; }).catch(() => {}); $("#who").textContent = store.get("staff.who") ? store.get("staff.who") + " 님" : ""; showTab(new URLSearchParams(location.search).get("tab") || store.get("staff.tab") || "clients"); } else { $("#boardView").hidden = true; $("#clientsFrame").hidden = true; $("#progressFrame").hidden = true; } }
+function showApp(on){ $("#loginView").hidden = on; $("#tabs").hidden = !on; $("#logout").hidden = !on; $("#pwBtn").hidden = !on; $("#who").hidden = !on; if(on){ if(!PEOPLE.length) api("config").then(cf => { PEOPLE = cf.people || []; }).catch(() => {}); $("#who").textContent = store.get("staff.who") ? store.get("staff.who") + " 님" : ""; showTab(new URLSearchParams(location.search).get("tab") || store.get("staff.tab") || "clients"); } else { $("#boardView").hidden = true; $("#clientsFrame").hidden = true; $("#progressFrame").hidden = true; $("#whFrame").hidden = true; $("#autoFrame").hidden = true; } }
 function logout(){ token = null; store.set("staff.token", null); try{ sessionStorage.removeItem("staff.clients.light"); }catch{} showApp(false); }
 $("#logout").onclick = logout;
 $("#pwBtn").onclick = () => { ["#pwCur","#pwNew","#pwNew2"].forEach(i => $(i).value = ""); $("#pwErr").hidden = true; $("#pwOk").hidden = true; $("#pwDlg").showModal(); $("#pwCur").focus(); };
@@ -204,8 +213,10 @@ const BOARD_UI = {
 };
 let guideKey = null; // 고객용 링크 키(서버 설정). null=아직 안 불러옴
 const boards = {}; // board → { items, q, cat, editing, open }
+const HIDDEN_TABS = ["tpl", "guide"]; // 숨겨 둔 메뉴. 주소(?tab=)나 마지막으로 본 탭으로도 열리지 않게 한다
 function showTab(tab){
-  if(!BOARD_UI[tab] && tab !== "leave" && tab !== "clients" && tab !== "progress") tab = "clients";
+  if(HIDDEN_TABS.includes(tab)) tab = "clients";
+  if(!BOARD_UI[tab] && tab !== "leave" && tab !== "clients" && tab !== "progress" && tab !== "wh" && tab !== "auto") tab = "clients";
   store.set("staff.tab", tab);
   document.querySelectorAll("#tabs [data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
   // 업체별 기장은 같은 화면 안에서 열고(처음 한 번만 불러옴), 다른 메뉴로 갔다 와도 입력 중이던 화면이 그대로 남는다
@@ -213,6 +224,20 @@ function showTab(tab){
   fr.hidden = tab !== "clients";
   const pf = $("#progressFrame");
   pf.hidden = tab !== "progress";
+  const wf = $("#whFrame");
+  wf.hidden = tab !== "wh";
+  const af = $("#autoFrame");
+  af.hidden = tab !== "auto";
+  if(tab === "auto"){
+    $("#boardView").hidden = true;
+    if(!af.getAttribute("src")) af.src = "auto.html?v=20261203c";
+    return;
+  }
+  if(tab === "wh"){
+    $("#boardView").hidden = true;
+    if(!wf.getAttribute("src")) wf.src = "withholding.html?v=20261130a";
+    return;
+  }
   if(tab === "progress"){
     $("#boardView").hidden = true;
     if(!pf.getAttribute("src")) pf.src = "progress.html?v=20261101a";
@@ -220,10 +245,11 @@ function showTab(tab){
   }
   if(tab === "clients"){
     $("#boardView").hidden = true;
-    if(!fr.getAttribute("src")) fr.src = "clients.html?embed=1&v=20261104c";
+    if(!fr.getAttribute("src")) fr.src = "clients.html?embed=1&v=20261110a";
     return;
   }
   $("#boardView").hidden = false;
+  if(tab === "leave") return drawLeave(); // 휴가 신청은 게시판이 아니라서 board.list를 부르지 않는다(헛요청·두 번 그리기 방지)
   loadBoard(tab);
 }
 $("#tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if(b) showTab(b.dataset.tab); });
