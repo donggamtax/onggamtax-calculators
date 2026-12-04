@@ -25,4 +25,4 @@
 - [법인 대표 급여·배당 시뮬레이션](https://taxdg.com/baedang/)
 - [월급 실수령액 계산기](https://taxdg.com/wolgeup/)
 - [주휴수당 계산기](https://taxdg.com/juhyu/)
-- [첫 직원 채용 4대보험료 계산기](https://taxdg.com/chaeyong/)
+- [직원 4대보험료 계산기](https://taxdg.com/chaeyong/)
