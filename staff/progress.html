@@ -110,10 +110,10 @@ function api(action,data){
 }
 var $=function(s){return document.querySelector(s)};
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
-var S={lists:[],clients:[],people:[],cur:null,rows:{},own:"전체",stf:"전체",err:"",msg:"",adding:false,confirmDel:false};
+var S={lists:[],clients:[],people:[],cur:null,rows:{},own:"전체",stf:"전체",svf:"전체",err:"",msg:"",adding:false,confirmDel:false};
 var G={a:null,f:null,drag:false,moved:false};
 var KIND={vat:"부가세",corp:"법인세",inc:"종합소득세",tax:"소득세/법인세 예측",biz:"사업장 현황신고",cal:"달력 발송대장"};
-var DEF_COLS=[["done","완료","check"],["prio","우선순위","sel"],["type","구분","auto"],["name","상호","auto"],["owner","담당자","auto"],["diff","난도","sel"],["work","작업일","date"],["file","신고일","date"],["appr","결재완료","date"],["deliv","전달일","date"],["note","특이사항","text"],["mail","메일발송","date"],["fee","수수료","num"],["paid","입금여부","date"],["tinv","세금계산서","date"]].map(function(c){return {k:c[0],l:c[1],t:c[2]}});
+var DEF_COLS=[["done","완료","check"],["prio","우선순위","sel"],["type","구분","auto"],["svc","기장/신고","auto"],["name","상호","auto"],["owner","담당자","auto"],["diff","난도","sel"],["work","작업일","date"],["file","신고일","date"],["appr","결재완료","date"],["deliv","전달일","date"],["note","특이사항","text"],["mail","메일발송","date"],["fee","수수료","num"],["paid","입금여부","date"],["tinv","세금계산서","date"]].map(function(c){return {k:c[0],l:c[1],t:c[2]}});
 var TAX_COLS=[["prio","중요도","sel"],["name","업체명","auto"],["owner","담당자","auto"],["work","추정완료","date"],["c1","상담완료","date"],["ntx","상담불필요","check"],["rem","비고","text"]].map(function(c){return {k:c[0],l:c[1],t:c[2]}});
 var TAX_NOTES=["정확하지 않아도 됨","1~8월 매출액 기준, 단 판매대행 있는 경우 1~9월 기준으로 예측","인건비는 전표입력, 매출과 매출원가, 감가상각비는 전표입력 안 해도 됨. 예측 자료에는 반영","매출/매입 확인해서 세금 많이 나올 곳을 우선 작업"];
 function isTax(){var l=curList();return !!l&&l.kind==="tax"}
@@ -132,6 +132,8 @@ function defCols(){return isTax()?TAX_COLS:isCal()?CAL_COLS:isVat()?VAT_COLS:DEF
 function addNewCols(r){
   var l=curList(),add=l&&({tax:[{k:"ntx",l:"상담불필요",t:"check",after:"상담완료"},{k:"rem",l:"비고",t:"text",after:"상담불필요"}],cal:[{k:"rem",l:"비고",t:"text",after:"배송완료"}],vat:l.sub==="확정"?[{k:"rem",l:"비고",t:"text"},{k:"simp",l:"간이",t:"check",after:"구분"}]:[{k:"rem",l:"비고",t:"text"}]})[l.kind];
   if(!add)return r;
+  /* 기장/신고 구분 열: 예전 열 구성에도 구분 바로 뒤에 넣는다(소득세/법인세 예측·달력 발송대장은 제외) */
+  if(l.kind!=="tax"&&l.kind!=="cal"&&!r.some(function(c){return c.k==="svc"})){var ks=r.map(function(c){return c.k}),ti=ks.indexOf("type"),at=ti>=0?ti+1:Math.max(ks.indexOf("name"),0);r=r.slice();r.splice(at,0,{k:"svc",l:"기장/신고",t:"auto"})}
   /* 예전 이름 '세금없음'으로 저장된 열은 '상담불필요'로 보이게 한다 */
   var out=r.map(function(c){return c.k==="ntx"&&c.l==="세금없음"?Object.assign({},c,{l:"상담불필요"}):c});
   /* 부가세: 예전 열 구성의 '수수료'는 '당기수수료'로 이름을 바꾸고, 바로 뒤에 '전기수수료' 열을 끼워 넣는다 */
@@ -403,6 +405,7 @@ function cell(r,col){
   if(k==="owner"){var op=[""].concat(S.people);if(r.c.owner&&op.indexOf(r.c.owner)<0)op.push(r.c.owner);var cur=r.c.owner||"",bs=r.c.extra?"":(r.c.base!=null?r.c.base:r.c.owner)||"";return '<td><select data-f="xo" data-id="'+id+'" aria-label="담당자"'+(!r.c.extra&&r.d.xo?' title="이 신고리스트에서만 바꾼 담당자입니다. 업체 정보의 담당자: '+esc(bs||"없음")+'"':'')+'>'+op.map(function(x){return '<option'+(x===cur?" selected":"")+(x===""&&!r.c.extra?' value="">(업체 정보대로)':'>')+esc(x)+'</option>'}).join("")+'</select></td>'}
   if(r.c.extra&&k==="name")return '<td class="nmc"><input type="text" class="nt" data-f="xn" data-id="'+id+'" value="'+esc(r.c.name)+'" aria-label="상호" title="기장 업체 명단에 없는 업체">'+'</td>';
   if(k==="type")return '<td>'+esc(r.c.type||"개인")+'</td>';
+  if(k==="svc")return '<td>'+(r.c.extra?'':esc(r.c.svc||"기장"))+'</td>';
   if(k==="name")return '<td class="nmc">'+esc(r.c.name)+'</td>';
   if(t==="mark")return '<td class="mkc"><button type="button" class="mk'+(v?" on":"")+'" data-mk="'+k+'" data-id="'+id+'" aria-pressed="'+(v?"true":"false")+'" aria-label="'+al+'">'+(v?"ㅇ":"")+'</button></td>';
   if(k==="addr")return '<td class="adc"><input type="text" class="nt" data-f="addr" data-id="'+id+'" value="'+esc(v)+'" aria-label="'+al+'" placeholder="주소 붙여넣기"><button type="button" class="sch" data-zip="'+id+'" title="주소 검색(붙여넣은 주소에 우편번호가 없을 때만 필요)" aria-label="주소 검색">🔍</button></td>';
@@ -436,7 +439,7 @@ function nextCk(){
 /* ── 열 너비(끌어서 조절, 이 브라우저에 신고리스트별로 기억) ── */
 function cwKey(){return "progress.cw."+S.cur}
 function loadCw(){try{return JSON.parse(localStorage.getItem(cwKey())||"{}")||{}}catch(e){return {}}}
-function defW(c){if(c.k==="addr")return 320;if(c.k==="zip")return 82;if(c.t==="mark")return 88;if(c.k==="cnt")return 70;if(c.k==="name")return 150;if(c.k==="owner")return 80;if(c.k==="type")return 64;if(c.k==="prio")return 76;if(c.t==="check")return 72;if(c.t==="sel")return 66;if(c.t==="date")return 78;if(c.t==="num")return 92;return c.k==="note"||c.k==="rem"?200:150}
+function defW(c){if(c.k==="addr")return 320;if(c.k==="zip")return 82;if(c.t==="mark")return 88;if(c.k==="cnt")return 70;if(c.k==="name")return 150;if(c.k==="owner")return 80;if(c.k==="type")return 64;if(c.k==="svc")return 80;if(c.k==="prio")return 76;if(c.t==="check")return 72;if(c.t==="sel")return 66;if(c.t==="date")return 78;if(c.t==="num")return 92;return c.k==="note"||c.k==="rem"?200:150}
 function cw(c){var m=S.cw||(S.cw=loadCw());return Math.max(40,+m[c.k]||defW(c))}
 function tableW(){return cols().reduce(function(a,c){return a+cw(c)},66)}
 function drawList(){
@@ -447,13 +450,14 @@ function drawList(){
   h+='<div class="panel sumrow"><div class="sumtab">'+summary(counted(all))+'</div>'+trackHtml(counted(all))+'</div>'+(S.edit?colEditor():"");
   h+='<div class="panel"><div class="row">'+owners.map(function(o){return '<button class="chip" data-own="'+esc(o)+'" aria-pressed="'+(S.own===o)+'">'+esc(o)+'</button>'}).join("")+
      '<span class="sub">|</span>'+["전체","미완료","완료"].map(function(o){return '<button class="chip" data-stf="'+o+'" aria-pressed="'+(S.stf===o)+'">'+o+'</button>'}).join("")+
+     (cols().some(function(c){return c.k==="svc"})?'<span class="sub">|</span>'+[["전체","기장+신고"],["기장","기장만"],["신고","신고만"]].map(function(o){return '<button class="chip" data-svf="'+o[0]+'" aria-pressed="'+(S.svf===o[0])+'">'+o[1]+'</button>'}).join(""):'')+
      '<span class="sub">'+shown.length+'곳'+(sinkSimp()&&shown.some(function(r){return r.d.simp})?'(간이 '+shown.filter(function(r){return r.d.simp}).length+'곳은 신고 대상 아님)':'')+(isAdmin()?(isVat()?' · 당기수수료 합계 '+feeSum(shown,"fee")+'원 · 전기수수료 합계 '+feeSum(shown,"pfee")+'원':' · 수수료 합계 '+feeSum(shown,"fee")+'원'):'')+'</span></div>';
   h+='<div class="scroll"><table class="tb" style="width:'+tableW()+'px"><colgroup>'+cols().map(function(c){return '<col style="width:'+cw(c)+'px">'}).join("")+'<col style="width:66px"></colgroup><thead><tr>'+cols().map(function(c){var on=S.sort&&S.sort.k===c.k,b='<button class="srt" data-sort="'+c.k+'" title="누를 때마다 오름차순/내림차순">'+esc(c.l)+'<span>'+(on?(S.sort.dir>0?" ▲":" ▼"):"")+'</span></button>';var rz='<span class="rz" data-rz="'+c.k+'" title="끌어서 너비 조절"></span>';return c.k==="done"?'<th><label class="alld" title="보이는 업체 전체 체크/해제"><input type="checkbox" id="alldone"'+(shown.length&&shown.every(function(r){return r.d.done})?" checked":"")+' aria-label="전체 완료 체크"></label>'+b+rz+'</th>':'<th>'+b+rz+'</th>'}).join("")+'<th></th></tr></thead><tbody>'+
     (shown.length?shown.map(function(r){return '<tr data-id="'+r.c.id+'" class="'+rowCls(r.d)+'"'+(isSunk(r.d)?' title="간이과세자: 2기 확정 신고 대상이 아니어서 맨 아래에 흐리게 둡니다"':'')+'>'+cols().map(function(c,ci){return cell(r,c).replace("<td",'<td data-ci="'+ci+'" tabindex="-1"')}).join("")+'<td><button class="btn ghost sm" data-rm="'+r.c.id+'" title="이 신고리스트에서 빼기">빼기</button></td></tr>'}).join(""):'<tr><td colspan="'+(cols().length+1)+'" class="sub" style="padding:16px">해당하는 업체가 없습니다. 아래의 "엑셀에서 붙여넣기"로 업체를 넣어 주세요.</td></tr>')+
     '</tbody></table></div>';
   h+='<div class="row"><label>업체 추가 <input id="addn" list="addl" placeholder="업체명" autocomplete="off"></label><datalist id="addl">'+
     S.clients.filter(function(c){return (c.status||"거래중")==="거래중"&&!(S.rows[S.cur]||{})[c.id]}).map(function(c){return '<option value="'+esc(c.name)+'">'}).join("")+'</datalist>'+
-    '<button class="btn sm" id="addb">추가</button><button class="btn ghost sm" id="xopen">명단에 없는 업체 추가</button><button class="btn ghost sm" id="auto">대상 업체 자동으로 채우기</button><button class="btn ghost sm" id="imp">엑셀에서 붙여넣기</button>'+(l.kind==="vat"&&l.sub==="확정"&&vatLists(l.id).length?'<button class="btn ghost sm" id="cpopen">이전 리스트에서 불러오기</button>':'')+'<button class="btn ghost sm" id="cedit">열 편집</button>'+
+    '<button class="btn sm" id="addb">추가</button><button class="btn ghost sm" id="xopen">명단에 없는 업체 추가</button><button class="btn ghost sm" id="imp">엑셀에서 붙여넣기</button>'+(l.kind==="vat"&&l.sub==="확정"&&vatLists(l.id).length?'<button class="btn ghost sm" id="cpopen">이전 리스트에서 불러오기</button>':'')+'<button class="btn ghost sm" id="cedit">열 편집</button>'+
     (!S.canDelete?'':S.confirmDel?'<span class="err">이 신고리스트와 기록이 모두 사라집니다.</span><button class="btn danger sm" id="delyes">삭제 확인</button><button class="btn ghost sm" id="delno">취소</button>':'<button class="btn ghost sm" id="del">이 신고리스트 삭제…</button>')+'</div>';
   if(S.xform)h+='<div class="panel"><div class="row"><b>명단에 없는 업체 추가</b><span class="sub">업체별 기장 명단에 없어도 이 신고리스트에만 넣을 수 있습니다.</span></div><div class="row"><input type="text" id="xn" placeholder="상호" maxlength="40"><select id="xt"><option>개인</option><option>법인</option></select><select id="xo">'+[""].concat(S.people).map(function(x){return '<option>'+esc(x)+'</option>'}).join("")+'</select><button class="btn sm" id="xgo">추가</button><button class="btn ghost sm" id="xno">닫기</button></div></div>';
   if(S.cpform)h+='<div class="panel"><div class="row"><b>이전 신고리스트에서 업체 불러오기</b></div><div class="row"><select id="cps">'+copyOpts(+l.year,+l.ki,l.id)+'</select><button class="btn sm" id="cpgo">불러오기</button><button class="btn ghost sm" id="cpno">닫기</button></div><p class="sub">이미 들어 있는 업체와 거래가 끝난 업체는 건너뜁니다. 담당자·우선순위·난도·특이사항·간이 체크를 가져오고, 지난 기 당기수수료는 전기수수료 칸에 넣습니다. 완료·날짜·입금 같은 기록은 가져오지 않습니다.</p></div>';
@@ -468,7 +472,7 @@ function say(t,bad){S.msg=t;var e=$("#st");if(e){e.textContent=t;e.className="st
 function refreshCounts(){var l=curList();if(!l)return;var m=S.rows[l.id]||{},ids=Object.keys(m).filter(function(i){return !(sinkSimp(l)&&m[i].simp)});l.n=ids.length;l.work=ids.filter(function(i){return m[i].work}).length;l.appr=ids.filter(function(i){return okA(m[i])}).length;l.deliv=ids.filter(function(i){return m[i].deliv}).length;l.ship=ids.filter(function(i){return m[i].ship}).length;l.cnt=ids.reduce(function(a,i){return a+(Number(m[i].cnt)||0)},0)}
 
 function openList(id){
-  S.cur=id;S.nedit=false;S.own="전체";S.stf="전체";S.sort=null;S.xform=false;S.cw=null;G.a=G.f=null;S.err="";S.msg="";S.confirmDel=false;S.cpform=false;
+  S.cur=id;S.nedit=false;S.own="전체";S.stf="전체";S.svf="전체";S.sort=null;S.xform=false;S.cw=null;G.a=G.f=null;S.err="";S.msg="";S.confirmDel=false;S.cpform=false;
   $("#view").innerHTML='<p class="sub">불러오는 중입니다…</p>';
   loadRows(id).then(draw,function(e){S.err=e.message;draw()});
 }
@@ -489,6 +493,7 @@ var PR_ORD={"상":1,"중":2,"하":3};
 function sortVal(r,col){
   var k=col.k,t=col.t;
   if(k==="type")return r.c.type||"개인";
+  if(k==="svc")return r.c.extra?"":(r.c.svc||"기장");
   if(k==="name")return r.c.name||"";
   if(k==="owner")return r.c.owner||"";
   var v=r.d[k]||"";
@@ -500,6 +505,7 @@ function sortVal(r,col){
 function shownRows(){
   var rows=joined().filter(function(r){
     if(S.own!=="전체"&&(r.c.owner||"(미지정)")!==S.own)return false;
+    if(S.svf!=="전체"&&(r.c.extra?"":(r.c.svc||"기장"))!==S.svf)return false;
     if(S.stf==="미완료")return !isDone(r.d);
     if(S.stf==="완료")return isDone(r.d);
     return true;
@@ -845,6 +851,7 @@ document.addEventListener("click",function(e){
   if((b=t.closest("[data-zip]"))){var zi=b.closest("tr").querySelector('input[data-f="addr"]');return openZip(b.dataset.zip,zi?zi.value:"")}
   if((b=t.closest("[data-own]"))){S.own=b.dataset.own;return draw()}
   if((b=t.closest("[data-stf]"))){S.stf=b.dataset.stf;return draw()}
+  if((b=t.closest("[data-svf]"))){S.svf=b.dataset.svf;return draw()}
   if((b=t.closest("[data-rm]"))){
     if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="한 번 더";return}
     var id=b.dataset.rm;b.disabled=true;
@@ -865,12 +872,6 @@ document.addEventListener("click",function(e){
     if(joined().some(function(r){return normName(r.c.name)===normName(xn)}))return say("이미 이 신고리스트에 있습니다.",true);
     t.disabled=true;
     api("progress.import",{list:S.cur,items:[],extra:[{name:xn,type:$("#xt").value,owner:$("#xo").value,data:{}}]}).then(function(){S.xform=false;return loadRows(S.cur)}).then(function(){refreshCounts();S.msg=xn+" 을(를) 추가했습니다.";draw()},function(x){t.disabled=false;say(x.message,true)});
-    return;
-  }
-  if(t.id==="auto"){
-    var l=curList(),ids=eligible(l).map(function(c){return c.id}).filter(function(i){return !S.rows[S.cur][i]});
-    if(!ids.length)return say("더할 업체가 없습니다.");
-    api("progress.add",{list:S.cur,ids:ids}).then(function(){ids.forEach(function(i){S.rows[S.cur][i]={}});refreshCounts();S.msg=ids.length+"곳을 더했습니다.";draw()},function(x){say(x.message,true)});
     return;
   }
   if(t.id==="imp")return importDlg();
