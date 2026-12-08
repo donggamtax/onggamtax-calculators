@@ -457,10 +457,9 @@ function drawList(){
     '</tbody></table></div>';
   h+='<div class="row"><label>업체 추가 <input id="addn" list="addl" placeholder="업체명" autocomplete="off"></label><datalist id="addl">'+
     S.clients.filter(function(c){return (c.status||"거래중")==="거래중"&&!(S.rows[S.cur]||{})[c.id]}).map(function(c){return '<option value="'+esc(c.name)+'">'}).join("")+'</datalist>'+
-    '<button class="btn sm" id="addb">추가</button><button class="btn ghost sm" id="xopen">명단에 없는 업체 추가</button><button class="btn ghost sm" id="imp">엑셀에서 붙여넣기</button>'+(l.kind==="vat"&&l.sub==="확정"&&vatLists(l.id).length?'<button class="btn ghost sm" id="cpopen">이전 리스트에서 불러오기</button>':'')+'<button class="btn ghost sm" id="cedit">열 편집</button>'+
+    '<button class="btn sm" id="addb">추가</button><button class="btn ghost sm" id="xopen">명단에 없는 업체 추가</button><button class="btn ghost sm" id="imp">엑셀에서 붙여넣기</button>'+'<button class="btn ghost sm" id="cedit">열 편집</button>'+
     (!S.canDelete?'':S.confirmDel?'<span class="err">이 신고리스트와 기록이 모두 사라집니다.</span><button class="btn danger sm" id="delyes">삭제 확인</button><button class="btn ghost sm" id="delno">취소</button>':'<button class="btn ghost sm" id="del">이 신고리스트 삭제…</button>')+'</div>';
   if(S.xform)h+='<div class="panel"><div class="row"><b>명단에 없는 업체 추가</b><span class="sub">업체별 기장 명단에 없어도 이 신고리스트에만 넣을 수 있습니다.</span></div><div class="row"><input type="text" id="xn" placeholder="상호" maxlength="40"><select id="xt"><option>개인</option><option>법인</option></select><select id="xo">'+[""].concat(S.people).map(function(x){return '<option>'+esc(x)+'</option>'}).join("")+'</select><button class="btn sm" id="xgo">추가</button><button class="btn ghost sm" id="xno">닫기</button></div></div>';
-  if(S.cpform)h+='<div class="panel"><div class="row"><b>이전 신고리스트에서 업체 불러오기</b></div><div class="row"><select id="cps">'+copyOpts(+l.year,+l.ki,l.id)+'</select><button class="btn sm" id="cpgo">불러오기</button><button class="btn ghost sm" id="cpno">닫기</button></div><p class="sub">이미 들어 있는 업체와 거래가 끝난 업체는 건너뜁니다. 담당자·우선순위·난도·특이사항·간이 체크를 가져오고, 지난 기 당기수수료는 전기수수료 칸에 넣습니다. 완료·날짜·입금 같은 기록은 가져오지 않습니다.</p></div>';
   if(l.kind==="vat")h+='<p class="sub">업체별 기장의 부가세 신고 체크리스트에서 <b>작성자 결재</b>를 체크하면 작업일이, <b>대표세무사 결재</b>를 체크하면 결재완료 날짜가 이 표에 자동으로 찍힙니다(체크리스트 이름이 "'+l.year+'년 '+l.ki+'기 '+esc(l.sub)+'"으로 시작해야 합니다). 날짜는 여기서 직접 고쳐도 됩니다.</p>';
   h+='</div>';
   if(S.err)h+='<p class="err">'+esc(S.err)+'</p>';
@@ -472,7 +471,7 @@ function say(t,bad){S.msg=t;var e=$("#st");if(e){e.textContent=t;e.className="st
 function refreshCounts(){var l=curList();if(!l)return;var m=S.rows[l.id]||{},ids=Object.keys(m).filter(function(i){return !(sinkSimp(l)&&m[i].simp)});l.n=ids.length;l.work=ids.filter(function(i){return m[i].work}).length;l.appr=ids.filter(function(i){return okA(m[i])}).length;l.deliv=ids.filter(function(i){return m[i].deliv}).length;l.ship=ids.filter(function(i){return m[i].ship}).length;l.cnt=ids.reduce(function(a,i){return a+(Number(m[i].cnt)||0)},0)}
 
 function openList(id){
-  S.cur=id;S.nedit=false;S.own="전체";S.stf="전체";S.svf="전체";S.sort=null;S.xform=false;S.cw=null;G.a=G.f=null;S.err="";S.msg="";S.confirmDel=false;S.cpform=false;
+  S.cur=id;S.nedit=false;S.own="전체";S.stf="전체";S.svf="전체";S.sort=null;S.xform=false;S.cw=null;G.a=G.f=null;S.err="";S.msg="";S.confirmDel=false;
   $("#view").innerHTML='<p class="sub">불러오는 중입니다…</p>';
   loadRows(id).then(draw,function(e){S.err=e.message;draw()});
 }
@@ -828,10 +827,6 @@ document.addEventListener("click",function(e){
   if(t.id==="back"){S.cur=null;S.err="";loadAll().then(draw,draw);draw();return}
   if((b=t.closest("[data-sort]"))){var sk=b.dataset.sort;S.sort=(S.sort&&S.sort.k===sk)?{k:sk,dir:-S.sort.dir}:{k:sk,dir:1};return draw()}
   if(t.id==="cedit"){S.edit=!S.edit;return draw()}
-  if(t.id==="cpopen"){S.cpform=true;return draw()}
-  if(t.id==="cpno"){S.cpform=false;return draw()}
-  if(t.id==="cpgo"){var cs=$("#cps").value;if(!cs)return say("불러올 신고리스트를 고르세요.",true);t.disabled=true;say("불러오는 중…");var cur=S.cur;
-    copyFrom(cs,cur,false).then(function(r){return loadRows(cur).then(function(){S.cpform=false;refreshCounts();draw();say(copyMsg(r))})},function(x){t.disabled=false;say(x.message,true)});return}
   if(t.id==="cdone"){S.edit=false;return draw()}
   if((b=t.closest("[data-cmv]"))){var i=+b.dataset.cmv,dd=+b.dataset.d,n=cols().slice(),x=n[i];n.splice(i,1);n.splice(i+dd,0,x);return saveCols(n)}
   if((b=t.closest("[data-cdel]"))){var n2=cols().slice();n2.splice(+b.dataset.cdel,1);return saveCols(n2)}
