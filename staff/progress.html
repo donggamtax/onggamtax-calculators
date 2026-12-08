@@ -766,6 +766,27 @@ document.addEventListener("keydown",function(e){
     gApply(cells);
   }
 });
+/* 여러 칸을 선택한 채 글자를 치면(ㅇ, 확인중 …) 작은 입력칸이 뜨고, Enter를 누르면 선택한 칸 모두에 넣는다. Esc는 취소 */
+function gFillOpen(){
+  var g=gRange(),td=g&&gTd(G.a.r,G.a.c);if(!td)return null;
+  var old=document.getElementById("gfill");if(old)old.remove();
+  var n=(g.r2-g.r1+1)*(g.c2-g.c1+1),rc=td.getBoundingClientRect(),w=document.createElement("div");
+  w.id="gfill";w.style.cssText="position:fixed;z-index:50;left:"+Math.max(4,rc.left)+"px;top:"+rc.top+"px;background:var(--panel);border:2px solid var(--accent);border-radius:6px;padding:2px 4px;display:flex;gap:6px;align-items:center;box-shadow:0 4px 14px rgba(0,0,0,.18)";
+  w.innerHTML='<input type="text" style="width:'+Math.max(90,rc.width)+'px;border:0;padding:3px 2px" aria-label="선택한 칸에 넣을 값"><span class="sub" style="white-space:nowrap">'+n+'칸에 넣기 · Enter</span>';
+  document.body.appendChild(w);var ip=w.querySelector("input"),done=false;
+  var close=function(){if(done)return;done=true;w.remove()};
+  ip.addEventListener("keydown",function(e){e.stopPropagation();if(e.key==="Enter")e.preventDefault();if(e.key==="Escape"){e.preventDefault();close()}});
+  ip.addEventListener("keyup",function(e){e.stopPropagation();if(e.key!=="Enter"||done)return;var v=ip.value.trim(),g2=gRange();close();if(!g2)return;
+    var cells=[];for(var r=g2.r1;r<=g2.r2;r++)for(var c=g2.c1;c<=g2.c2;c++)cells.push({r:r,c:c,v:v});gApply(cells)});
+  ip.addEventListener("blur",close);
+  ip.focus();return ip;
+}
+document.addEventListener("keydown",function(e){
+  if(!gActive(e)||!gMulti()||e.ctrlKey||e.metaKey||e.altKey)return;
+  var t=e.target;if(t&&(t.tagName==="INPUT"||t.tagName==="SELECT"||t.tagName==="TEXTAREA"))return;
+  if(!(e.key&&e.key.length===1||e.key==="Process"||e.keyCode===229))return;
+  gFillOpen(); /* 이 키의 글자는 새로 뜬 입력칸으로 들어간다 */
+},true);
 document.addEventListener("copy",function(e){
   if(!gActive(e)||!G.a)return;
   var t=e.target,has=t&&t.selectionStart!=null&&t.selectionStart!==t.selectionEnd;
