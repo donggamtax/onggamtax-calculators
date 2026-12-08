@@ -67,7 +67,7 @@ table.sm th,table.tb th{background:var(--soft);font-weight:500}
 table.sm td.l,table.tb td.l{text-align:left}
 table.tb{table-layout:fixed;min-width:0;width:auto}table.tb th{overflow:hidden;text-overflow:ellipsis;position:relative}table.tb td{overflow:hidden;scroll-margin-top:34px}table.tb td:focus{outline:none}.rz{position:absolute;top:0;right:-3px;bottom:0;width:8px;cursor:col-resize;z-index:3}.rz:hover,.rz.on{background:var(--accent);opacity:.35}table.tb td.sel{background:rgba(47,93,110,.16)!important}table.tb td.act{box-shadow:inset 0 0 0 2px var(--accent)}table.tb.selmode,table.tb.selmode *{user-select:none;-webkit-user-select:none}
 table.tb thead th{position:sticky;top:0;z-index:1}
-table.tb td{padding:2px 4px}table.tb tr.done td{background:var(--ok-bg)}
+table.tb td{padding:2px 4px}table.tb tr.done td{background:var(--ok-bg)}table.tb tr.simp td{opacity:.42}table.tb tr.simp:hover td{opacity:.75}
 table.tb input[type=text],table.tb select{border:0;background:transparent;padding:3px 2px;width:100%}
 table.tb input.dt{text-align:center}table.tb input.dt.rej{color:#d62d2d;font-weight:800}button.srt{border:0;background:none;color:inherit;font:inherit;font-weight:inherit;cursor:pointer;padding:0 2px;white-space:nowrap}button.srt:hover{text-decoration:underline}table.tb label.alld{cursor:pointer;white-space:nowrap}table.tb input.fe{text-align:right}
 table.tb input:focus,table.tb select:focus{outline:2px solid var(--accent);outline-offset:-2px;background:var(--bg)}
@@ -121,10 +121,15 @@ function isCal(){var l=curList();return !!l&&l.kind==="cal"}
 var CAL_COLS=[["name","상호","auto"],["cnt","개수","num"],["owner","담당자","auto"],["zip","우편번호","text"],["addr","주소","text"],["ship","배송완료","date"],["rem","비고","text"]].map(function(c){return {k:c[0],l:c[1],t:c[2]}});
 var VAT_COLS=DEF_COLS.concat([{k:"rem",l:"비고",t:"text"}]);
 function isVat(){var l=curList();return !!l&&l.kind==="vat"}
+/* 2기 확정 부가세는 간이과세자를 신고 대상에서 빼므로, 간이 체크한 업체는 맨 아래로 흐리게 내리고 집계에서 뺀다 (1기는 간이 포함) */
+function sinkSimp(l){l=l||curList();return !!l&&l.kind==="vat"&&+l.ki===2}
+function isSunk(d){return sinkSimp()&&!!(d&&d.simp)}
+function counted(rows){return sinkSimp()?rows.filter(function(r){return !r.d.simp}):rows}
+function rowCls(d){return (isDone(d)?"done":"")+(isSunk(d)?" simp":"")}
 function defCols(){return isTax()?TAX_COLS:isCal()?CAL_COLS:isVat()?VAT_COLS:DEF_COLS}
 /* 새로 생긴 기본 열(상담불필요·비고)은 예전에 저장된 열 구성에도 자동으로 끼워 넣는다 */
 function addNewCols(r){
-  var l=curList(),add=l&&({tax:[{k:"ntx",l:"상담불필요",t:"check",after:"상담완료"},{k:"rem",l:"비고",t:"text",after:"상담불필요"}],cal:[{k:"rem",l:"비고",t:"text",after:"배송완료"}],vat:[{k:"rem",l:"비고",t:"text"}]})[l.kind];
+  var l=curList(),add=l&&({tax:[{k:"ntx",l:"상담불필요",t:"check",after:"상담완료"},{k:"rem",l:"비고",t:"text",after:"상담불필요"}],cal:[{k:"rem",l:"비고",t:"text",after:"배송완료"}],vat:l.sub==="확정"?[{k:"rem",l:"비고",t:"text"},{k:"simp",l:"간이",t:"check",after:"구분"}]:[{k:"rem",l:"비고",t:"text"}]})[l.kind];
   if(!add)return r;
   /* 예전 이름 '세금없음'으로 저장된 열은 '상담불필요'로 보이게 한다 */
   var out=r.map(function(c){return c.k==="ntx"&&c.l==="세금없음"?Object.assign({},c,{l:"상담불필요"}):c});
@@ -141,7 +146,7 @@ function isDone(d){return isTax()?!!d.work:isCal()?!!d.ship:!!(d.deliv||d.done)}
 var PRIV={fee:1,paid:1,tinv:1};
 function isAdmin(){return !!S.canDelete}
 /* 달력 발송대장은 포장여부를 쓰지 않는다(예전에 저장된 열 구성에 남아 있어도 숨김) */
-function rawCols(){var l=curList(),r=(l&&l.cols&&l.cols.length)?addNewCols(l.cols):defCols();return isCal()?r.filter(function(c){return c.k!=="pack"}):r}
+function rawCols(){var l=curList(),r=addNewCols((l&&l.cols&&l.cols.length)?l.cols:defCols());return isCal()?r.filter(function(c){return c.k!=="pack"}):r}
 function cols(){var r=rawCols();return isAdmin()?r:r.filter(function(c){return !PRIV[c.k]})}
 /* 수수료 등을 못 보는 사람이 열을 고쳐도 숨은 열은 그대로 유지한다 */
 function keepPriv(next){
@@ -195,15 +200,60 @@ function drawLists(){
   }).join("")+'</table>':'<p class="sub">아직 신고리스트가 없습니다. "+ 새 신고리스트"로 만드세요.</p>';
   h+='</div>';
   $("#view").innerHTML=h;
+  if(S.adding)updCopy();
 }
+/* ── 이전 부가세 신고리스트에서 업체 불러오기 ── */
+function vatLists(except){return S.lists.filter(function(l){return l.kind==="vat"&&l.id!==except}).slice().sort(sortLists)}
+function prevVat(year,ki,except){ /* 직전 확정: 1기 → 전년 2기, 2기 → 같은 해 1기 */
+  var y=ki===1?year-1:year,k=ki===1?2:1;
+  return vatLists(except).filter(function(l){return +l.year===y&&+l.ki===k&&l.sub==="확정"})[0];
+}
+function copyOpts(year,ki,except){
+  var pv=prevVat(year,ki,except);
+  return '<option value="">불러오지 않음</option>'+vatLists(except).map(function(l){return '<option value="'+esc(l.id)+'"'+(pv&&pv.id===l.id?" selected":"")+'>'+esc(l.title)+' ('+(l.n||0)+'곳)</option>'}).join("");
+}
+function updCopy(){
+  var box=$("#ncp");if(!box)return;
+  var on=$("#nk").value==="vat"&&$("#nsub").value==="확정"&&vatLists().length>0;
+  box.style.display=on?"":"none";
+  if(on)$("#ncs").innerHTML=copyOpts(+$("#ny").value,+$("#nki").value);
+}
+/* 업체 명단(담당자 변경·우선순위·난도·특이사항·간이 체크)만 가져온다. 완료·날짜·수수료·입금 같은 이번 기 기록은 가져오지 않는다.
+   거래가 끝난 업체와 이미 들어 있는 업체는 건너뛴다. */
+var CARRY=["xo","prio","diff","note","simp"];
+function copyFrom(src,dst,withCfg){
+  var sl=S.lists.filter(function(x){return x.id===src})[0],dl=S.lists.filter(function(x){return x.id===dst})[0];
+  return loadRows(src).then(function(){
+    var m=S.rows[src]||{},have=S.rows[dst]||{},haveX={},ids=[],items=[],extra=[],skip=[];
+    Object.keys(have).forEach(function(id){if(+id<0&&have[id].xn)haveX[normName(have[id].xn)]=1});
+    Object.keys(m).forEach(function(id){
+      var d=m[id]||{},p={};CARRY.forEach(function(k){if(d[k])p[k]=d[k]});
+      if(+id>0){
+        if(have[id])return;
+        var c=cById(id);if(!c||(c.status||"거래중")!=="거래중"){if(c)skip.push(c.name);return}
+        ids.push(+id);if(Object.keys(p).length)items.push({clientId:+id,data:p});
+      }else if(d.xn&&!haveX[normName(d.xn)]){delete p.xo;extra.push({name:d.xn,type:d.xt||"개인",owner:d.xo||"",data:p})}
+    });
+    var chain=ids.length?api("progress.add",{list:dst,ids:ids}):Promise.resolve();
+    for(var i=0;i<items.length;i+=400)(function(part){chain=chain.then(function(){return api("progress.import",{list:dst,items:part})})})(items.slice(i,i+400));
+    for(var j=0;j<extra.length;j+=300)(function(part){chain=chain.then(function(){return api("progress.import",{list:dst,items:[],extra:part})})})(extra.slice(j,j+300));
+    if(withCfg&&sl&&dl){
+      if(sl.cols&&sl.cols.length&&!(dl.cols&&dl.cols.length))chain=chain.then(function(){return api("progress.cols",{id:dst,cols:sl.cols}).then(function(r){dl.cols=r.cols})});
+      if(sl.notes&&sl.notes.length&&!(dl.notes&&dl.notes.length))chain=chain.then(function(){return api("progress.notes",{id:dst,notes:sl.notes}).then(function(r){dl.notes=r.notes})});
+    }
+    return chain.then(function(){return {n:ids.length+extra.length,skip:skip,from:sl?sl.title:""}});
+  });
+}
+function copyMsg(r){return (r.from?r.from+"에서 ":"")+r.n+"곳을 불러왔습니다."+(r.skip.length?" 거래가 끝난 "+r.skip.length+"곳("+r.skip.slice(0,5).join(", ")+(r.skip.length>5?" 등":"")+")은 뺐습니다.":"")}
 function newForm(){
   var y=new Date().getFullYear();
   return '<div class="row" style="padding:8px;border:1px solid var(--line);border-radius:8px">'+
     '<label>종류 <select id="nk"><option value="vat">부가세</option><option value="corp">법인세</option><option value="inc">종합소득세</option><option value="tax">소득세/법인세 예측</option><option value="biz">사업장 현황신고</option><option value="cal">달력 발송대장</option></select></label>'+
     '<label>연도 <input id="ny" type="number" value="'+y+'" min="2000" max="2100" style="width:84px"></label>'+
     '<span id="nvat"><label>기 <select id="nki"><option>1</option><option selected>2</option></select></label> <label>구분 <select id="nsub"><option>예정</option><option>확정</option></select></label></span>'+
+    '<span id="ncp" style="display:none"><label>업체 불러오기 <select id="ncs"></select></label></span>'+
     '<button class="btn" id="mk">만들기</button><button class="btn ghost" id="mkno">취소</button>'+
-    '<span class="sub">빈 리스트로 만들어지고, 엑셀에서 붙여넣기로 업체를 넣습니다. 소득세/법인세 예측은 연도만 고르면 대상 업체가 모두 들어가고, 사업장 현황신고는 연도만 고르면 됩니다.</span></div>';
+    '<span class="sub">빈 리스트로 만들어지고, 엑셀에서 붙여넣기로 업체를 넣습니다. 확정 부가세는 이전 신고리스트의 업체를 그대로 불러올 수 있습니다. 소득세/법인세 예측은 연도만 고르면 대상 업체가 모두 들어가고, 사업장 현황신고는 연도만 고르면 됩니다.</span></div>';
 }
 function eligible(l){
   return S.clients.filter(function(c){
@@ -386,18 +436,19 @@ function drawList(){
   var all=joined(),shown=shownRows();
   var owners=["전체"].concat(S.people);
   var h='<div class="row"><button class="btn ghost sm" id="back">← 신고리스트 목록</button><span class="st" id="st">'+esc(S.msg)+'</span></div><h1>'+esc(l.title)+'</h1>'+notesBox(l);
-  h+='<div class="panel sumrow"><div class="sumtab">'+summary(all)+'</div>'+trackHtml(all)+'</div>'+(S.edit?colEditor():"");
+  h+='<div class="panel sumrow"><div class="sumtab">'+summary(counted(all))+'</div>'+trackHtml(counted(all))+'</div>'+(S.edit?colEditor():"");
   h+='<div class="panel"><div class="row">'+owners.map(function(o){return '<button class="chip" data-own="'+esc(o)+'" aria-pressed="'+(S.own===o)+'">'+esc(o)+'</button>'}).join("")+
      '<span class="sub">|</span>'+["전체","미완료","완료"].map(function(o){return '<button class="chip" data-stf="'+o+'" aria-pressed="'+(S.stf===o)+'">'+o+'</button>'}).join("")+
-     '<span class="sub">'+shown.length+'곳'+(isAdmin()?' · 수수료 합계 '+fmtM(shown.reduce(function(a,r){return a+(Number(r.d.fee)||0)},0)||"0")+'원':'')+'</span></div>';
+     '<span class="sub">'+shown.length+'곳'+(sinkSimp()&&shown.some(function(r){return r.d.simp})?'(간이 '+shown.filter(function(r){return r.d.simp}).length+'곳은 신고 대상 아님)':'')+(isAdmin()?' · 수수료 합계 '+fmtM(shown.reduce(function(a,r){return a+(Number(r.d.fee)||0)},0)||"0")+'원':'')+'</span></div>';
   h+='<div class="scroll"><table class="tb" style="width:'+tableW()+'px"><colgroup>'+cols().map(function(c){return '<col style="width:'+cw(c)+'px">'}).join("")+'<col style="width:66px"></colgroup><thead><tr>'+cols().map(function(c){var on=S.sort&&S.sort.k===c.k,b='<button class="srt" data-sort="'+c.k+'" title="누를 때마다 오름차순/내림차순">'+esc(c.l)+'<span>'+(on?(S.sort.dir>0?" ▲":" ▼"):"")+'</span></button>';var rz='<span class="rz" data-rz="'+c.k+'" title="끌어서 너비 조절"></span>';return c.k==="done"?'<th><label class="alld" title="보이는 업체 전체 체크/해제"><input type="checkbox" id="alldone"'+(shown.length&&shown.every(function(r){return r.d.done})?" checked":"")+' aria-label="전체 완료 체크"></label>'+b+rz+'</th>':'<th>'+b+rz+'</th>'}).join("")+'<th></th></tr></thead><tbody>'+
-    (shown.length?shown.map(function(r){return '<tr data-id="'+r.c.id+'" class="'+(isDone(r.d)?"done":"")+'">'+cols().map(function(c,ci){return cell(r,c).replace("<td",'<td data-ci="'+ci+'" tabindex="-1"')}).join("")+'<td><button class="btn ghost sm" data-rm="'+r.c.id+'" title="이 신고리스트에서 빼기">빼기</button></td></tr>'}).join(""):'<tr><td colspan="'+(cols().length+1)+'" class="sub" style="padding:16px">해당하는 업체가 없습니다. 아래의 "엑셀에서 붙여넣기"로 업체를 넣어 주세요.</td></tr>')+
+    (shown.length?shown.map(function(r){return '<tr data-id="'+r.c.id+'" class="'+rowCls(r.d)+'"'+(isSunk(r.d)?' title="간이과세자: 2기 확정 신고 대상이 아니어서 맨 아래에 흐리게 둡니다"':'')+'>'+cols().map(function(c,ci){return cell(r,c).replace("<td",'<td data-ci="'+ci+'" tabindex="-1"')}).join("")+'<td><button class="btn ghost sm" data-rm="'+r.c.id+'" title="이 신고리스트에서 빼기">빼기</button></td></tr>'}).join(""):'<tr><td colspan="'+(cols().length+1)+'" class="sub" style="padding:16px">해당하는 업체가 없습니다. 아래의 "엑셀에서 붙여넣기"로 업체를 넣어 주세요.</td></tr>')+
     '</tbody></table></div>';
   h+='<div class="row"><label>업체 추가 <input id="addn" list="addl" placeholder="업체명" autocomplete="off"></label><datalist id="addl">'+
     S.clients.filter(function(c){return (c.status||"거래중")==="거래중"&&!(S.rows[S.cur]||{})[c.id]}).map(function(c){return '<option value="'+esc(c.name)+'">'}).join("")+'</datalist>'+
-    '<button class="btn sm" id="addb">추가</button><button class="btn ghost sm" id="xopen">명단에 없는 업체 추가</button><button class="btn ghost sm" id="auto">대상 업체 자동으로 채우기</button><button class="btn ghost sm" id="imp">엑셀에서 붙여넣기</button><button class="btn ghost sm" id="cedit">열 편집</button>'+
+    '<button class="btn sm" id="addb">추가</button><button class="btn ghost sm" id="xopen">명단에 없는 업체 추가</button><button class="btn ghost sm" id="auto">대상 업체 자동으로 채우기</button><button class="btn ghost sm" id="imp">엑셀에서 붙여넣기</button>'+(l.kind==="vat"&&l.sub==="확정"&&vatLists(l.id).length?'<button class="btn ghost sm" id="cpopen">이전 리스트에서 불러오기</button>':'')+'<button class="btn ghost sm" id="cedit">열 편집</button>'+
     (!S.canDelete?'':S.confirmDel?'<span class="err">이 신고리스트와 기록이 모두 사라집니다.</span><button class="btn danger sm" id="delyes">삭제 확인</button><button class="btn ghost sm" id="delno">취소</button>':'<button class="btn ghost sm" id="del">이 신고리스트 삭제…</button>')+'</div>';
   if(S.xform)h+='<div class="panel"><div class="row"><b>명단에 없는 업체 추가</b><span class="sub">업체별 기장 명단에 없어도 이 신고리스트에만 넣을 수 있습니다.</span></div><div class="row"><input type="text" id="xn" placeholder="상호" maxlength="40"><select id="xt"><option>개인</option><option>법인</option></select><select id="xo">'+[""].concat(S.people).map(function(x){return '<option>'+esc(x)+'</option>'}).join("")+'</select><button class="btn sm" id="xgo">추가</button><button class="btn ghost sm" id="xno">닫기</button></div></div>';
+  if(S.cpform)h+='<div class="panel"><div class="row"><b>이전 신고리스트에서 업체 불러오기</b></div><div class="row"><select id="cps">'+copyOpts(+l.year,+l.ki,l.id)+'</select><button class="btn sm" id="cpgo">불러오기</button><button class="btn ghost sm" id="cpno">닫기</button></div><p class="sub">이미 들어 있는 업체와 거래가 끝난 업체는 건너뜁니다. 담당자·우선순위·난도·특이사항·간이 체크만 가져오고, 완료·날짜·수수료 같은 기록은 가져오지 않습니다.</p></div>';
   if(l.kind==="vat")h+='<p class="sub">업체별 기장의 부가세 신고 체크리스트에서 <b>작성자 결재</b>를 체크하면 작업일이, <b>대표세무사 결재</b>를 체크하면 결재완료 날짜가 이 표에 자동으로 찍힙니다(체크리스트 이름이 "'+l.year+'년 '+l.ki+'기 '+esc(l.sub)+'"으로 시작해야 합니다). 날짜는 여기서 직접 고쳐도 됩니다.</p>';
   h+='</div>';
   if(S.err)h+='<p class="err">'+esc(S.err)+'</p>';
@@ -406,10 +457,10 @@ function drawList(){
 }
 function draw(){S.cur?drawList():drawLists()}
 function say(t,bad){S.msg=t;var e=$("#st");if(e){e.textContent=t;e.className="st"+(bad?" bad":"")}}
-function refreshCounts(){var l=curList();if(!l)return;var m=S.rows[l.id]||{},ids=Object.keys(m);l.n=ids.length;l.work=ids.filter(function(i){return m[i].work}).length;l.appr=ids.filter(function(i){return okA(m[i])}).length;l.deliv=ids.filter(function(i){return m[i].deliv}).length;l.ship=ids.filter(function(i){return m[i].ship}).length;l.cnt=ids.reduce(function(a,i){return a+(Number(m[i].cnt)||0)},0)}
+function refreshCounts(){var l=curList();if(!l)return;var m=S.rows[l.id]||{},ids=Object.keys(m).filter(function(i){return !(sinkSimp(l)&&m[i].simp)});l.n=ids.length;l.work=ids.filter(function(i){return m[i].work}).length;l.appr=ids.filter(function(i){return okA(m[i])}).length;l.deliv=ids.filter(function(i){return m[i].deliv}).length;l.ship=ids.filter(function(i){return m[i].ship}).length;l.cnt=ids.reduce(function(a,i){return a+(Number(m[i].cnt)||0)},0)}
 
 function openList(id){
-  S.cur=id;S.nedit=false;S.own="전체";S.stf="전체";S.sort=null;S.xform=false;S.cw=null;G.a=G.f=null;S.err="";S.msg="";S.confirmDel=false;
+  S.cur=id;S.nedit=false;S.own="전체";S.stf="전체";S.sort=null;S.xform=false;S.cw=null;G.a=G.f=null;S.err="";S.msg="";S.confirmDel=false;S.cpform=false;
   $("#view").innerHTML='<p class="sub">불러오는 중입니다…</p>';
   loadRows(id).then(draw,function(e){S.err=e.message;draw()});
 }
@@ -419,9 +470,10 @@ function save(id,field,value,el){
   say("저장 중…");
   api("progress.save",{list:S.cur,clientId:+id,patch:patch}).then(function(r){m[id]=r.data||m[id];refreshCounts();say("저장했습니다.");var keep=document.activeElement;var st=$(".scroll");var top=st?st.scrollTop:0;var ae=keep&&keep.dataset?keep.dataset.id+"|"+keep.dataset.f:null;
     /* 요약과 줄 색만 다시 그린다: 입력 중인 칸을 건드리지 않도록 전체를 다시 그리지 않는다 */
-    var l=curList(),all=joined();var sm=$(".panel table.sm");if(sm)sm.outerHTML=summary(all);trackRefresh(all);
+    if(field==="simp"&&sinkSimp()){draw();return}
+    var l=curList(),all=counted(joined());var sm=$(".panel table.sm");if(sm)sm.outerHTML=summary(all);trackRefresh(all);
     var ad=$("#alldone");if(ad){var sid=shownIds();ad.checked=sid.length>0&&sid.every(function(x){return !!(m[x]||{}).done})}
-    var tr=el&&el.closest("tr");if(tr)tr.className=isDone(m[id])?"done":"";
+    var tr=el&&el.closest("tr");if(tr)tr.className=rowCls(m[id]);
   },function(e){if(m[id]){if(old)m[id][field]=old;else delete m[id][field]}if(el&&el.dataset&&el.dataset.mk){el.textContent=old?"ㅇ":"";el.classList.toggle("on",!!old);el.setAttribute("aria-pressed",old?"true":"false")}else if(el){if(el.type==="checkbox")el.checked=!!old;else el.value=el.dataset.date?fmtD(old):el.dataset.money?fmtM(old):old}say(e.message,true)});
 }
 
@@ -453,6 +505,7 @@ function shownRows(){
       return c?c*dir:x.i-y.i;
     }).map(function(o){return o.r});
   }
+  if(sinkSimp())rows=rows.filter(function(r){return !r.d.simp}).concat(rows.filter(function(r){return !!r.d.simp}));
   return rows;
 }
 function shownIds(){return shownRows().map(function(r){return String(r.c.id)})}
@@ -746,10 +799,12 @@ document.addEventListener("click",function(e){
   if(t.id==="mkno"){S.adding=false;drawLists();return}
   if(t.id==="mk"){
     var kind=$("#nk").value,year=+$("#ny").value,ki=+$("#nki").value,sub=$("#nsub").value;t.disabled=true;
+    var cps=$("#ncp")&&$("#ncp").style.display!=="none"?$("#ncs").value:"";
     api("progress.listSave",{kind:kind,year:year,ki:ki,sub:sub}).then(function(l){
       S.adding=false;return loadAll().then(function(){
         var nl=S.lists.filter(function(x){return x.id===l.id})[0];
         if(nl&&(nl.kind==="tax"||nl.kind==="cal")){var ids=eligible(nl).map(function(c){return c.id});if(ids.length)return api("progress.add",{list:l.id,ids:ids}).then(function(){openList(l.id)})}
+        if(nl&&cps)return copyFrom(cps,l.id,true).then(function(r){openList(l.id);S.msg=copyMsg(r)},function(x){openList(l.id);S.msg="리스트는 만들었지만 불러오기 중 오류가 났습니다: "+x.message});
         openList(l.id);
       });
     }).catch(function(x){S.err=x.message;drawLists()});
@@ -759,6 +814,10 @@ document.addEventListener("click",function(e){
   if(t.id==="back"){S.cur=null;S.err="";loadAll().then(draw,draw);draw();return}
   if((b=t.closest("[data-sort]"))){var sk=b.dataset.sort;S.sort=(S.sort&&S.sort.k===sk)?{k:sk,dir:-S.sort.dir}:{k:sk,dir:1};return draw()}
   if(t.id==="cedit"){S.edit=!S.edit;return draw()}
+  if(t.id==="cpopen"){S.cpform=true;return draw()}
+  if(t.id==="cpno"){S.cpform=false;return draw()}
+  if(t.id==="cpgo"){var cs=$("#cps").value;if(!cs)return say("불러올 신고리스트를 고르세요.",true);t.disabled=true;say("불러오는 중…");var cur=S.cur;
+    copyFrom(cs,cur,false).then(function(r){return loadRows(cur).then(function(){S.cpform=false;refreshCounts();draw();say(copyMsg(r))})},function(x){t.disabled=false;say(x.message,true)});return}
   if(t.id==="cdone"){S.edit=false;return draw()}
   if((b=t.closest("[data-cmv]"))){var i=+b.dataset.cmv,dd=+b.dataset.d,n=cols().slice(),x=n[i];n.splice(i,1);n.splice(i+dd,0,x);return saveCols(n)}
   if((b=t.closest("[data-cdel]"))){var n2=cols().slice();n2.splice(+b.dataset.cdel,1);return saveCols(n2)}
@@ -825,7 +884,8 @@ document.addEventListener("change",function(e){
     var a=ids.indexOf(last),b=ids.indexOf(t.dataset.id);
     if(shift&&a>=0&&b>=0&&a!==b){bulkDone(ids.slice(Math.min(a,b),Math.max(a,b)+1),on);return}
   }
-  if(t.id==="nk"){$("#nvat").style.display=t.value==="vat"?"":"none";return}
+  if(t.id==="nk"){$("#nvat").style.display=t.value==="vat"?"":"none";updCopy();return}
+  if(t.id==="ny"||t.id==="nki"||t.id==="nsub"){updCopy();return}
   if(t.dataset&&t.dataset.f&&t.dataset.id){
     var v=t.type==="checkbox"?(t.checked?"1":""):t.value.trim();
     if(t.dataset.money){v=v.replace(/[^\d]/g,"");if(v)v=String(Number(v));t.value=fmtM(v)}
