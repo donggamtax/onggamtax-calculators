@@ -122,8 +122,8 @@ var CAL_COLS=[["name","상호","auto"],["cnt","개수","num"],["owner","담당�
 /* 부가세는 수수료를 전기수수료(pfee)·당기수수료(fee)로 나눈다. 예전 '수수료' 값은 키가 같은 당기수수료로 그대로 보인다 */
 var VAT_COLS=[].concat.apply([],DEF_COLS.map(function(c){return c.k==="fee"?[{k:"fee",l:"당기수수료",t:"num"},{k:"pfee",l:"전기수수료",t:"num"}]:[c]})).concat([{k:"rem",l:"비고",t:"text"}]);
 function isVat(){var l=curList();return !!l&&l.kind==="vat"}
-/* 2기 확정 부가세는 간이과세자를 신고 대상에서 빼므로, 간이 체크한 업체는 맨 아래로 흐리게 내리고 집계에서 뺀다 (1기는 간이 포함) */
-function sinkSimp(l){l=l||curList();return !!l&&l.kind==="vat"&&+l.ki===2}
+/* 1기 확정 부가세는 간이과세자를 신고 대상에서 빼므로, 간이 체크한 업체는 맨 아래로 흐리게 내리고 집계에서 뺀다 (2기 확정은 간이 포함) */
+function sinkSimp(l){l=l||curList();return !!l&&l.kind==="vat"&&+l.ki===1}
 function isSunk(d){return sinkSimp()&&!!(d&&d.simp)}
 /* 신고여부: 'ㅇ'(o, ○)만 신고할 개수로 센다. 리스트에 신고여부를 하나도 안 적었으면 예전처럼 전부 센다 */
 function fynYes(v){return /^(ㅇ|o|O|○|◯)$/.test(String(v||"").trim())}
@@ -465,7 +465,7 @@ function drawList(){
      (cols().some(function(c){return c.k==="svc"})?'<span class="sub">|</span>'+[["전체","기장+신고"],["기장","기장만"],["신고","신고만"]].map(function(o){return '<button class="chip" data-svf="'+o[0]+'" aria-pressed="'+(S.svf===o[0])+'">'+o[1]+'</button>'}).join(""):'')+
      '<span class="sub">'+shown.length+'곳'+(sinkSimp()&&shown.some(function(r){return r.d.simp})?'(간이 '+shown.filter(function(r){return r.d.simp}).length+'곳은 신고 대상 아님)':'')+(isAdmin()?(isVat()?' · 당기수수료 합계 '+feeSum(shown,"fee")+'원 · 전기수수료 합계 '+feeSum(shown,"pfee")+'원':' · 수수료 합계 '+feeSum(shown,"fee")+'원'):'')+'</span></div>';
   h+='<div class="scroll"><table class="tb" style="width:'+tableW()+'px"><colgroup>'+cols().map(function(c){return '<col style="width:'+cw(c)+'px">'}).join("")+'<col style="width:66px"></colgroup><thead><tr>'+cols().map(function(c){var on=S.sort&&S.sort.k===c.k,b='<button class="srt" data-sort="'+c.k+'" title="누를 때마다 오름차순/내림차순">'+esc(c.l)+'<span>'+(on?(S.sort.dir>0?" ▲":" ▼"):"")+'</span></button>';var rz='<span class="rz" data-rz="'+c.k+'" title="끌어서 너비 조절"></span>';return c.k==="done"?'<th><label class="alld" title="보이는 업체 전체 체크/해제"><input type="checkbox" id="alldone"'+(shown.length&&shown.every(function(r){return r.d.done})?" checked":"")+' aria-label="전체 완료 체크"></label>'+b+rz+'</th>':'<th>'+b+rz+'</th>'}).join("")+'<th></th></tr></thead><tbody>'+
-    (shown.length?shown.map(function(r){return '<tr data-id="'+r.c.id+'" class="'+rowCls(r.d)+'"'+(isSunk(r.d)?' title="간이과세자: 2기 확정 신고 대상이 아니어서 맨 아래에 흐리게 둡니다"':'')+'>'+cols().map(function(c,ci){return cell(r,c).replace("<td",'<td data-ci="'+ci+'" tabindex="-1"')}).join("")+'<td><button class="btn ghost sm" data-rm="'+r.c.id+'" title="이 신고리스트에서 빼기">빼기</button></td></tr>'}).join(""):'<tr><td colspan="'+(cols().length+1)+'" class="sub" style="padding:16px">해당하는 업체가 없습니다. 아래의 "엑셀에서 붙여넣기"로 업체를 넣어 주세요.</td></tr>')+
+    (shown.length?shown.map(function(r){return '<tr data-id="'+r.c.id+'" class="'+rowCls(r.d)+'"'+(isSunk(r.d)?' title="간이과세자: 1기 확정 신고 대상이 아니어서 맨 아래에 흐리게 둡니다"':'')+'>'+cols().map(function(c,ci){return cell(r,c).replace("<td",'<td data-ci="'+ci+'" tabindex="-1"')}).join("")+'<td><button class="btn ghost sm" data-rm="'+r.c.id+'" title="이 신고리스트에서 빼기">빼기</button></td></tr>'}).join(""):'<tr><td colspan="'+(cols().length+1)+'" class="sub" style="padding:16px">해당하는 업체가 없습니다. 아래의 "엑셀에서 붙여넣기"로 업체를 넣어 주세요.</td></tr>')+
     '</tbody></table></div>';
   h+='<div class="row"><label>업체 추가 <input id="addn" list="addl" placeholder="업체명" autocomplete="off"></label><datalist id="addl">'+
     S.clients.filter(function(c){return (c.status||"거래중")==="거래중"&&!(S.rows[S.cur]||{})[c.id]}).map(function(c){return '<option value="'+esc(c.name)+'">'}).join("")+'</datalist>'+

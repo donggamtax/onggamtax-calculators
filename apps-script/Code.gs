@@ -172,7 +172,7 @@ function leaveStatus(p) {
 // ── 진도체크: 신고 종류별 신고리스트(예: 2026년 2기 예정 부가세)와 업체별 진행 기록 ──────────
 // 시트 '진도목록' = 신고리스트 정의, 시트 '진도체크' = (리스트ID, 업체ID, 진행 기록 JSON). 업체명·구분·담당자는 업체 시트에서 화면이 실시간으로 가져온다.
 const PL_SHEET = "진도목록", PR_SHEET = "진도체크";
-const PR_FIELDS = { xn: 1, xt: 1, xo: 1, xs: 1, done: 1, fyn: 1, prio: 1, diff: 1, work: 1, file: 1, appr: 1, deliv: 1, note: 1, mail: 1, pfee: 1, fee: 1, paid: 1, tinv: 1, cnt: 1, zip: 1, addr: 1, pack: 1, ship: 1, rem: 1, ntx: 1, simp: 1 }; // simp: 간이과세자 표시(2기 확정 부가세에서 집계 제외)
+const PR_FIELDS = { xn: 1, xt: 1, xo: 1, xs: 1, done: 1, fyn: 1, prio: 1, diff: 1, work: 1, file: 1, appr: 1, deliv: 1, note: 1, mail: 1, pfee: 1, fee: 1, paid: 1, tinv: 1, cnt: 1, zip: 1, addr: 1, pack: 1, ship: 1, rem: 1, ntx: 1, simp: 1 }; // simp: 간이과세자 표시(1기 확정 부가세에서 집계 제외)
 const PR_DATES = { work: 1, file: 1, appr: 1, deliv: 1, mail: 1, paid: 1, tinv: 1, ship: 1 };
 function progSheet(name, head) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -228,7 +228,7 @@ function runnerSkins() {
 }
 function progressLists(who) {
   const lists = plRows(), sh = prSheet(), last = sh.getLastRow(), cnt = {}, sink = {};
-  lists.forEach(l => { if (l.kind === "vat" && Number(l.ki) === 2) sink[l.id] = 1; }); // 2기 확정 부가세: 간이과세자는 개수에서 뺀다
+  lists.forEach(l => { if (l.kind === "vat" && Number(l.ki) === 1) sink[l.id] = 1; }); // 1기 확정 부가세: 간이과세자는 개수에서 뺀다
   // 신고여부(fyn): 리스트에 하나라도 적혀 있으면 'ㅇ'(o, ○)인 업체만 센다. 하나도 없으면 전부 센다.
   const rows = [], fynUsed = {}, fynYes = v => /^(ㅇ|o|O|○|◯)$/.test(String(v || "").trim());
   if (last >= 2) sh.getRange(2, 1, last - 1, 3).getValues().forEach(r => {
