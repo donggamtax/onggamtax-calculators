@@ -113,7 +113,7 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){retur
 var S={lists:[],clients:[],people:[],cur:null,rows:{},own:"전체",stf:"전체",svf:"전체",err:"",msg:"",adding:false,confirmDel:false};
 var G={a:null,f:null,drag:false,moved:false};
 var KIND={vat:"부가세",corp:"법인세",inc:"종합소득세",tax:"소득세/법인세 예측",biz:"사업장 현황신고",cal:"달력 발송대장"};
-var DEF_COLS=[["done","완료","check"],["prio","우선순위","sel"],["type","구분","auto"],["svc","기장/신고","auto"],["name","상호","auto"],["owner","담당자","auto"],["diff","난도","sel"],["work","작업일","date"],["file","신고일","date"],["appr","결재완료","date"],["deliv","전달일","date"],["note","특이사항","text"],["mail","메일발송","date"],["fee","수수료","num"],["paid","입금여부","date"],["tinv","세금계산서","date"]].map(function(c){return {k:c[0],l:c[1],t:c[2]}});
+var DEF_COLS=[["done","완료","check"],["fyn","신고여부","text"],["prio","우선순위","sel"],["type","구분","auto"],["svc","기장/신고","auto"],["name","상호","auto"],["owner","담당자","auto"],["diff","난도","sel"],["work","작업일","date"],["file","신고일","date"],["appr","결재완료","date"],["deliv","전달일","date"],["note","특이사항","text"],["mail","메일발송","date"],["fee","수수료","num"],["paid","입금여부","date"],["tinv","세금계산서","date"]].map(function(c){return {k:c[0],l:c[1],t:c[2]}});
 var TAX_COLS=[["prio","중요도","sel"],["name","업체명","auto"],["owner","담당자","auto"],["work","추정완료","date"],["c1","상담완료","date"],["ntx","상담불필요","check"],["rem","비고","text"]].map(function(c){return {k:c[0],l:c[1],t:c[2]}});
 var TAX_NOTES=["정확하지 않아도 됨","1~8월 매출액 기준, 단 판매대행 있는 경우 1~9월 기준으로 예측","인건비는 전표입력, 매출과 매출원가, 감가상각비는 전표입력 안 해도 됨. 예측 자료에는 반영","매출/매입 확인해서 세금 많이 나올 곳을 우선 작업"];
 function isTax(){var l=curList();return !!l&&l.kind==="tax"}
@@ -125,13 +125,21 @@ function isVat(){var l=curList();return !!l&&l.kind==="vat"}
 /* 2기 확정 부가세는 간이과세자를 신고 대상에서 빼므로, 간이 체크한 업체는 맨 아래로 흐리게 내리고 집계에서 뺀다 (1기는 간이 포함) */
 function sinkSimp(l){l=l||curList();return !!l&&l.kind==="vat"&&+l.ki===2}
 function isSunk(d){return sinkSimp()&&!!(d&&d.simp)}
-function counted(rows){return sinkSimp()?rows.filter(function(r){return !r.d.simp}):rows}
+/* 신고여부: 'ㅇ'(o, ○)만 신고할 개수로 센다. 리스트에 신고여부를 하나도 안 적었으면 예전처럼 전부 센다 */
+function fynYes(v){return /^(ㅇ|o|O|○|◯)$/.test(String(v||"").trim())}
+function fynUsed(ds){return ds.some(function(d){return d&&String(d.fyn||"").trim()!==""})}
+function counted(rows){
+  if(sinkSimp())rows=rows.filter(function(r){return !r.d.simp});
+  return fynUsed(rows.map(function(r){return r.d}))?rows.filter(function(r){return fynYes(r.d.fyn)}):rows;
+}
 function rowCls(d){return (isDone(d)?"done":"")+(isSunk(d)?" simp":"")}
 function defCols(){return isTax()?TAX_COLS:isCal()?CAL_COLS:isVat()?VAT_COLS:DEF_COLS}
 /* 새로 생긴 기본 열(상담불필요·비고)은 예전에 저장된 열 구성에도 자동으로 끼워 넣는다 */
 function addNewCols(r){
   var l=curList(),add=l&&({tax:[{k:"ntx",l:"상담불필요",t:"check",after:"상담완료"},{k:"rem",l:"비고",t:"text",after:"상담불필요"}],cal:[{k:"rem",l:"비고",t:"text",after:"배송완료"}],vat:l.sub==="확정"?[{k:"rem",l:"비고",t:"text"},{k:"simp",l:"간이",t:"check",after:"구분"}]:[{k:"rem",l:"비고",t:"text"}]})[l.kind];
-  if(!add)return r;
+  if(!l)return r;add=add||[];
+  /* 신고여부 열: 예전 열 구성에도 완료 바로 뒤(완료가 없으면 맨 앞)에 넣는다 */
+  if(l.kind!=="tax"&&l.kind!=="cal"&&!r.some(function(c){return c.k==="fyn"})){var di=r.map(function(c){return c.k}).indexOf("done");r=r.slice();r.splice(di+1,0,{k:"fyn",l:"신고여부",t:"text"})}
   /* 기장/신고 구분 열: 예전 열 구성에도 구분 바로 뒤에 넣는다(소득세/법인세 예측·달력 발송대장은 제외) */
   if(l.kind!=="tax"&&l.kind!=="cal"&&!r.some(function(c){return c.k==="svc"})){var ks=r.map(function(c){return c.k}),ti=ks.indexOf("type"),at=ti>=0?ti+1:Math.max(ks.indexOf("name"),0);r=r.slice();r.splice(at,0,{k:"svc",l:"기장/신고",t:"auto"})}
   /* 예전 이름 '세금없음'으로 저장된 열은 '상담불필요'로 보이게 한다 */
@@ -443,7 +451,7 @@ function nextCk(){
 /* ── 열 너비(끌어서 조절, 이 브라우저에 신고리스트별로 기억) ── */
 function cwKey(){return "progress.cw."+S.cur}
 function loadCw(){try{return JSON.parse(localStorage.getItem(cwKey())||"{}")||{}}catch(e){return {}}}
-function defW(c){if(c.k==="addr")return 320;if(c.k==="zip")return 82;if(c.t==="mark")return 88;if(c.k==="cnt")return 70;if(c.k==="name")return 150;if(c.k==="owner")return 80;if(c.k==="type")return 64;if(c.k==="svc")return 80;if(c.k==="prio")return 76;if(c.t==="check")return 72;if(c.t==="sel")return 66;if(c.t==="date")return 78;if(c.t==="num")return 92;return c.k==="note"||c.k==="rem"?200:150}
+function defW(c){if(c.k==="addr")return 320;if(c.k==="zip")return 82;if(c.t==="mark")return 88;if(c.k==="cnt")return 70;if(c.k==="name")return 150;if(c.k==="owner")return 80;if(c.k==="type")return 64;if(c.k==="svc")return 80;if(c.k==="fyn")return 90;if(c.k==="prio")return 76;if(c.t==="check")return 72;if(c.t==="sel")return 66;if(c.t==="date")return 78;if(c.t==="num")return 92;return c.k==="note"||c.k==="rem"?200:150}
 function cw(c){var m=S.cw||(S.cw=loadCw());return Math.max(40,+m[c.k]||defW(c))}
 function tableW(){return cols().reduce(function(a,c){return a+cw(c)},66)}
 function drawList(){
@@ -472,7 +480,7 @@ function drawList(){
 }
 function draw(){S.cur?drawList():drawLists()}
 function say(t,bad){S.msg=t;var e=$("#st");if(e){e.textContent=t;e.className="st"+(bad?" bad":"")}}
-function refreshCounts(){var l=curList();if(!l)return;var m=S.rows[l.id]||{},ids=Object.keys(m).filter(function(i){return !(sinkSimp(l)&&m[i].simp)});l.n=ids.length;l.work=ids.filter(function(i){return m[i].work}).length;l.appr=ids.filter(function(i){return okA(m[i])}).length;l.deliv=ids.filter(function(i){return m[i].deliv}).length;l.ship=ids.filter(function(i){return m[i].ship}).length;l.cnt=ids.reduce(function(a,i){return a+(Number(m[i].cnt)||0)},0)}
+function refreshCounts(){var l=curList();if(!l)return;var m=S.rows[l.id]||{},ids=Object.keys(m).filter(function(i){return !(sinkSimp(l)&&m[i].simp)});if(fynUsed(ids.map(function(i){return m[i]})))ids=ids.filter(function(i){return fynYes(m[i].fyn)});l.n=ids.length;l.work=ids.filter(function(i){return m[i].work}).length;l.appr=ids.filter(function(i){return okA(m[i])}).length;l.deliv=ids.filter(function(i){return m[i].deliv}).length;l.ship=ids.filter(function(i){return m[i].ship}).length;l.cnt=ids.reduce(function(a,i){return a+(Number(m[i].cnt)||0)},0)}
 
 function openList(id){
   S.cur=id;S.nedit=false;S.own="전체";S.stf="전체";S.svf="전체";S.sort=null;S.xform=false;S.cw=null;G.a=G.f=null;S.err="";S.msg="";S.confirmDel=false;
