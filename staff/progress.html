@@ -169,6 +169,9 @@ function keepPriv(next){
   });
   return out;
 }
+/* 기장/신고: 명단 업체는 업체 정보, 명단에 없는 업체는 이 리스트에 적은 값(xs) */
+function svcOf(r){return r.c.extra?(r.c.svc||""):(r.c.svc||"기장")}
+function normSvc(v){v=String(v||"");return /신고/.test(v)?"신고":/기장/.test(v)?"기장":""}
 function feeSum(rows,k){return fmtM(rows.reduce(function(a,r){return a+(Number(r.d[k])||0)},0)||"0")}
 function colOf(k){return cols().filter(function(c){return c.k===k})[0]||{l:k,t:"text"}}
 
@@ -280,7 +283,7 @@ function eligible(l){
 /* ── 신고리스트 화면 ── */
 function joined(){
   var m=S.rows[S.cur]||{},out=[];
-  Object.keys(m).forEach(function(id){var c=+id<0?{id:+id,name:m[id].xn||"(이름 없음)",type:m[id].xt||"개인",owner:m[id].xo||"",extra:true}:cById(id);if(c&&!c.extra&&m[id].xo)c=Object.assign({},c,{owner:m[id].xo,base:c.owner});if(c)out.push({c:c,d:m[id]})});
+  Object.keys(m).forEach(function(id){var c=+id<0?{id:+id,name:m[id].xn||"(이름 없음)",type:m[id].xt||"개인",owner:m[id].xo||"",svc:m[id].xs||"",extra:true}:cById(id);if(c&&!c.extra&&m[id].xo)c=Object.assign({},c,{owner:m[id].xo,base:c.owner});if(c)out.push({c:c,d:m[id]})});
   var po={"상":0,"중":1,"하":2};
   out.sort(function(a,b){return String(a.c.owner||"~").localeCompare(String(b.c.owner||"~"),"ko")||((po[a.d.prio]==null?3:po[a.d.prio])-(po[b.d.prio]==null?3:po[b.d.prio]))||a.c.name.localeCompare(b.c.name,"ko")});
   return out;
@@ -405,7 +408,8 @@ function cell(r,col){
   if(k==="owner"){var op=[""].concat(S.people);if(r.c.owner&&op.indexOf(r.c.owner)<0)op.push(r.c.owner);var cur=r.c.owner||"",bs=r.c.extra?"":(r.c.base!=null?r.c.base:r.c.owner)||"";return '<td><select data-f="xo" data-id="'+id+'" aria-label="담당자"'+(!r.c.extra&&r.d.xo?' title="이 신고리스트에서만 바꾼 담당자입니다. 업체 정보의 담당자: '+esc(bs||"없음")+'"':'')+'>'+op.map(function(x){return '<option'+(x===cur?" selected":"")+(x===""&&!r.c.extra?' value="">(업체 정보대로)':'>')+esc(x)+'</option>'}).join("")+'</select></td>'}
   if(r.c.extra&&k==="name")return '<td class="nmc"><input type="text" class="nt" data-f="xn" data-id="'+id+'" value="'+esc(r.c.name)+'" aria-label="상호" title="기장 업체 명단에 없는 업체">'+'</td>';
   if(k==="type")return '<td>'+esc(r.c.type||"개인")+'</td>';
-  if(k==="svc")return '<td>'+(r.c.extra?'':esc(r.c.svc||"기장"))+'</td>';
+  if(r.c.extra&&k==="svc")return '<td><select data-f="xs" data-id="'+id+'" aria-label="기장/신고">'+["","기장","신고"].map(function(x){return '<option value="'+x+'"'+(x===(r.c.svc||"")?" selected":"")+'>'+x+'</option>'}).join("")+'</select></td>';
+  if(k==="svc")return '<td>'+esc(svcOf(r))+'</td>';
   if(k==="name")return '<td class="nmc">'+esc(r.c.name)+'</td>';
   if(t==="mark")return '<td class="mkc"><button type="button" class="mk'+(v?" on":"")+'" data-mk="'+k+'" data-id="'+id+'" aria-pressed="'+(v?"true":"false")+'" aria-label="'+al+'">'+(v?"ㅇ":"")+'</button></td>';
   if(k==="addr")return '<td class="adc"><input type="text" class="nt" data-f="addr" data-id="'+id+'" value="'+esc(v)+'" aria-label="'+al+'" placeholder="주소 붙여넣기"><button type="button" class="sch" data-zip="'+id+'" title="주소 검색(붙여넣은 주소에 우편번호가 없을 때만 필요)" aria-label="주소 검색">🔍</button></td>';
@@ -459,7 +463,7 @@ function drawList(){
     S.clients.filter(function(c){return (c.status||"거래중")==="거래중"&&!(S.rows[S.cur]||{})[c.id]}).map(function(c){return '<option value="'+esc(c.name)+'">'}).join("")+'</datalist>'+
     '<button class="btn sm" id="addb">추가</button><button class="btn ghost sm" id="xopen">명단에 없는 업체 추가</button><button class="btn ghost sm" id="imp">엑셀에서 붙여넣기</button>'+'<button class="btn ghost sm" id="cedit">열 편집</button>'+
     (!S.canDelete?'':S.confirmDel?'<span class="err">이 신고리스트와 기록이 모두 사라집니다.</span><button class="btn danger sm" id="delyes">삭제 확인</button><button class="btn ghost sm" id="delno">취소</button>':'<button class="btn ghost sm" id="del">이 신고리스트 삭제…</button>')+'</div>';
-  if(S.xform)h+='<div class="panel"><div class="row"><b>명단에 없는 업체 추가</b><span class="sub">업체별 기장 명단에 없어도 이 신고리스트에만 넣을 수 있습니다.</span></div><div class="row"><input type="text" id="xn" placeholder="상호" maxlength="40"><select id="xt"><option>개인</option><option>법인</option></select><select id="xo">'+[""].concat(S.people).map(function(x){return '<option>'+esc(x)+'</option>'}).join("")+'</select><button class="btn sm" id="xgo">추가</button><button class="btn ghost sm" id="xno">닫기</button></div></div>';
+  if(S.xform)h+='<div class="panel"><div class="row"><b>명단에 없는 업체 추가</b><span class="sub">업체별 기장 명단에 없어도 이 신고리스트에만 넣을 수 있습니다.</span></div><div class="row"><input type="text" id="xn" placeholder="상호" maxlength="40"><select id="xt"><option>개인</option><option>법인</option></select><select id="xs" aria-label="기장/신고"><option>기장</option><option>신고</option></select><select id="xo">'+[""].concat(S.people).map(function(x){return '<option>'+esc(x)+'</option>'}).join("")+'</select><button class="btn sm" id="xgo">추가</button><button class="btn ghost sm" id="xno">닫기</button></div></div>';
   if(l.kind==="vat")h+='<p class="sub">업체별 기장의 부가세 신고 체크리스트에서 <b>작성자 결재</b>를 체크하면 작업일이, <b>대표세무사 결재</b>를 체크하면 결재완료 날짜가 이 표에 자동으로 찍힙니다(체크리스트 이름이 "'+l.year+'년 '+l.ki+'기 '+esc(l.sub)+'"으로 시작해야 합니다). 날짜는 여기서 직접 고쳐도 됩니다.</p>';
   h+='</div>';
   if(S.err)h+='<p class="err">'+esc(S.err)+'</p>';
@@ -492,7 +496,7 @@ var PR_ORD={"상":1,"중":2,"하":3};
 function sortVal(r,col){
   var k=col.k,t=col.t;
   if(k==="type")return r.c.type||"개인";
-  if(k==="svc")return r.c.extra?"":(r.c.svc||"기장");
+  if(k==="svc")return svcOf(r);
   if(k==="name")return r.c.name||"";
   if(k==="owner")return r.c.owner||"";
   var v=r.d[k]||"";
@@ -504,7 +508,7 @@ function sortVal(r,col){
 function shownRows(){
   var rows=joined().filter(function(r){
     if(S.own!=="전체"&&(r.c.owner||"(미지정)")!==S.own)return false;
-    if(S.svf!=="전체"&&(r.c.extra?"":(r.c.svc||"기장"))!==S.svf)return false;
+    if(S.svf!=="전체"&&svcOf(r)!==S.svf)return false;
     if(S.stf==="미완료")return !isDone(r.d);
     if(S.stf==="완료")return isDone(r.d);
     return true;
@@ -549,7 +553,7 @@ function parsePaste(text){
   var map={};cols().forEach(function(c){if(c.t==="auto")return;var i=ix(c.l);if(i<0&&c.k==="done")i=ix("완료여부");if(i<0&&c.k==="fee")i=ix("수수료");if(i>=0)map[c.k]=i});var ni=ix("상호");if(ni<0)ni=ix("업체명");
   var byName={};S.clients.forEach(function(c){byName[normName(c.name)]=c});
   joined().forEach(function(r){if(r.c.extra)byName[normName(r.c.name)]=r.c});
-  var ti=ix("개인/법인");if(ti<0)ti=ix("구분");var oi=ix("담당자");
+  var ti=ix("개인/법인");if(ti<0)ti=ix("구분");var oi=ix("담당자"),si=ix("기장/신고");if(si<0)si=ix("기장신고");
   var items=[],miss=[],extra=[],seenX={},baddate=0;
   lines.slice(hi+1).forEach(function(r){
     var nm=(r[ni]||"").trim();if(!nm)return;
@@ -564,7 +568,7 @@ function parsePaste(text){
     });
     if(d.addr&&!d.zip){var sp=splitZip(d.addr);if(sp.zip){d.addr=sp.addr;d.zip=sp.zip}}
     if(c){var ov=oi>=0?(r[oi]||"").trim():"";if(ov&&!c.extra&&ov!==c.owner)d.xo=ov;items.push({clientId:c.id,data:d})}  // 붙여넣은 담당자가 기장 명단과 다르면 이 신고리스트에서만 담당자로 쓴다
-    else{var xk=normName(nm);if(seenX[xk])return;seenX[xk]=1;miss.push(nm);extra.push({name:nm,type:ti>=0&&/법인/.test(r[ti]||"")?"법인":"개인",owner:oi>=0?(r[oi]||"").trim():"",data:d})}
+    else{var xk=normName(nm);if(seenX[xk])return;seenX[xk]=1;miss.push(nm);if(si>=0&&normSvc(r[si]))d.xs=normSvc(r[si]);extra.push({name:nm,type:ti>=0&&/법인/.test(r[ti]||"")?"법인":"개인",owner:oi>=0?(r[oi]||"").trim():"",data:d})}
   });
   return {items:items,miss:miss,extra:extra,baddate:baddate};
 }
@@ -616,7 +620,7 @@ function openZip(id,q){
 }
 function importDlg(){
   var m=document.createElement("div");m.className="dlg";
-  m.innerHTML='<div><h2>엑셀에서 붙여넣기</h2><p class="sub">엑셀의 표를 머리글 줄(완료여부, 우선순위, 상호, 담당자 …)부터 복사해 아래에 붙여넣으세요. 이미 있는 업체는 붙여넣은 내용으로 덮어씁니다(빈 칸은 그대로 둡니다). 업체별 기장 명단에 있는 업체의 구분은 명단을 따르고, 담당자는 붙여넣은 값이 명단과 다르면 이 신고리스트에서만 붙여넣은 값으로 씁니다. 명단에 없는 업체는 붙여넣은 구분(개인/법인)과 담당자로 새로 추가됩니다.</p><textarea id="pt" placeholder="여기에 붙여넣기"></textarea><p class="sub">머리글은 이 표의 열 이름과 같게 적으세요(<b id="phn"></b>). 필요한 열만 있으면 되고 상호는 꼭 필요합니다. 날짜는 6/11 형식, 금액은 숫자, 체크 열은 O(또는 아무 글자)를 적으면 체크됩니다. 구분·담당자는 업체 정보를 따르니 열이 있어도 무시합니다.</p><label class="sub"><input type="checkbox" id="pxtra" checked> 명단에 없는 업체도 새로 추가</label><p class="sub" id="pi"></p><div class="row"><button class="btn ghost" id="ptpl">양식 받기(CSV)</button><button class="btn" id="pgo">넣기</button><button class="btn ghost" id="pno">닫기</button></div></div>';
+  m.innerHTML='<div><h2>엑셀에서 붙여넣기</h2><p class="sub">엑셀의 표를 머리글 줄(완료여부, 우선순위, 상호, 담당자 …)부터 복사해 아래에 붙여넣으세요. 이미 있는 업체는 붙여넣은 내용으로 덮어씁니다(빈 칸은 그대로 둡니다). 업체별 기장 명단에 있는 업체의 구분은 명단을 따르고, 담당자는 붙여넣은 값이 명단과 다르면 이 신고리스트에서만 붙여넣은 값으로 씁니다. 명단에 없는 업체는 붙여넣은 구분(개인/법인)·담당자·기장/신고로 새로 추가됩니다.</p><textarea id="pt" placeholder="여기에 붙여넣기"></textarea><p class="sub">머리글은 이 표의 열 이름과 같게 적으세요(<b id="phn"></b>). 필요한 열만 있으면 되고 상호는 꼭 필요합니다. 날짜는 6/11 형식, 금액은 숫자, 체크 열은 O(또는 아무 글자)를 적으면 체크됩니다. 구분·담당자는 업체 정보를 따르니 열이 있어도 무시합니다.</p><label class="sub"><input type="checkbox" id="pxtra" checked> 명단에 없는 업체도 새로 추가</label><p class="sub" id="pi"></p><div class="row"><button class="btn ghost" id="ptpl">양식 받기(CSV)</button><button class="btn" id="pgo">넣기</button><button class="btn ghost" id="pno">닫기</button></div></div>';
   document.body.appendChild(m);
   m.querySelector("#phn").textContent=cols().filter(function(c){return c.t!=="auto"||c.k==="name"}).map(function(c){return c.l}).join(", ");var ta=m.querySelector("#pt"),pi=m.querySelector("#pi"),res=null;
   var px=m.querySelector("#pxtra"),upd=function(){res=parsePaste(ta.value);pi.className=res.error?"err":"sub";if(res.error){pi.textContent=res.error;return}
@@ -667,7 +671,7 @@ function gMove(dr,dc,extend){
   else gFocus(r,c);
 }
 function gKeyOf(col,tr){
-  if(col.t==="auto"){if(tr.querySelector('[data-f="xn"]'))return {type:"xt",name:"xn",owner:"xo"}[col.k]||null;return col.k==="owner"?"xo":null}
+  if(col.t==="auto"){if(tr.querySelector('[data-f="xn"]'))return {type:"xt",svc:"xs",name:"xn",owner:"xo"}[col.k]||null;return col.k==="owner"?"xo":null}
   return col.k;
 }
 function gText(){
@@ -704,6 +708,7 @@ function gApply(cells){
     var key=gKeyOf(col,tr);if(!key){skip++;return}
     var v=gConv(col,x.v);if(v===null){bad++;return}
     if(key==="xt")v=v==="법인"?"법인":"개인";
+    if(key==="xs")v=normSvc(v);
     var id=tr.dataset.id;(upd[id]=upd[id]||{})[key]=v;n++;
   });
   Object.keys(upd).forEach(function(id){
@@ -866,7 +871,7 @@ document.addEventListener("click",function(e){
     if(S.clients.some(function(x){return normName(x.name)===normName(xn)}))return say("업체별 기장 명단에 있는 업체입니다. 위의 업체 추가에서 골라 주세요.",true);
     if(joined().some(function(r){return normName(r.c.name)===normName(xn)}))return say("이미 이 신고리스트에 있습니다.",true);
     t.disabled=true;
-    api("progress.import",{list:S.cur,items:[],extra:[{name:xn,type:$("#xt").value,owner:$("#xo").value,data:{}}]}).then(function(){S.xform=false;return loadRows(S.cur)}).then(function(){refreshCounts();S.msg=xn+" 을(를) 추가했습니다.";draw()},function(x){t.disabled=false;say(x.message,true)});
+    api("progress.import",{list:S.cur,items:[],extra:[{name:xn,type:$("#xt").value,owner:$("#xo").value,data:{xs:$("#xs").value}}]}).then(function(){S.xform=false;return loadRows(S.cur)}).then(function(){refreshCounts();S.msg=xn+" 을(를) 추가했습니다.";draw()},function(x){t.disabled=false;say(x.message,true)});
     return;
   }
   if(t.id==="imp")return importDlg();

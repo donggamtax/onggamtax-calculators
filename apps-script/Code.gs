@@ -172,7 +172,7 @@ function leaveStatus(p) {
 // ── 진도체크: 신고 종류별 신고리스트(예: 2026년 2기 예정 부가세)와 업체별 진행 기록 ──────────
 // 시트 '진도목록' = 신고리스트 정의, 시트 '진도체크' = (리스트ID, 업체ID, 진행 기록 JSON). 업체명·구분·담당자는 업체 시트에서 화면이 실시간으로 가져온다.
 const PL_SHEET = "진도목록", PR_SHEET = "진도체크";
-const PR_FIELDS = { xn: 1, xt: 1, xo: 1, done: 1, prio: 1, diff: 1, work: 1, file: 1, appr: 1, deliv: 1, note: 1, mail: 1, pfee: 1, fee: 1, paid: 1, tinv: 1, cnt: 1, zip: 1, addr: 1, pack: 1, ship: 1, rem: 1, ntx: 1, simp: 1 }; // simp: 간이과세자 표시(2기 확정 부가세에서 집계 제외)
+const PR_FIELDS = { xn: 1, xt: 1, xo: 1, xs: 1, done: 1, prio: 1, diff: 1, work: 1, file: 1, appr: 1, deliv: 1, note: 1, mail: 1, pfee: 1, fee: 1, paid: 1, tinv: 1, cnt: 1, zip: 1, addr: 1, pack: 1, ship: 1, rem: 1, ntx: 1, simp: 1 }; // simp: 간이과세자 표시(2기 확정 부가세에서 집계 제외)
 const PR_DATES = { work: 1, file: 1, appr: 1, deliv: 1, mail: 1, paid: 1, tinv: 1, ship: 1 };
 function progSheet(name, head) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -329,6 +329,7 @@ function prClean(patch) {
     if (k === "cnt") v = v.replace(/[^\d]/g, "").slice(0, 7);
     if (k === "pack") v = v ? "ㅇ" : "";
     if (k === "xt") v = v === "법인" ? "법인" : "개인";
+    if (k === "xs") v = /신고/.test(v) ? "신고" : /기장/.test(v) ? "기장" : ""; // 명단에 없는 업체의 기장/신고
     out[k] = v; // JSON 문자열 안에 저장되므로(셀이 { 로 시작) 수식으로 해석되지 않는다
   });
   return out;
@@ -363,7 +364,7 @@ function progressRemove(req) {
   const id = String(req.list || ""), cid = Math.round(Number(req.clientId));
   return withLock(() => { const sh = prSheet(), row = prFind(sh, id, cid); if (row) sh.deleteRow(row); return { ok: true }; });
 }
-// 업체별 기장 명단에 없는 업체도 신고리스트에 넣을 수 있다. 업체 번호를 음수(-1, -2 …)로 주고 이름·구분·담당자는 기록 안(xn, xt, xo)에 둔다.
+// 업체별 기장 명단에 없는 업체도 신고리스트에 넣을 수 있다. 업체 번호를 음수(-1, -2 …)로 주고 이름·구분·담당자·기장/신고는 기록 안(xn, xt, xo, xs)에 둔다.
 function prExtras(listId) {
   const sh = prSheet(), last = sh.getLastRow(), byName = {};
   let min = 0;
