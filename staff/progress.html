@@ -120,7 +120,7 @@ function isTax(){var l=curList();return !!l&&l.kind==="tax"}
 function isCal(){var l=curList();return !!l&&l.kind==="cal"}
 var CAL_COLS=[["name","상호","auto"],["cnt","개수","num"],["owner","담당자","auto"],["zip","우편번호","text"],["addr","주소","text"],["ship","배송완료","date"],["rem","비고","text"]].map(function(c){return {k:c[0],l:c[1],t:c[2]}});
 /* 부가세는 수수료를 전기수수료(pfee)·당기수수료(fee)로 나눈다. 예전 '수수료' 값은 키가 같은 당기수수료로 그대로 보인다 */
-var VAT_COLS=[].concat.apply([],DEF_COLS.map(function(c){return c.k==="fee"?[{k:"pfee",l:"전기수수료",t:"num"},{k:"fee",l:"당기수수료",t:"num"}]:[c]})).concat([{k:"rem",l:"비고",t:"text"}]);
+var VAT_COLS=[].concat.apply([],DEF_COLS.map(function(c){return c.k==="fee"?[{k:"fee",l:"당기수수료",t:"num"},{k:"pfee",l:"전기수수료",t:"num"}]:[c]})).concat([{k:"rem",l:"비고",t:"text"}]);
 function isVat(){var l=curList();return !!l&&l.kind==="vat"}
 /* 2기 확정 부가세는 간이과세자를 신고 대상에서 빼므로, 간이 체크한 업체는 맨 아래로 흐리게 내리고 집계에서 뺀다 (1기는 간이 포함) */
 function sinkSimp(l){l=l||curList();return !!l&&l.kind==="vat"&&+l.ki===2}
@@ -134,10 +134,10 @@ function addNewCols(r){
   if(!add)return r;
   /* 예전 이름 '세금없음'으로 저장된 열은 '상담불필요'로 보이게 한다 */
   var out=r.map(function(c){return c.k==="ntx"&&c.l==="세금없음"?Object.assign({},c,{l:"상담불필요"}):c});
-  /* 부가세: 예전 열 구성의 '수수료'는 '당기수수료'로 이름을 바꾸고, 바로 앞에 '전기수수료' 열을 끼워 넣는다 */
+  /* 부가세: 예전 열 구성의 '수수료'는 '당기수수료'로 이름을 바꾸고, 바로 뒤에 '전기수수료' 열을 끼워 넣는다 */
   if(l.kind==="vat"){
     out=out.map(function(c){return c.k==="fee"&&c.l==="수수료"?Object.assign({},c,{l:"당기수수료"}):c});
-    if(!out.some(function(c){return c.k==="pfee"})){var fi=out.map(function(c){return c.k}).indexOf("fee"),pc={k:"pfee",l:"전기수수료",t:"num"};if(fi<0)out.push(pc);else out.splice(fi,0,pc)}
+    if(!out.some(function(c){return c.k==="pfee"})){var fi=out.map(function(c){return c.k}).indexOf("fee"),pc={k:"pfee",l:"전기수수료",t:"num"};if(fi<0)out.push(pc);else out.splice(fi+1,0,pc)}
   }
   add.forEach(function(a){
     if(out.some(function(c){return c.k===a.k}))return;
@@ -225,7 +225,7 @@ function updCopy(){
   box.style.display=on?"":"none";
   if(on)$("#ncs").innerHTML=copyOpts(+$("#ny").value,+$("#nki").value);
 }
-/* 업체 명단(담당자 변경·우선순위·난도·특이사항·간이 체크)만 가져온다. 완료·날짜·수수료·입금 같은 이번 기 기록은 가져오지 않는다.
+/* 업체 명단(담당자 변경·우선순위·난도·특이사항·간이 체크)만 가져온다. 완료·날짜·입금 같은 이번 기 기록은 가져오지 않고, 지난 기 당기수수료는 이번 기 전기수수료로 넣는다.
    거래가 끝난 업체와 이미 들어 있는 업체는 건너뛴다. */
 var CARRY=["xo","prio","diff","note","simp"];
 function copyFrom(src,dst,withCfg){
@@ -235,6 +235,7 @@ function copyFrom(src,dst,withCfg){
     Object.keys(have).forEach(function(id){if(+id<0&&have[id].xn)haveX[normName(have[id].xn)]=1});
     Object.keys(m).forEach(function(id){
       var d=m[id]||{},p={};CARRY.forEach(function(k){if(d[k])p[k]=d[k]});
+      if(d.fee)p.pfee=d.fee;  // 지난 기 당기수수료 → 이번 기 전기수수료
       if(+id>0){
         if(have[id])return;
         var c=cById(id);if(!c||(c.status||"거래중")!=="거래중"){if(c)skip.push(c.name);return}
@@ -455,7 +456,7 @@ function drawList(){
     '<button class="btn sm" id="addb">추가</button><button class="btn ghost sm" id="xopen">명단에 없는 업체 추가</button><button class="btn ghost sm" id="auto">대상 업체 자동으로 채우기</button><button class="btn ghost sm" id="imp">엑셀에서 붙여넣기</button>'+(l.kind==="vat"&&l.sub==="확정"&&vatLists(l.id).length?'<button class="btn ghost sm" id="cpopen">이전 리스트에서 불러오기</button>':'')+'<button class="btn ghost sm" id="cedit">열 편집</button>'+
     (!S.canDelete?'':S.confirmDel?'<span class="err">이 신고리스트와 기록이 모두 사라집니다.</span><button class="btn danger sm" id="delyes">삭제 확인</button><button class="btn ghost sm" id="delno">취소</button>':'<button class="btn ghost sm" id="del">이 신고리스트 삭제…</button>')+'</div>';
   if(S.xform)h+='<div class="panel"><div class="row"><b>명단에 없는 업체 추가</b><span class="sub">업체별 기장 명단에 없어도 이 신고리스트에만 넣을 수 있습니다.</span></div><div class="row"><input type="text" id="xn" placeholder="상호" maxlength="40"><select id="xt"><option>개인</option><option>법인</option></select><select id="xo">'+[""].concat(S.people).map(function(x){return '<option>'+esc(x)+'</option>'}).join("")+'</select><button class="btn sm" id="xgo">추가</button><button class="btn ghost sm" id="xno">닫기</button></div></div>';
-  if(S.cpform)h+='<div class="panel"><div class="row"><b>이전 신고리스트에서 업체 불러오기</b></div><div class="row"><select id="cps">'+copyOpts(+l.year,+l.ki,l.id)+'</select><button class="btn sm" id="cpgo">불러오기</button><button class="btn ghost sm" id="cpno">닫기</button></div><p class="sub">이미 들어 있는 업체와 거래가 끝난 업체는 건너뜁니다. 담당자·우선순위·난도·특이사항·간이 체크만 가져오고, 완료·날짜·수수료 같은 기록은 가져오지 않습니다.</p></div>';
+  if(S.cpform)h+='<div class="panel"><div class="row"><b>이전 신고리스트에서 업체 불러오기</b></div><div class="row"><select id="cps">'+copyOpts(+l.year,+l.ki,l.id)+'</select><button class="btn sm" id="cpgo">불러오기</button><button class="btn ghost sm" id="cpno">닫기</button></div><p class="sub">이미 들어 있는 업체와 거래가 끝난 업체는 건너뜁니다. 담당자·우선순위·난도·특이사항·간이 체크를 가져오고, 지난 기 당기수수료는 전기수수료 칸에 넣습니다. 완료·날짜·입금 같은 기록은 가져오지 않습니다.</p></div>';
   if(l.kind==="vat")h+='<p class="sub">업체별 기장의 부가세 신고 체크리스트에서 <b>작성자 결재</b>를 체크하면 작업일이, <b>대표세무사 결재</b>를 체크하면 결재완료 날짜가 이 표에 자동으로 찍힙니다(체크리스트 이름이 "'+l.year+'년 '+l.ki+'기 '+esc(l.sub)+'"으로 시작해야 합니다). 날짜는 여기서 직접 고쳐도 됩니다.</p>';
   h+='</div>';
   if(S.err)h+='<p class="err">'+esc(S.err)+'</p>';
