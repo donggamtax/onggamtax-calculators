@@ -531,7 +531,9 @@ function shownRows(){
     }).map(function(o){return o.r});
   }
   if(sinkSimp())rows=rows.filter(function(r){return !r.d.simp}).concat(rows.filter(function(r){return !!r.d.simp}));
-  return rows;
+  /* 동감 세무회계(사무소 자체)는 정렬과 상관없이 항상 맨 위 */
+  var pin=function(r){return normName(r.c.name)==="동감세무회계"};
+  return rows.filter(pin).concat(rows.filter(function(r){return !pin(r)}));
 }
 function shownIds(){return shownRows().map(function(r){return String(r.c.id)})}
 function bulkDone(ids,on){
