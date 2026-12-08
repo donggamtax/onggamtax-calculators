@@ -172,7 +172,7 @@ function leaveStatus(p) {
 // ── 진도체크: 신고 종류별 신고리스트(예: 2026년 2기 예정 부가세)와 업체별 진행 기록 ──────────
 // 시트 '진도목록' = 신고리스트 정의, 시트 '진도체크' = (리스트ID, 업체ID, 진행 기록 JSON). 업체명·구분·담당자는 업체 시트에서 화면이 실시간으로 가져온다.
 const PL_SHEET = "진도목록", PR_SHEET = "진도체크";
-const PR_FIELDS = { xn: 1, xt: 1, xo: 1, done: 1, prio: 1, diff: 1, work: 1, file: 1, appr: 1, deliv: 1, note: 1, mail: 1, fee: 1, paid: 1, tinv: 1, cnt: 1, zip: 1, addr: 1, pack: 1, ship: 1, rem: 1, ntx: 1, simp: 1 }; // simp: 간이과세자 표시(2기 확정 부가세에서 집계 제외)
+const PR_FIELDS = { xn: 1, xt: 1, xo: 1, done: 1, prio: 1, diff: 1, work: 1, file: 1, appr: 1, deliv: 1, note: 1, mail: 1, pfee: 1, fee: 1, paid: 1, tinv: 1, cnt: 1, zip: 1, addr: 1, pack: 1, ship: 1, rem: 1, ntx: 1, simp: 1 }; // simp: 간이과세자 표시(2기 확정 부가세에서 집계 제외)
 const PR_DATES = { work: 1, file: 1, appr: 1, deliv: 1, mail: 1, paid: 1, tinv: 1, ship: 1 };
 function progSheet(name, head) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -210,8 +210,8 @@ function plTitle(kind, year, ki, sub) {
   return year + "년 종합소득세 신고리스트";
 }
 // 신고리스트 삭제 권한: 스크립트 속성 PROGRESS_ADMINS(쉼표나 줄바꿈으로 이름 구분)에 적힌 사람만. 비어 있으면 아무도 지울 수 없다.
-// 수수료·입금여부·세금계산서는 PROGRESS_ADMINS 에 적힌 사람만 보고 고친다. 다른 사람에게는 서버가 값을 내려주지도, 받아주지도 않는다.
-const PR_PRIVATE = { fee: 1, paid: 1, tinv: 1 };
+// 수수료(전기·당기)·입금여부·세금계산서는 PROGRESS_ADMINS 에 적힌 사람만 보고 고친다. 다른 사람에게는 서버가 값을 내려주지도, 받아주지도 않는다.
+const PR_PRIVATE = { pfee: 1, fee: 1, paid: 1, tinv: 1 }; // pfee: 부가세 전기수수료, fee: 당기수수료(다른 신고는 그냥 수수료)
 function prHide(d, who) {
   if (progressAdmin(who)) return d;
   const o = {}; Object.keys(d).forEach(k => { if (!PR_PRIVATE[k]) o[k] = d[k]; });
