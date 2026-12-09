@@ -49,6 +49,14 @@
   #insExtra { display:none; margin-top:10px; }
   #insExtra input { width:100%; height:38px; flex:none; margin:4px 0 0; }
   #empSum { font-size:12px; color:var(--m); margin-top:6px; }
+#consentSum { font-size:12px; color:var(--b); margin:-6px 0 10px 44px; } #consentSum:empty { display:none; } #consentSum a { cursor:pointer; margin-left:6px; text-decoration:underline; }
+#scopeModal { display:none; position:fixed; inset:0; background:rgba(0,0,0,.35); z-index:60; }
+#scopeBox { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:min(440px,92vw); background:#fff; border-radius:12px; padding:20px 22px; }
+#scopeBox h3 { margin:0 0 4px; font-size:16px; } #scopeBox p { margin:0 0 12px; color:var(--m); font-size:12px; }
+#scopeBox .opt2 { display:flex; gap:10px; align-items:flex-start; border:1px solid #dde2ea; border-radius:8px; padding:10px 12px; margin-bottom:8px; cursor:pointer; font-size:13px; }
+#scopeBox .opt2 small { display:block; color:var(--m); font-size:12px; margin-top:2px; } #scopeBox .opt2.dis { opacity:.45; cursor:not-allowed; }
+#scopeFixed { font-size:12px; color:#b45309; margin:0 0 10px; }
+#scopeBox .opt2 input[type=radio] { width:16px; height:16px; min-height:0; padding:0; margin:2px 0 0; flex:0 0 16px; box-shadow:none; } #scopeBox .opt2 > div { flex:1; text-align:left; }
   #empSum a { color:var(--b); cursor:pointer; margin-left:6px; }
   #empModal { display:none; position:fixed; inset:0; background:rgba(0,0,0,.35); z-index:60; }
   #empBox { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:min(420px,92vw); background:#fff; border-radius:12px; padding:20px 22px; }
@@ -80,7 +88,7 @@
           </div>
         </div>
         <label class="chk"><input type="checkbox" id="doWehago" checked><div><b>위하고 수임처 생성</b><span>위하고에 거래처 등록이 필요 없으면 체크를 해제하세요.</span></div></label>
-        <label class="chk"><input type="checkbox" id="doConsent"><div><b>택스봇 수임동의 발송</b><span>택스봇 등록 후 해당 회사 체크 → 수임관리 → 수임동의발송.</span></div></label>
+        <label class="chk"><input type="checkbox" id="doConsent"><div><b>택스봇 수임동의 발송</b><span>홈택스 기장대리 수임납세자 등록(수임일자 오늘) → 택스봇 수임동의발송.</span></div></label><div id="consentSum"></div><input type="hidden" id="htScope" value="타소득포함">
         <div class="chk fixed" style="cursor:default;display:block;background:#fff">
           <div class="grpHead"><b>4대보험 위임 서식 PDF</b><label class="allChk"><input type="checkbox" id="allIns" data-group="ins">전체</label></div><span style="display:block;color:var(--m);font-size:12px">필요한 서식만 체크하세요. 업무대행기관(동감세무회계) 정보는 고정이에요.</span>
           <div class="ins">
@@ -210,6 +218,14 @@
   <div class="row"><label for="empStart">사무처리 시작 연월일<span class="opt">(비우면 계약일, 없으면 오늘)</span></label><input id="empStart" inputmode="numeric" placeholder="예) 2026-12-01 (숫자 8자리)" maxlength="10"></div>
   <div class="bar"><button type="button" class="btn" id="empCancel">취소</button><button type="button" class="btn primary" id="empOk">확인</button></div>
 </div></div>
+<div id="scopeModal"><div id="scopeBox">
+  <h3>홈택스 수임 정보제공범위</h3>
+  <p>택스봇 수임동의 발송 전에 홈택스 기장대리 수임납세자 등록을 할 때 쓰는 값이에요.</p>
+  <div id="scopeFixed"></div>
+  <label class="opt2"><input type="radio" name="scopeR" value="타소득포함"><div><b>타소득 포함</b> (기본)<small>대표자 주민번호 기준 사업·부동산·기타소득 전체. 한 납세자당 한 세무대리인만 가능.</small></div></label>
+  <label class="opt2"><input type="radio" name="scopeR" value="해당사업장"><div><b>해당 사업장만</b><small>이 사업자번호의 소득만.</small></div></label>
+  <div class="bar"><button type="button" class="btn" id="scopeCancel">취소</button><button type="button" class="btn primary" id="scopeOk">확인</button></div>
+</div></div>
 <div id="pcLayer"><div id="pcBox"><div id="pcHead"><span>주소 검색</span><button type="button" id="pcClose" aria-label="닫기">×</button></div><div id="pcWrap"></div></div></div>
 <script src="https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
 <script>
@@ -272,7 +288,7 @@
     const info = {};
     fields.forEach((k) => { info[k] = $(k).value.trim(); });
     info.fee = digits(info.fee);
-    info.doWehago = $('doWehago').checked; info.doConsent = $('doConsent').checked; info.doSheet = $('doSheet').checked; info.doTaxbot = $('doTaxbot').checked; info.doStaff = $('doStaff').checked;
+    info.doWehago = $('doWehago').checked; info.doConsent = $('doConsent').checked; info.htScope = effScope(); info.doSheet = $('doSheet').checked; info.doTaxbot = $('doTaxbot').checked; info.doStaff = $('doStaff').checked;
     info.ins = { pension: $('insPension').checked, health: $('insHealth').checked, employ: $('insEmploy').checked, mgmtNo: $('mgmtNo').value.trim(), workers: $('empWorkers').value.trim(), bizKind: $('empKind').value.trim(), startDate: $('empStart').value.trim() };
     info.bizAddr = info.bizRoad ? info.bizRoad + (info.bizDetail ? ', ' + info.bizDetail : '') : '';
     info.ceoAddr = info.ceoRoad ? info.ceoRoad + (info.ceoDetail ? ', ' + info.ceoDetail : '') : '';
@@ -330,6 +346,16 @@
   ['ceo','ceoDetail'].forEach((i) => $(i).addEventListener('input', () => { if (isFL()) syncFL(); }));
   new MutationObserver(() => { if (isFL()) syncFL(); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['value'] });
   setInterval(() => { if (isFL() && ($('bizRoad').value !== $('ceoRoad').value || $('name').value !== $('ceo').value.trim())) syncFL(); }, 500);
+    // 택스봇 수임동의: 홈택스 수임 정보제공범위 선택 팝업 (법인=해당사업장 고정, 프리랜서=비사업자라 타소득포함 고정)
+  const scopeFix = () => $('type').value === '법인' ? '해당사업장' : $('type').value === '프리랜서' ? '타소득포함' : '';
+  const effScope = () => scopeFix() || $('htScope').value || '타소득포함';
+  const scopeSummary = () => { const fx = scopeFix(); $('consentSum').innerHTML = $('doConsent').checked ? `홈택스 정보제공범위: ${effScope() === '타소득포함' ? '타소득 포함' : '해당 사업장만'}${fx ? ' (' + $('type').value + ' 고정)' : ''}<a id="scopeEdit">변경</a>` : ''; const e = document.getElementById('scopeEdit'); if (e) e.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); openScope(); }; };
+  const openScope = () => { const fx = scopeFix(); $('scopeFixed').textContent = fx ? `${$('type').value === '법인' ? '법인은' : '프리랜서(비사업자)는'} 홈택스에서 '${fx === '타소득포함' ? '타소득 포함' : '해당 사업장'}'으로 고정돼요.` : ''; document.querySelectorAll('input[name=scopeR]').forEach((r) => { r.checked = r.value === effScope(); r.disabled = !!fx; r.closest('.opt2').classList.toggle('dis', !!fx); }); $('scopeModal').style.display = 'block'; };
+  $('doConsent').addEventListener('change', () => { if ($('doConsent').checked) openScope(); scopeSummary(); });
+  $('scopeOk').addEventListener('click', () => { if (!scopeFix()) { const r = document.querySelector('input[name=scopeR]:checked'); $('htScope').value = r ? r.value : '타소득포함'; } $('scopeModal').style.display = 'none'; scopeSummary(); saveDraftSoon(); });
+  $('scopeCancel').addEventListener('click', () => { $('scopeModal').style.display = 'none'; scopeSummary(); });
+  $('type').addEventListener('change', scopeSummary);
+  const saveDraftSoon = () => document.dispatchEvent(new Event('change'));
     // 그룹 전체 체크: 누르면 그룹 전체 체크/해제, 개별 항목은 따로 뺄 수 있음 (일부만 체크 시 '-' 표시)
   const grpItems = (g) => [...document.querySelectorAll(`input[data-g="${g}"]`)];
   const syncAll = (g) => { const all = document.querySelector(`input[data-group="${g}"]`); const it = grpItems(g); const n = it.filter((i) => i.checked).length; all.checked = n === it.length; all.indeterminate = n > 0 && n < it.length; };
@@ -343,7 +369,7 @@
   const DRAFT = 'obFormDraft', SUBMITTED = 'obFormSubmitted';
   const saveDraft = () => { try { const o = {}; document.querySelectorAll('input,select').forEach((e) => { if (!e.id || e.id === 'htPw' || e.id === 'rrn' || e.dataset.group) return; o[e.id] = e.type === 'checkbox' ? e.checked : e.value; }); sessionStorage.setItem(DRAFT, JSON.stringify(o)); } catch (e) {} };
   const loadDraft = () => { try { const o = JSON.parse(sessionStorage.getItem(DRAFT) || 'null'); if (!o || !Object.entries(o).some(([k, v]) => typeof v === 'string' && v.trim() && !['type','manager'].includes(k))) return false; Object.entries(o).forEach(([k, v]) => { const e = document.getElementById(k); if (!e) return; if (e.type === 'checkbox') e.checked = !!v; else e.value = v; }); return true; } catch (e) { return false; } };
-  if (loadDraft()) { syncIns(); empSummary(); ['basic','ins'].forEach((g) => syncAll(g)); if (typeof syncFL === 'function' && isFL()) syncFL(); const n = document.createElement('div'); n.className = 'hint ok'; n.style.margin = '-10px 0 14px'; n.textContent = '이전에 입력하던 내용을 불러왔어요. 주민등록번호·홈택스 PW는 다시 입력하고 입력 완료를 눌러주세요.'; document.querySelector('.sub').after(n); }
+  if (loadDraft()) { syncIns(); empSummary(); scopeSummary(); ['basic','ins'].forEach((g) => syncAll(g)); if (typeof syncFL === 'function' && isFL()) syncFL(); const n = document.createElement('div'); n.className = 'hint ok'; n.style.margin = '-10px 0 14px'; n.textContent = '이전에 입력하던 내용을 불러왔어요. 주민등록번호·홈택스 PW는 다시 입력하고 입력 완료를 눌러주세요.'; document.querySelector('.sub').after(n); }
   document.addEventListener('input', saveDraft); document.addEventListener('change', saveDraft); setInterval(saveDraft, 3000);
   window.__obClear = () => { try { sessionStorage.removeItem(DRAFT); sessionStorage.removeItem(SUBMITTED); } catch (e) {} };
   // 4대보험 위임 서식 PDF 바로 내려받기 (템플릿은 4insure_template.xlsx 렌더 결과, 업무대행기관 정보 고정)
@@ -395,7 +421,7 @@
     } catch (e) { setMsg('PDF 만들기 실패: ' + e.message, true); }
     btn.disabled = false;
   });
-  $('reset').addEventListener('click', () => { if (confirm('입력한 내용을 모두 지울까요?')) { $('f').reset(); $('doWehago').checked = true; $('doConsent').checked = false; ['doSheet','doTaxbot','doStaff'].forEach((i) => { $(i).checked = true; }); ['basic','ins'].forEach((g) => syncAll(g)); window.__obClear(); ['insPension','insHealth','insEmploy'].forEach((i) => { $(i).checked = false; }); $('insExtra').style.display = 'none'; $('empSum').innerHTML = ''; window.__OB_INFO = null; $('done').style.display='none'; $('errbox').style.display='none'; ['biz_h','rrn_h','fee_h'].forEach((h) => $(h).textContent=''); } });
+  $('reset').addEventListener('click', () => { if (confirm('입력한 내용을 모두 지울까요?')) { $('f').reset(); $('doWehago').checked = true; $('doConsent').checked = false; ['doSheet','doTaxbot','doStaff'].forEach((i) => { $(i).checked = true; }); ['basic','ins'].forEach((g) => syncAll(g)); window.__obClear(); ['insPension','insHealth','insEmploy'].forEach((i) => { $(i).checked = false; }); $('insExtra').style.display = 'none'; $('empSum').innerHTML = ''; $('htScope').value = '타소득포함'; $('consentSum').innerHTML = ''; window.__OB_INFO = null; $('done').style.display='none'; $('errbox').style.display='none'; ['biz_h','rrn_h','fee_h'].forEach((h) => $(h).textContent=''); } });
 })();
 </script>
 </body>
