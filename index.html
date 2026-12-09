@@ -55,6 +55,9 @@ a:focus-visible{outline:3px solid var(--brand);outline-offset:3px;border-radius:
 .hd nav{margin-left:auto;display:flex;gap:24px}
 .hd nav a{text-decoration:none;font-size:15px;font-weight:500}
 .hd nav a:hover{color:var(--brand)}
+.hd nav a.vat-nav{font-size:16.5px;font-weight:800;color:var(--deep);letter-spacing:-.02em;background:linear-gradient(transparent 62%,rgba(184,148,92,.38) 62%);padding:0 2px}
+.hd nav a.vat-nav:hover{color:var(--brand)}
+[hidden].vat-on{display:none!important}
 .hd .tel{text-decoration:none;color:#fff;background:var(--brand);font-weight:600;font-size:14px;padding:9px 16px;border-radius:999px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .hd .tel:hover{background:var(--deep)}
 .hd .staff-e{display:none}
@@ -153,6 +156,7 @@ footer a{color:var(--brand);font-weight:600;text-decoration:none}
   .hd .wrap{flex-wrap:wrap;justify-content:space-between;gap:10px 16px;padding-top:12px;padding-bottom:10px}
   .hd nav{order:3;width:100%;margin-left:0;gap:20px;overflow-x:auto}
   .hd nav a{font-size:14px;white-space:nowrap}
+  .hd nav a.vat-nav{font-size:15px}
   .hd .logo img{height:23px}
   .hd .tel{font-size:13px;padding:8px 13px}
   .steps ol{grid-template-columns:1fr}
@@ -200,7 +204,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <header class="hd">
   <div class="wrap">
     <a class="logo" href="./" aria-label="동감 세무회계 첫 화면"><img src="logo.png" alt="동감 세무회계" width="1010" height="151"></a>
-    <nav aria-label="주요 메뉴"><a href="#cards">세금 계산기</a><a href="about/">대표세무사 소개</a><a href="https://blog.naver.com/francepigeon" target="_blank" rel="noopener noreferrer">이동희 블로그</a><a href="location/">찾아오시는 길</a><a class="staff-n" href="staff/" rel="nofollow">직원 전용</a></nav>
+    <nav aria-label="주요 메뉴"><a href="#cards">세금 계산기</a><a class="vat-on vat-nav" href="vat/" hidden>부가세 신고 접수</a><a href="about/">대표세무사 소개</a><a href="https://blog.naver.com/francepigeon" target="_blank" rel="noopener noreferrer">이동희 블로그</a><a href="location/">찾아오시는 길</a><a class="staff-n" href="staff/" rel="nofollow">직원 전용</a></nav>
     <a class="tel" href="tel:01082781382">상담 010-8278-1382</a>
   </div>
   <a class="staff-e" href="staff/" rel="nofollow">직원 전용</a>
@@ -364,6 +368,15 @@ wcs_add["wa"] = "1c4b4263a9c8f20";
 if(window.wcs) {
 wcs_do();
 }
+</script>
+<script>
+/* 부가세 신고 접수 메뉴: 12~1월, 6~7월에만 보인다(한국 시간 기준) */
+(function(){
+  try{
+    var m = +new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Seoul",month:"numeric"}).format(new Date());
+    if([12,1,6,7].indexOf(m) >= 0) document.querySelectorAll(".vat-on").forEach(function(a){ a.hidden = false; });
+  }catch(e){}
+})();
 </script>
 </body>
 </html>

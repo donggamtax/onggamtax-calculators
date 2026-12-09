@@ -143,6 +143,7 @@ button,input,select,textarea{font:inherit;color:inherit}
   <button type="button" role="tab" data-tab="guide" aria-selected="false" hidden>고객 안내</button>
   <button type="button" role="tab" data-tab="notice" aria-selected="false">공지·매뉴얼</button>
   <button type="button" role="tab" data-tab="leave" aria-selected="false">휴가 신청</button>
+  <button type="button" role="tab" data-tab="vat" aria-selected="false">부가세 접수</button>
 </nav>
 
 <div class="cols one" id="boardView" hidden><div class="main" id="board"></div></div>
@@ -216,7 +217,7 @@ const boards = {}; // board → { items, q, cat, editing, open }
 const HIDDEN_TABS = ["tpl", "guide"]; // 숨겨 둔 메뉴. 주소(?tab=)나 마지막으로 본 탭으로도 열리지 않게 한다
 function showTab(tab){
   if(HIDDEN_TABS.includes(tab)) tab = "clients";
-  if(!BOARD_UI[tab] && tab !== "leave" && tab !== "clients" && tab !== "progress" && tab !== "wh" && tab !== "auto") tab = "clients";
+  if(!BOARD_UI[tab] && tab !== "leave" && tab !== "vat" && tab !== "clients" && tab !== "progress" && tab !== "wh" && tab !== "auto") tab = "clients";
   store.set("staff.tab", tab);
   document.querySelectorAll("#tabs [data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
   // 업체별 기장은 같은 화면 안에서 열고(처음 한 번만 불러옴), 다른 메뉴로 갔다 와도 입력 중이던 화면이 그대로 남는다
@@ -249,6 +250,7 @@ function showTab(tab){
     return;
   }
   $("#boardView").hidden = false;
+  if(tab === "vat") return drawVat();
   if(tab === "leave") return drawLeave(); // 휴가 신청은 게시판이 아니라서 board.list를 부르지 않는다(헛요청·두 번 그리기 방지)
   loadBoard(tab);
 }
@@ -415,6 +417,39 @@ async function drawLeave(){
   let html;
   try{ html = leaveTable(await api("leave.status")); }catch(x){ html = `<p class="err">${esc(x.message)}</p>`; }
   const box = $("#lvBox"); if(box && store.get("staff.tab") === "leave") box.innerHTML = html;
+}
+
+// ── 부가세 신고 접수: 홈페이지(taxdg.com/vat/) 홍보 문구·12월 이벤트 문구 고치기, 들어온 접수 보기 ──
+async function drawVat(){
+  const el = $("#board");
+  el.innerHTML = `<section class="card bhead"><h1>부가세 신고 접수</h1><p class="hint">불러오는 중입니다…</p></section>`;
+  let r;
+  try{ r = await api("vat.admin"); }
+  catch(x){ if(store.get("staff.tab") === "vat") el.innerHTML = `<section class="card bhead"><h1>부가세 신고 접수</h1><p class="err">${esc(x.message)}</p></section>`; return; }
+  if(store.get("staff.tab") !== "vat") return;
+  const cols = [0,2,3,4,5,6,7];
+  el.innerHTML = `<section class="card bhead">
+    <h1>부가세 신고 접수</h1>
+    <p class="note">홈페이지 <a href="../vat/" target="_blank" rel="noopener">taxdg.com/vat</a> 접수 화면과 첫 화면의 메뉴는 12~1월, 6~7월에만 보입니다. ${r.period ? `지금은 <b>${esc(r.period)}</b> 접수 기간입니다.` : "지금은 접수 기간이 아닙니다."} 접수가 들어오면 사무소 메일로 알림이 갑니다.</p>
+    <h2 style="font-size:16px;margin:18px 0 6px">홍보 문구</h2>
+    <p class="hint">접수 화면 맨 위에 그대로 보입니다. 줄바꿈도 그대로 보입니다. 비워 두면 표시하지 않습니다.</p>
+    <textarea id="vatPromo" class="field" rows="6" maxlength="3000" style="width:100%;font:inherit">${esc(r.promo)}</textarea>
+    <h2 style="font-size:16px;margin:18px 0 6px">12월 이벤트 문구</h2>
+    <p class="hint">12월에만 '12월 접수 이벤트' 표시와 함께 보입니다. 12월에 들어온 접수는 시트의 '12월 접수' 칸에 O가 찍힙니다.</p>
+    <textarea id="vatEvent" class="field" rows="3" maxlength="1000" style="width:100%;font:inherit">${esc(r.event)}</textarea>
+    <div class="row" style="margin-top:10px"><button class="btn" id="vatSave" type="button">문구 저장</button> <span class="hint" id="vatMsg"></span></div>
+    <h2 style="font-size:16px;margin:24px 0 6px">들어온 접수 (최근순, 전체 ${r.total}건)</h2>
+    ${r.sheetUrl ? `<p class="hint"><a href="${esc(r.sheetUrl)}" target="_blank" rel="noopener noreferrer">구글 시트에서 열기</a> · 처리 여부는 시트의 '처리' 칸에 적으세요.</p>` : ""}
+    ${r.rows.length ? `<div style="overflow-x:auto"><table class="lvt"><thead><tr>${cols.map(i => `<th>${esc(r.head[i])}</th>`).join("")}<th>${esc(r.head[8])}</th></tr></thead>
+      <tbody>${r.rows.map(row => `<tr>${cols.map(i => `<td${i===7?' style="white-space:pre-wrap;text-align:left;min-width:180px"':''}>${esc(row[i])}</td>`).join("")}<td>${esc(row[8])}</td></tr>`).join("")}</tbody></table></div>`
+      : `<p class="hint">아직 들어온 접수가 없습니다.</p>`}
+  </section>`;
+  $("#vatSave").addEventListener("click", async () => {
+    const b = $("#vatSave"), m = $("#vatMsg"); b.disabled = true; m.textContent = "저장 중…";
+    try{ await api("vat.settings", { promo: $("#vatPromo").value, event: $("#vatEvent").value }); m.textContent = "저장했습니다. 홈페이지에 바로 반영됩니다."; }
+    catch(x){ m.textContent = x.message; }
+    finally{ b.disabled = false; }
+  });
 }
 
 // 저장된 로그인 확인은 모든 정의가 끝난 뒤에
