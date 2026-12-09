@@ -387,7 +387,7 @@ body { margin: 0; }
       <span class="hint" id="linkInfo" role="status"></span>
       <ul>
         <li>보수, 지급일, 지급방식, 이체 시작월, 출금일은 고객 화면에서 잠깁니다. 나머지는 고객이 고칠 수 있습니다.</li>
-        <li>계좌번호, 생년월일, 연락처, 동의 체크, 서명은 링크에 담기지 않고 고객이 직접 입력합니다.</li>
+        <li>사무소가 미리 입력한 계좌번호, 생년월일, 연락처는 링크로 전달되어 고객 화면에 채워집니다(서버에 저장). 동의 체크와 서명은 고객이 직접 합니다.</li>
         <li>링크를 받는 사람이 열 수 있도록 이 페이지의 공유 설정을 확인해 주세요.</li>
       </ul>
     </div>
@@ -1139,6 +1139,8 @@ body { margin: 0; }
   }
   var API = String(window.SIGN_API || '').trim();
   var SENSITIVE = ['c_acct', 'm_acct', 'm_birth', 'm_hphone', 'm_amobile', 'm_aphone', 'm_agree1', 'm_agree2', 'c_y', 'c_m', 'c_d', 'm_y', 'm_m', 'm_d'];
+  /* 서버에 저장되는 서명 링크(짧은 링크)에는 사무소가 미리 입력한 계좌번호·생년월일·연락처도 담아 고객 화면에 채워 줍니다. 서버가 없는 링크(주소에 내용이 들어가는 방식)에는 담지 않습니다. */
+  var CARRY = ['c_acct', 'm_acct', 'm_birth', 'm_hphone', 'm_amobile', 'm_aphone'];
   var LOCKABLE = ['c_year', 'c_month', 'c_fee', 'c_pay', 'c_payday', 'c_kindA', 'c_kindB', 'm_amount', 'm_sy', 'm_sm', 'm_day', 'm_kind'];
   var DOCNAME = { contract: '세무대리계약서', cms: '자동이체신청서' };
   TPL_KEYS.forEach(function (k) { DOCNAME[k] = TPL[k].file; });
@@ -1221,7 +1223,7 @@ body { margin: 0; }
     if (!r) return;
     var p = r.p;
     REQ.mode = 'recv'; REQ.p = p; REQ.token = r.token; REQ.signed = r.signed;
-    Object.keys(p.f).forEach(function (k) { if (k in S.f && SENSITIVE.indexOf(k) < 0) S.f[k] = p.f[k]; });
+    Object.keys(p.f).forEach(function (k) { if (k in S.f && (SENSITIVE.indexOf(k) < 0 || (r.signed && CARRY.indexOf(k) >= 0))) S.f[k] = p.f[k]; });
     if (p.t) { var t = new Date(p.t); if (!isNaN(t)) S.sig.c_eul.at = t; }
     REQ.expired = !!(p.e && TODAY > p.e);
     showSpecial(typeof p.x === 'string' ? p.x : '');
@@ -1244,7 +1246,7 @@ body { margin: 0; }
     if (!docs.length) return null;
     var f = {}, n = 0;
     Object.keys(S.f).forEach(function (k) {
-      if (SENSITIVE.indexOf(k) >= 0) return;
+      if (SENSITIVE.indexOf(k) >= 0 && !(API && CARRY.indexOf(k) >= 0)) return;
       var v = S.f[k]; if (v === '') return;
       f[k] = v; if (typeof v === 'string') n++;
     });
