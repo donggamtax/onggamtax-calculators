@@ -60,6 +60,8 @@ function route(req) {
     return { token: signToken(p.SESSION_SECRET, who), hours: TOKEN_HOURS, user: who, people: PEOPLE };
   }
   if (action === "guide.list") return guideList(req, p); // 고객용 비밀 링크: 로그인 없이 키만 맞으면 공개 글만 내려준다
+  if (action === "vat.info") return vatInfo(p); // 홈페이지 부가세 신고 접수(로그인 없음). Vat.gs
+  if (action === "vat.submit") return vatSubmit(req, p);
   const session = checkToken(req.token, p.SESSION_SECRET);
   if (!session) throw fail("다시 로그인해 주세요.", 401);
   const who = session.user;
@@ -67,6 +69,8 @@ function route(req) {
   if (action.indexOf("auto.") === 0) return autoRoute(action, req, who); // 자동분개는 Auto.gs 파일에 따로 있다
   switch (action) {
     case "config": return staffConfig(p);
+    case "vat.admin": return vatAdmin(p);
+    case "vat.settings": return vatSettings(req);
     case "password.change": return passwordChange(req, who, p);
     case "board.list": return boardList(req);
     case "board.save": return boardSave(req, who);
