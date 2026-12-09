@@ -55,9 +55,8 @@ a:focus-visible{outline:3px solid var(--brand);outline-offset:3px;border-radius:
 .hd nav{margin-left:auto;display:flex;gap:24px}
 .hd nav a{text-decoration:none;font-size:15px;font-weight:500}
 .hd nav a:hover{color:var(--brand)}
-.hd nav a.vat-nav{color:var(--brand);font-weight:700}
-.btn.vat-btn{background:var(--warm);color:#fff;box-shadow:0 14px 28px -16px rgba(184,148,92,.9)}
-.btn.vat-btn:hover{background:#A07E4A}
+.hd nav a.vat-nav{font-size:16.5px;font-weight:800;color:var(--deep);letter-spacing:-.02em;background:linear-gradient(transparent 62%,rgba(184,148,92,.38) 62%);padding:0 2px}
+.hd nav a.vat-nav:hover{color:var(--brand)}
 [hidden].vat-on{display:none!important}
 .hd .tel{text-decoration:none;color:#fff;background:var(--brand);font-weight:600;font-size:14px;padding:9px 16px;border-radius:999px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .hd .tel:hover{background:var(--deep)}
@@ -157,6 +156,7 @@ footer a{color:var(--brand);font-weight:600;text-decoration:none}
   .hd .wrap{flex-wrap:wrap;justify-content:space-between;gap:10px 16px;padding-top:12px;padding-bottom:10px}
   .hd nav{order:3;width:100%;margin-left:0;gap:20px;overflow-x:auto}
   .hd nav a{font-size:14px;white-space:nowrap}
+  .hd nav a.vat-nav{font-size:15px}
   .hd .logo img{height:23px}
   .hd .tel{font-size:13px;padding:8px 13px}
   .steps ol{grid-template-columns:1fr}
@@ -204,7 +204,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <header class="hd">
   <div class="wrap">
     <a class="logo" href="./" aria-label="동감 세무회계 첫 화면"><img src="logo.png" alt="동감 세무회계" width="1010" height="151"></a>
-    <nav aria-label="주요 메뉴"><a class="vat-on vat-nav" href="vat/" hidden>부가세 신고 접수</a><a href="#cards">세금 계산기</a><a href="about/">대표세무사 소개</a><a href="https://blog.naver.com/francepigeon" target="_blank" rel="noopener noreferrer">이동희 블로그</a><a href="location/">찾아오시는 길</a><a class="staff-n" href="staff/" rel="nofollow">직원 전용</a></nav>
+    <nav aria-label="주요 메뉴"><a href="#cards">세금 계산기</a><a class="vat-on vat-nav" href="vat/" hidden>부가세 신고 접수</a><a href="about/">대표세무사 소개</a><a href="https://blog.naver.com/francepigeon" target="_blank" rel="noopener noreferrer">이동희 블로그</a><a href="location/">찾아오시는 길</a><a class="staff-n" href="staff/" rel="nofollow">직원 전용</a></nav>
     <a class="tel" href="tel:01082781382">상담 010-8278-1382</a>
   </div>
   <a class="staff-e" href="staff/" rel="nofollow">직원 전용</a>
@@ -219,7 +219,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <p class="lede">양도·취득부터 상속·증여, 재산세·종부세, 종합소득세, 부가가치세, 월급 실수령액, 주휴수당, 법인 대표 급여·배당 시뮬레이션까지. 금액만 넣으면 현행 법령 기준으로 단계별 계산서를 바로 보여 드립니다.</p>
     <div class="btns">
       <a class="btn pri" href="#cards">계산기 고르기</a>
-      <a class="btn vat-on vat-btn" href="vat/" hidden>부가세 신고 접수하기</a>
       <a class="btn sec" href="tel:01082781382"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>전화 상담하기</a>
       <a class="btn kakao" href="https://pf.kakao.com/_xftxfAG/chat" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3.5c-5 0-9 3.2-9 7.1 0 2.5 1.7 4.8 4.3 6l-.9 3.4c-.1.3.3.6.6.4l4-2.7h1c5 0 9-3.2 9-7.1S17 3.5 12 3.5z"/></svg>카카오톡 상담하기</a>
     </div>
