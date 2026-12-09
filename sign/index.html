@@ -110,6 +110,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .paper .sigslot.need .sigbtn { background: var(--fill-need); }
 .app:not(.loading) > #loadingBox { display: none; }
 .app.loading > *:not(#loadingBox):not(.top) { display: none !important; }
+.stickysubmit { position: sticky; bottom: max(8px, env(safe-area-inset-bottom, 0px)); z-index: 20; box-shadow: 0 -2px 14px rgba(23,33,44,.18); border-color: var(--accent); gap: 8px; }
+.stickysubmit > p:not(#submitMsg) { display: none; }
 .legend { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-family: var(--sans); font-size: .82rem; color: var(--muted); }
 .legend i { display: inline-block; width: 28px; height: 14px; background: var(--fill-need); border-bottom: 2px solid var(--fill-line); border-radius: 3px 3px 0 0; }
 .legend i.l2 { background: var(--fill); }
@@ -403,7 +405,7 @@ body { margin: 0; }
   </div>
 
   <!-- ===== 세무대리계약서 ===== -->
-  <p class="legend" id="legend"><i></i><i class="l2"></i> 노란색 칸이 작성하실 곳입니다.</p>
+  <p class="legend" id="legend"><i></i><i class="l2"></i> 진한 노란색은 꼭 작성할 칸, 연한 노란색은 비워 두셔도 되는 칸입니다.</p>
   <article class="paper contractdoc" id="docContract" aria-label="세무대리계약서">
     <h2 class="dt"><span class="cx" data-cx="title">세 무 대 리 계 약 서</span></h2>
     <div class="line pre">
@@ -573,7 +575,7 @@ body { margin: 0; }
     <p class="small" style="margin-top:10px">*신청인과 예금주/카드주가 상이한 경우에는 예금주/카드주의 동의 필요하며, 날인 또는 서명은 출금통장의 거래날인, 서명 사용</p>
   </article>
   <div class="bar pdfbar" data-pdfwrap="cms" hidden><button type="button" class="btn primary" data-pdf="cms" disabled>신청서 PDF로 저장</button><span class="hint" data-pdfhint="cms"></span></div>
-  <section class="card" id="submitPanel" hidden>
+  <section class="card stickysubmit" id="submitPanel" hidden>
     <h2>서명한 서류 제출</h2>
     <p>제출하면 담당자에게 바로 전달됩니다. 필요하면 위의 PDF 저장 버튼으로 내 사본도 받아 두세요.</p>
     <div class="bar"><button type="button" class="btn primary" id="submitBtn" disabled>서류 제출하기</button><span class="hint" id="submitHint"></span></div>
@@ -1321,13 +1323,13 @@ body { margin: 0; }
   function sameMode() { return !!S.f.m_same; }
   function reqContract() {
     var f = S.f, out = [];
-    ['c_company', 'c_bizno', 'c_addr', 'c_rep', 'c_month', 'c_fee', 'c_payday'].forEach(function (k) { out.push(k); });
+    ['c_company', 'c_bizno', 'c_rep'].forEach(function (k) { out.push(k); });
     if (f.c_pay === '자동이체') ['c_holder', 'c_bank', 'c_acct'].forEach(function (k) { out.push(k); });
     return out;
   }
   function reqCms() {
-    var out = ['m_amount', 'm_sy', 'm_sm', 'm_day', 'm_holder', 'm_bank', 'm_acct', 'm_hphone'];
-    if (!sameMode()) out.push('m_applicant', 'm_amobile');
+    var out = ['m_holder', 'm_bank', 'm_acct'];
+    if (!sameMode()) out.push('m_applicant');
     return out;
   }
   function fieldOK(key) {
@@ -1336,12 +1338,14 @@ body { margin: 0; }
   }
   /* 사무소 화면에서는 모든 서류를 빈 칸·서명이 남은 그대로 PDF로 받을 수 있습니다(출력해서 직접 서명받는 용도). 고객 화면은 다 채워야 합니다. */
   function canPdf(doc, st) { return st.done || REQ.mode !== 'recv'; }
+  /* 비워 두어도 제출되는 칸(사무소가 미리 채우는 보수·출금일 등) */
+  var OPT = { contract: ['c_addr', 'c_year', 'c_month', 'c_fee', 'c_payday'], cms: ['m_amount', 'm_sy', 'm_sm', 'm_day', 'm_hphone'] };
+  function optBlank(doc) { return (OPT[doc] || []).filter(function (k) { var el = $('[data-k="' + k + '"]'); return el && !String(el.value || '').trim(); }).length; }
   function status(doc) {
     if (isTpl(doc)) return tplStatus(doc);
     var need = [], sigs = [];
     if (doc === 'contract') {
       reqContract().forEach(function (k) { if (!fieldOK(k)) need.push(k); });
-      if (!S.f.c_kindA && !S.f.c_kindB) need.push('grpKind');
       ['c_gap', 'c_eul'].forEach(function (s) { if (!S.sig[s]) sigs.push(s); });
     } else {
       reqCms().forEach(function (k) { if (!fieldOK(k)) need.push(k); });
@@ -1408,7 +1412,10 @@ body { margin: 0; }
     var sb = $('#submitBtn');
     if (sb && !sb.dataset.busy && !sb.dataset.done) {
       var all = REQ.mode === 'recv' && REQ.p.d.every(function (d) { return status(d).done; });
-      sb.disabled = !all; $('#submitHint').textContent = all ? '' : '모든 서류의 빈 칸과 서명을 마치면 제출할 수 있습니다.';
+      sb.disabled = !all;
+      var nn = 0, ns = 0, no = 0;
+      if (REQ.mode === 'recv') REQ.p.d.forEach(function (d) { var s = status(d); nn += s.need.length; ns += s.sigs.length; no += optBlank(d); });
+      $('#submitHint').textContent = all ? (no ? '비어 있는 선택 칸 ' + no + '개는 비워 둔 채로 제출됩니다.' : '') : '꼭 작성할 칸 ' + nn + '개, 서명 ' + ns + '개가 남았습니다. (진한 노란색 칸)';
     }
     applyLocks();
   }
