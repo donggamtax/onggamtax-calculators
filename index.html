@@ -52,8 +52,9 @@ a:focus-visible{outline:3px solid var(--brand);outline-offset:3px;border-radius:
 .hd{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .hd .wrap{display:flex;align-items:center;gap:24px;padding-top:14px;padding-bottom:14px}
 .hd .logo img{height:28px;width:auto}
-.hd nav{margin-left:auto;display:flex;gap:24px}
-.hd nav a{text-decoration:none;font-size:15px;font-weight:500}
+.hd .logo{flex:none}
+.hd nav{margin-left:auto;display:flex;gap:20px}
+.hd nav a{text-decoration:none;font-size:15px;font-weight:500;white-space:nowrap}
 .hd nav a:hover{color:var(--brand)}
 .hd nav a.vat-nav{font-size:16.5px;font-weight:800;color:var(--deep);letter-spacing:-.02em;background:linear-gradient(transparent 62%,rgba(184,148,92,.38) 62%);padding:0 2px}
 .hd nav a.vat-nav:hover{color:var(--brand)}
@@ -190,6 +191,7 @@ footer a{color:var(--brand);font-weight:600;text-decoration:none}
   .card:last-child:nth-child(odd){grid-column:1/-1;flex-direction:row;align-items:center}
   .card:hover{transform:none}
 }
+@media (min-width:761px) and (max-width:1280px){.hd nav{gap:14px;min-width:0;overflow-x:auto;scrollbar-width:none}.hd nav a{font-size:14px}.hd .wrap{gap:16px}}
 </style>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"AccountingService","@id":"https://taxdg.com/#office","name":"동감 세무회계","url":"https://taxdg.com/","logo":"https://taxdg.com/logo.png","image":"https://taxdg.com/og.png","telephone":"+82-2-2088-1553","email":"pigeontax@naver.com","address":{"@type":"PostalAddress","streetAddress":"향동로 217 DMC플렉스데시앙 B동 824호","addressLocality":"고양시 덕양구","addressRegion":"경기도","addressCountry":"KR"},"hasMap":"https://naver.me/5r3HGYZG","founder":{"@type":"Person","name":"이동희","jobTitle":"세무사","url":"https://taxdg.com/about/"},"sameAs":["https://blog.naver.com/francepigeon","https://pf.kakao.com/_xftxfAG"]}
@@ -204,7 +206,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <header class="hd">
   <div class="wrap">
     <a class="logo" href="./" aria-label="동감 세무회계 첫 화면"><img src="logo.png" alt="동감 세무회계" width="1010" height="151"></a>
-    <nav aria-label="주요 메뉴"><a href="#cards">세금 계산기</a><a class="vat-on vat-nav" href="vat/" hidden>부가세 신고 접수</a><a href="about/">대표세무사 소개</a><a href="https://blog.naver.com/francepigeon" target="_blank" rel="noopener noreferrer">이동희 블로그</a><a href="location/">찾아오시는 길</a><a class="staff-n" href="staff/" rel="nofollow">직원 전용</a></nav>
+    <nav aria-label="주요 메뉴"><a href="#cards">세금 계산기</a><a class="vat-on vat-nav" href="vat/" hidden>부가세 신고 접수</a><a href="about/">대표세무사 소개</a><a href="work/">주요 업무</a><a href="https://blog.naver.com/francepigeon" target="_blank" rel="noopener noreferrer">이동희 블로그</a><a href="location/">찾아오시는 길</a><a class="staff-n" href="staff/" rel="nofollow">직원 전용</a></nav>
     <a class="tel" href="tel:01082781382">상담 010-8278-1382</a>
   </div>
   <a class="staff-e" href="staff/" rel="nofollow">직원 전용</a>
