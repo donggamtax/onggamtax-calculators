@@ -448,6 +448,15 @@ const WH_DEF_COLS = [
 ].map(c => ({ k: c[0], l: c[1], t: c[2], g: c[3], cp: c[4] }));
 function wmSheet() { return progSheet(WM_SHEET, ["id", "제목", "열설정", "안내문구", "생성일시"]); }
 function wrSheet() { return progSheet(WR_SHEET, ["달ID", "행ID", "순서", "기록", "수정일시", "수정자"]); }
+// 달ID('2026-12')는 구글 시트가 날짜로 바꿔 버릴 수 있다. 날짜로 읽히면 다시 '2026-12' 글자로 돌린다.
+function whId(v) { return v instanceof Date ? Utilities.formatDate(v, TZ, "yyyy-MM") : String(v == null ? "" : v).trim(); }
+// 시트에 행을 덧붙일 때 달ID 칸(A열)을 먼저 글자 형식으로 지정해 날짜로 바뀌지 않게 한다.
+function whAppend(sh, rows) {
+  if (!rows.length) return;
+  const r0 = sh.getLastRow() + 1;
+  sh.getRange(r0, 1, rows.length, 1).setNumberFormat("@");
+  sh.getRange(r0, 1, rows.length, rows[0].length).setValues(rows);
+}
 function whTitle(id) { const m = String(id).match(/^(\d{4})-(\d{2})$/); return m ? m[1] + "년 " + Number(m[2]) + "월 원천세" : String(id); }
 function wmRows() {
   const sh = wmSheet(), last = sh.getLastRow();
@@ -455,7 +464,8 @@ function wmRows() {
   return sh.getRange(2, 1, last - 1, 4).getValues().filter(r => r[0]).map((r, i) => {
     let cols = null; try { const j = JSON.parse(String(r[2] || "")); if (Array.isArray(j) && j.length) cols = j; } catch (e) {}
     let notes = []; try { const j = JSON.parse(String(r[3] || "")); if (Array.isArray(j)) notes = j.map(x => String(x)); } catch (e) {}
-    return { id: String(r[0]), title: whTitle(r[0]), cols: cols || WH_DEF_COLS, notes: notes, row: i + 2 };
+    const id = whId(r[0]);
+    return { id: id, title: whTitle(id), cols: cols || WH_DEF_COLS, notes: notes, row: i + 2 };
   });
 }
 function wmFind(id) { const m = wmRows().filter(x => x.id === id)[0]; if (!m) throw fail("없는 달입니다. 새로고침해 주세요.", 404); return m; }
@@ -465,14 +475,14 @@ function wrAll(monthId) {
   const sh = wrSheet(), last = sh.getLastRow(), out = [];
   if (last < 2) return out;
   sh.getRange(2, 1, last - 1, 4).getValues().forEach((r, i) => {
-    if (String(r[0]) === monthId && r[1]) out.push({ id: String(r[1]), o: Number(r[2]) || 0, data: whParse(r[3]), row: i + 2 });
+    if (whId(r[0]) === monthId && r[1]) out.push({ id: String(r[1]), o: Number(r[2]) || 0, data: whParse(r[3]), row: i + 2 });
   });
   return out;
 }
 function whMonths(who) {
   const ms = wmRows(), sh = wrSheet(), last = sh.getLastRow(), cnt = {};
   if (last >= 2) sh.getRange(2, 1, last - 1, 4).getValues().forEach(r => {
-    const id = String(r[0]); if (!id || !r[1]) return;
+    const id = whId(r[0]); if (!id || !r[1]) return;
     const c = cnt[id] || (cnt[id] = { n: 0, fin: 0 });
     c.n++; if (String(whParse(r[3]).fin || "").trim()) c.fin++;
   });
@@ -518,8 +528,8 @@ function whCreate(req) {
         return [id, whNewId() + i, i + 1, JSON.stringify(d), new Date().toISOString(), ""];
       });
     }
-    wmSheet().appendRow([id, whTitle(id), JSON.stringify(cols), JSON.stringify(notes), new Date().toISOString()]);
-    if (rows.length) { const sh = wrSheet(); sh.getRange(sh.getLastRow() + 1, 1, rows.length, 6).setValues(rows); }
+    whAppend(wmSheet(), [[id, whTitle(id), JSON.stringify(cols), JSON.stringify(notes), new Date().toISOString()]]);
+    whAppend(wrSheet(), rows);
     return { id: id, title: whTitle(id), copied: rows.length };
   });
 }
@@ -547,7 +557,7 @@ function whBulk(req, who) {
         add.push([id, nid, maxO, JSON.stringify(d), now, who || ""]); saved.push({ id: nid, o: maxO, data: d });
       }
     });
-    if (add.length) sh.getRange(sh.getLastRow() + 1, 1, add.length, 6).setValues(add);
+    whAppend(sh, add);
     return { rows: saved };
   });
 }
