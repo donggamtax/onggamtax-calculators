@@ -32,6 +32,7 @@ h1{font-size:21px;margin:6px 0 4px}h2{font-size:17px;margin:0 0 8px}
 input,select,textarea{font:inherit;font-size:13.5px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 7px}
 label{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
 .nts{margin:4px 0 0;padding-left:22px}.nts li{margin:2px 0}
+.ntx{width:100%;min-height:96px;line-height:1.6;resize:vertical}
 .lst{width:100%;border-collapse:collapse}
 .lst button.t{all:unset;cursor:pointer;display:block;padding:12px 10px;font-weight:700;width:100%;box-sizing:border-box}
 .lst tr{border-top:1px solid var(--line)}.lst tr:first-child{border-top:0}.lst tr:hover{background:var(--soft)}
@@ -281,9 +282,10 @@ function summary(){
 function notesBox(){
   const ns=S.month.notes||[];
   if(S.nedit){
-    let h='<div class="panel ced"><div class="row"><b>안내 문구 편집</b><span class="sub">고치면 바로 저장됩니다. 다음 달을 만들 때 함께 복사됩니다.</span></div>';
-    ns.forEach((t,i)=>{h+='<div class="row"><span class="sub">'+(i+1)+'.</span><input type="text" data-nt="'+i+'" value="'+esc(t)+'" maxlength="300" style="flex:1;min-width:260px" aria-label="안내 문구"><button class="btn ghost sm" data-ndel="'+i+'">지우기</button></div>'});
-    return h+'<div class="row"><input type="text" id="nnew" placeholder="새 안내 문구 (예: 폐업사업장 지급명세서 수시제출)" maxlength="300" style="flex:1;min-width:260px"><button class="btn sm" id="nadd">줄 추가</button><button class="btn ghost sm" id="ndone">편집 끝</button></div></div>';
+    const v=S.ndraft!=null?S.ndraft:ns.join("\n"),n=v.split("\n").length;
+    return '<div class="panel ced"><div class="row"><b>안내 문구 편집</b><span class="sub">한 줄에 하나씩 쓰세요(Enter로 줄바꿈). 줄마다 번호가 붙어 보이고, 다음 달을 만들 때 함께 복사됩니다. [저장]을 눌러야 저장됩니다.</span></div>'+
+      '<textarea id="ntx" class="ntx" rows="'+Math.min(Math.max(n+1,4),20)+'" placeholder="예: 폐업사업장 지급명세서 수시제출" aria-label="안내 문구">'+esc(v)+'</textarea>'+
+      '<div class="row"><button class="btn sm" id="nsave">저장</button><button class="btn ghost sm" id="ndone">취소</button><span class="sub">Ctrl+Enter로도 저장됩니다.</span></div></div>';
   }
   if(!ns.length)return '<div class="row"><button class="btn ghost sm" id="nedit">안내 문구 추가</button></div>';
   return '<div class="panel"><div class="row"><b>안내</b><button class="btn ghost sm" id="nedit">안내 문구 편집</button></div><ol class="nts">'+ns.map(t=>'<li>'+esc(t)+'</li>').join("")+'</ol></div>';
@@ -446,9 +448,17 @@ function saveCols(next){
   const old=S.month.cols;S.month.cols=next;draw();say("저장 중…");
   api("wh.cols",{month:S.cur,cols:next}).then(r=>{S.month.cols=r.cols;say("열 구성을 저장했습니다.")},e=>{S.month.cols=old;draw();say(e.message,true)});
 }
+/* 입력창의 글을 줄별 안내 문구로 나눈다. 빈 줄은 빼고, 줄 앞에 직접 적은 "1." 같은 번호는 뗀다(화면에서 번호가 따로 붙으므로) */
+function notesFromText(s){return String(s||"").split(/\r?\n/).map(x=>x.replace(/^\s*\d{1,2}[.)]\s+/,"").trim()).filter(Boolean)}
+function saveNoteText(){
+  const ta=$("#ntx");if(!ta)return;const next=notesFromText(ta.value);
+  if(next.length>30)return say("안내 문구는 30줄까지 쓸 수 있습니다. (지금 "+next.length+"줄)",true);
+  if(next.some(x=>x.length>300))return say("한 줄은 300자까지 쓸 수 있습니다. 긴 줄을 나눠 주세요.",true);
+  saveNotes(next);
+}
 function saveNotes(next){
-  const old=S.month.notes;S.month.notes=next;say("저장 중…");
-  api("wh.notes",{month:S.cur,notes:next}).then(r=>{S.month.notes=r.notes;say("안내 문구를 저장했습니다.");if(!S.nedit)draw()},e=>{S.month.notes=old;draw();say(e.message,true)});
+  const old=S.month.notes,draft=S.ndraft;S.month.notes=next;S.nedit=false;S.ndraft=null;draw();say("저장 중…");
+  api("wh.notes",{month:S.cur,notes:next}).then(r=>{S.month.notes=r.notes;draw();say("안내 문구를 저장했습니다.")},e=>{S.month.notes=old;S.nedit=true;S.ndraft=draft;draw();say(e.message,true)});
 }
 
 /* ── 엑셀 (SheetJS는 필요할 때만 불러온다) ── */
@@ -528,7 +538,7 @@ function exportXlsx(){
 
 /* ── 열기 ── */
 function openMonth(id){
-  S.cur=id;S.month=null;S.rows=[];HIST.length=0;REDO.length=0;SEL=null;S.edit=false;S.nedit=false;S.delAsk=false;S.rmAsk=null;S.err="";S.msg="";S.stf="전체";S.q="";
+  S.cur=id;S.month=null;S.rows=[];HIST.length=0;REDO.length=0;SEL=null;S.edit=false;S.nedit=false;S.ndraft=null;S.delAsk=false;S.rmAsk=null;S.err="";S.msg="";S.stf="전체";S.q="";
   store.set("wh.cur",id);
   $("#view").innerHTML='<p class="sub">불러오는 중입니다…</p>';
   loadMonth(id).then(draw,e=>{S.err=e.message;S.cur=null;draw()});
@@ -578,10 +588,9 @@ document.addEventListener("click",e=>{
   }
   if(t.dataset&&t.dataset.cmv){const i=+t.dataset.cmv,j=i+(+t.dataset.d),next=cols().slice();const x=next[i];next[i]=next[j];next[j]=x;return saveCols(next)}
   if(t.dataset&&t.dataset.cdel){const next=cols().slice();next.splice(+t.dataset.cdel,1);return saveCols(next)}
-  if(t.id==="nedit"){S.nedit=true;return draw()}
-  if(t.id==="ndone"){S.nedit=false;return draw()}
-  if(t.id==="nadd"){const v=$("#nnew").value.trim();if(!v)return;const next=(S.month.notes||[]).concat([v]);saveNotes(next);return draw()}
-  if(t.dataset&&t.dataset.ndel){const next=(S.month.notes||[]).slice();next.splice(+t.dataset.ndel,1);saveNotes(next);return draw()}
+  if(t.id==="nedit"){S.nedit=true;S.ndraft=null;draw();const ta=$("#ntx");if(ta){ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)}return}
+  if(t.id==="ndone"){S.nedit=false;S.ndraft=null;return draw()}
+  if(t.id==="nsave")return saveNoteText();
   if(t.id==="del"){S.delAsk=true;return draw()}
   if(t.id==="delno"){S.delAsk=false;return draw()}
   if(t.id==="delyes"){t.disabled=true;say("삭제하는 중…");return api("wh.delete",{month:S.cur}).then(()=>{S.months=S.months.filter(m=>m.id!==S.cur);S.delAsk=false;backToList()},x=>{t.disabled=false;say(x.message,true)})}
@@ -592,9 +601,9 @@ document.addEventListener("change",e=>{
   if(t.dataset&&t.dataset.cl!=null){const next=cols().map(c=>Object.assign({},c)),l=t.value.trim();if(!l)return draw();next[+t.dataset.cl].l=l;return saveCols(next)}
   if(t.dataset&&t.dataset.cg!=null){const next=cols().map(c=>Object.assign({},c));next[+t.dataset.cg].g=t.value.trim();return saveCols(next)}
   if(t.dataset&&t.dataset.ccp!=null){const next=cols().map(c=>Object.assign({},c));next[+t.dataset.ccp].cp=t.value;return saveCols(next)}
-  if(t.dataset&&t.dataset.nt!=null){const next=(S.month.notes||[]).slice();next[+t.dataset.nt]=t.value.trim();return saveNotes(next.filter(Boolean))}
 });
-document.addEventListener("input",e=>{if(e.target.id==="q"){S.q=e.target.value;draw()}});
+document.addEventListener("input",e=>{if(e.target.id==="q"){S.q=e.target.value;draw()}if(e.target.id==="ntx")S.ndraft=e.target.value});
+document.addEventListener("keydown",e=>{if(e.target.id==="ntx"&&e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();saveNoteText()}});
 document.addEventListener("dblclick",e=>{
   const t=e.target;if(!(t.dataset&&t.dataset.id&&t.dataset.k))return;
   const c=cols().find(x=>x.k===t.dataset.k),r=rowById(t.dataset.id);if(!c||!r)return;

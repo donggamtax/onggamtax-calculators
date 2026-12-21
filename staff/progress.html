@@ -22,6 +22,7 @@ h1{font-size:21px;margin:6px 0 4px}h2{font-size:17px;margin:0 0 8px}
 .sub{color:var(--muted);font-size:12.5px}
 .ced .ce input[type=text]{width:180px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:12px}
 .nts{margin:4px 0 0;padding-left:22px}.nts li{margin:2px 0}
+.ntx{width:100%;min-height:96px;line-height:1.6;resize:vertical}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
 .btn{border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);border-radius:6px;padding:7px 14px;font:inherit;font-size:14px;cursor:pointer}
 .btn.ghost{background:none;color:var(--accent)}.btn.sm{padding:3px 9px;font-size:12.5px}.btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}
@@ -398,16 +399,25 @@ function notesOf(l){return l.notes!=null?l.notes:(l.kind==="tax"?TAX_NOTES:[])}
 function notesBox(l){
   var ns=notesOf(l);
   if(S.nedit){
-    var h='<div class="panel ced"><div class="row"><b>안내 문구 편집</b><span class="sub">줄을 고치면 바로 저장됩니다. 줄을 지우거나 더할 수 있습니다.</span></div>';
-    ns.forEach(function(t,i){h+='<div class="row ce"><span class="sub">'+(i+1)+'.</span><input type="text" data-nt="'+i+'" value="'+esc(t)+'" maxlength="300" style="flex:1;min-width:260px" aria-label="안내 문구"><button class="btn ghost sm" data-ndel="'+i+'">지우기</button></div>'});
-    return h+'<div class="row"><input type="text" id="nnew" placeholder="새 안내 문구" maxlength="300" style="flex:1;min-width:260px"><button class="btn sm" id="nadd">줄 추가</button><button class="btn ghost sm" id="ndone">편집 끝</button></div></div>';
+    var v=S.ndraft!=null?S.ndraft:ns.join("\n"),n=v.split("\n").length;
+    return '<div class="panel ced"><div class="row"><b>안내 문구 편집</b><span class="sub">한 줄에 하나씩 쓰세요(Enter로 줄바꿈). 줄마다 번호가 붙어 보입니다. [저장]을 눌러야 저장됩니다.</span></div>'+
+      '<textarea id="ntx" class="ntx" rows="'+Math.min(Math.max(n+1,4),20)+'" placeholder="예: 부가세 내기: 지금부터 들어오는 신고대리 개수" aria-label="안내 문구">'+esc(v)+'</textarea>'+
+      '<div class="row"><button class="btn sm" id="nsave">저장</button><button class="btn ghost sm" id="ndone">취소</button><span class="sub">Ctrl+Enter로도 저장됩니다.</span></div></div>';
   }
   if(!ns.length)return '<div class="row"><button class="btn ghost sm" id="nedit">안내 문구 추가</button></div>';
   return '<div class="panel"><div class="row"><b>안내</b><button class="btn ghost sm" id="nedit">안내 문구 편집</button></div><ol class="nts">'+ns.map(function(t){return '<li>'+esc(t)+'</li>'}).join("")+'</ol></div>';
 }
+/* 입력창의 글을 줄별 안내 문구로 나눈다. 빈 줄은 빼고, 줄 앞에 직접 적은 "1." 같은 번호는 뗀다(화면에서 번호가 따로 붙으므로) */
+function notesFromText(s){return String(s||"").split(/\r?\n/).map(function(x){return x.replace(/^\s*\d{1,2}[.)]\s+/,"").trim()}).filter(Boolean)}
+function saveNoteText(){
+  var ta=$("#ntx");if(!ta)return;var next=notesFromText(ta.value);
+  if(next.length>30)return say("안내 문구는 30줄까지 쓸 수 있습니다. (지금 "+next.length+"줄)",true);
+  var lg=next.filter(function(x){return x.length>300});if(lg.length)return say("한 줄은 300자까지 쓸 수 있습니다. 긴 줄을 나눠 주세요.",true);
+  saveNotes(next);
+}
 function saveNotes(next){
-  var l=curList();if(!l)return;var old=l.notes;l.notes=next;S.err="";say("저장 중…");
-  api("progress.notes",{id:l.id,notes:next}).then(function(r){l.notes=r.notes;say("안내 문구를 저장했습니다.");if(!S.nedit)draw()},function(e){l.notes=old;draw();say(e.message,true)});
+  var l=curList();if(!l)return;var old=l.notes,draft=S.ndraft;l.notes=next;S.nedit=false;S.ndraft=null;S.err="";draw();say("저장 중…");
+  api("progress.notes",{id:l.id,notes:next}).then(function(r){l.notes=r.notes;draw();say("안내 문구를 저장했습니다.")},function(e){l.notes=old;S.nedit=true;S.ndraft=draft;draw();say(e.message,true)});
 }
 function fmtM(v){var n=String(v||"").replace(/[^\d]/g,"");return n?(Number(n)===0?"-":Number(n).toLocaleString("ko-KR")):""}
 function cell(r,col){
@@ -483,7 +493,7 @@ function say(t,bad){S.msg=t;var e=$("#st");if(e){e.textContent=t;e.className="st
 function refreshCounts(){var l=curList();if(!l)return;var m=S.rows[l.id]||{},ids=Object.keys(m).filter(function(i){return !(sinkSimp(l)&&m[i].simp)});if(fynUsed(ids.map(function(i){return m[i]})))ids=ids.filter(function(i){return fynYes(m[i].fyn)});l.n=ids.length;l.work=ids.filter(function(i){return m[i].work}).length;l.appr=ids.filter(function(i){return okA(m[i])}).length;l.deliv=ids.filter(function(i){return m[i].deliv}).length;l.ship=ids.filter(function(i){return m[i].ship}).length;l.cnt=ids.reduce(function(a,i){return a+(Number(m[i].cnt)||0)},0)}
 
 function openList(id){
-  S.cur=id;S.nedit=false;S.own="전체";S.stf="전체";S.svf="전체";S.sort=null;S.xform=false;S.cw=null;G.a=G.f=null;S.err="";S.msg="";S.confirmDel=false;
+  S.cur=id;S.nedit=false;S.ndraft=null;S.own="전체";S.stf="전체";S.svf="전체";S.sort=null;S.xform=false;S.cw=null;G.a=G.f=null;S.err="";S.msg="";S.confirmDel=false;
   $("#view").innerHTML='<p class="sub">불러오는 중입니다…</p>';
   loadRows(id).then(draw,function(e){S.err=e.message;draw()});
 }
@@ -869,10 +879,9 @@ document.addEventListener("click",function(e){
   if((b=t.closest("[data-cdel]"))){var n2=cols().slice();n2.splice(+b.dataset.cdel,1);return saveCols(n2)}
   if(t.id==="cadd"){var nm=($("#cnn").value||"").trim();if(!nm)return say("새 열 이름을 적어 주세요.",true);return saveCols(cols().concat([{k:nextCk(),l:nm,t:$("#cnt").value}]))}
   if(t.id==="cwreset"){S.cw={};try{localStorage.removeItem(cwKey())}catch(x){}return draw()}
-  if(t.id==="nedit"){S.nedit=true;return draw()}
-  if(t.id==="ndone"){S.nedit=false;return draw()}
-  if(t.id==="nadd"){var tx=($("#nnew").value||"").trim();if(!tx)return say("추가할 문구를 적어 주세요.",true);var l0=curList();S.nedit=true;return saveNotes(notesOf(l0).concat([tx]).slice())}
-  if((b=t.closest("[data-ndel]"))){var l1=curList(),n5=notesOf(l1).slice();n5.splice(+b.dataset.ndel,1);S.nedit=true;return saveNotes(n5)}
+  if(t.id==="nedit"){S.nedit=true;S.ndraft=null;draw();var ta=$("#ntx");if(ta){ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)}return}
+  if(t.id==="ndone"){S.nedit=false;S.ndraft=null;return draw()}
+  if(t.id==="nsave")return saveNoteText();
   if(t.id==="creset"){return saveCols(defCols().slice())}
   if((b=t.closest("[data-mk]"))&&e.shiftKey&&S.lastMk&&S.lastMk[0]===b.dataset.mk){
     var sid=shownIds(),ia=sid.indexOf(S.lastMk[1]),ib=sid.indexOf(b.dataset.id),mon=!((S.rows[S.cur]||{})[b.dataset.id]||{})[b.dataset.mk];
@@ -917,7 +926,6 @@ document.addEventListener("click",function(e){
 });
 document.addEventListener("change",function(e){
   var t=e.target;
-  if(t.dataset&&t.dataset.nt!==undefined){var l2=curList(),n6=notesOf(l2).slice(),ni2=+t.dataset.nt,tv=t.value.trim();if(tv===n6[ni2])return;if(tv)n6[ni2]=tv;else n6.splice(ni2,1);S.nedit=true;return saveNotes(n6)}
   if(t.dataset&&t.dataset.cl!==undefined){var nm2=t.value.trim(),n3=cols().map(function(c){return {k:c.k,l:c.l,t:c.t}}),ci=+t.dataset.cl;if(!nm2){t.value=n3[ci].l;return}if(nm2===n3[ci].l)return;n3[ci].l=nm2;return saveCols(n3)}
   if(t.id==="alldone"){bulkDone(shownIds(),t.checked);return}
   if(t.dataset&&t.dataset.f==="done"&&t.dataset.id){
@@ -949,6 +957,9 @@ document.addEventListener("change",function(e){
   loadAll().then(function(){if(!shown||(!S.cur&&!S.adding))draw()},function(e){if(!shown)$("#view").innerHTML='<p class="err">'+esc(e.message)+'</p>'});
 })();
 })();
+/* 안내 문구 입력창: 쓰는 중인 글은 화면이 다시 그려져도 남게 S.ndraft에 둔다. Ctrl+Enter로 저장 */
+document.addEventListener("input",function(e){if(e.target.id==="ntx")S.ndraft=e.target.value});
+document.addEventListener("keydown",function(e){if(e.target.id==="ntx"&&e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();saveNoteText()}});
 </script>
 </body>
 </html>
