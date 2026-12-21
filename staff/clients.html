@@ -294,6 +294,8 @@ var CLIENTS=[];
 var STATUS=["거래중","폐업","이탈"],SVCS=["기장","신고"];
 function stOf(c){return c.status||"거래중"}
 var PEOPLE=[]; /* 직원 명단은 소스에 두지 않고 서버가 로그인한 사람에게만 알려준다 */
+/* 담당 미지정: 담당이 비었거나, 퇴사 등으로 직원 명단에서 빠진 사람이 담당으로 남아 있는 업체 */
+function noOwner(c){return !c.owner||(PEOPLE.length>0&&PEOPLE.indexOf(c.owner)<0)}
 // 부가세 체크 목록 (올려주신 순서 그대로). k: normal / deemed(의제매입 표) / limit(1기·2기 표)
 var VAT_ITEMS=[
  {t:"부가세 신고서 vs 통합조회서비스 대사하였는지?"},
@@ -378,10 +380,10 @@ function drawList(){
   var chip=function(attr,v,label,on){return '<button class="chip" type="button" data-'+attr+'="'+v+'" aria-pressed="'+on+'">'+label+'</button>'};
   $("#chips").innerHTML=["전체","법인","개인"].map(function(c){return chip("f",c,c,state.filter===c)}).join("");
   $("#chips2").innerHTML=[["전체","전체"],["기장","기장만"],["신고","신고만"]].map(function(p){return chip("svc",p[0],p[1],state.svc===p[0])}).join("")+chip("tfo","1","면세사업자만",state.tfo);
-  $("#chips3").innerHTML=["전체"].concat(PEOPLE,["폐업/이탈"]).map(function(p){return chip("own",p,p,state.owner===p)}).join("");
+  $("#chips3").innerHTML=["전체"].concat(PEOPLE,["미지정","폐업/이탈"]).map(function(p){return chip("own",p,p,state.owner===p)}).join("");
   state.showOff=state.owner==="폐업/이탈";
   $("#addbox").innerHTML=state.adding?'<div class="addf"><input type="text" id="addName" placeholder="새 업체명" aria-label="새 업체명"><div class="ctl" style="margin:6px 0 0"><select id="addType" aria-label="구분"><option>개인</option><option>법인</option></select><select id="addSvc" aria-label="기장/신고">'+SVCS.map(function(p){return '<option>'+p+'</option>'}).join("")+'</select><select id="addOwner" aria-label="담당자">'+PEOPLE.map(function(p){return '<option>'+p+'</option>'}).join("")+'</select><button class="btn sm" type="button" data-addc="1">추가</button><button class="btn ghost sm" type="button" data-addno="1">취소</button></div></div>':'<button class="btn ghost sm" type="button" data-adding="1" style="margin-bottom:6px">+ 업체 추가</button>';
-  var rows=CLIENTS.filter(function(c){var off=stOf(c)!=="거래중";return off===state.showOff&&(state.filter==="전체"||c.type===state.filter)&&(state.svc==="전체"||c.svc===state.svc)&&(!state.tfo||c.tf)&&(state.showOff||state.owner==="전체"||c.owner===state.owner)&&(nameHit(c.name,state.q)||nameHit(c.rep,state.q))});
+  var rows=CLIENTS.filter(function(c){var off=stOf(c)!=="거래중";return off===state.showOff&&(state.filter==="전체"||c.type===state.filter)&&(state.svc==="전체"||c.svc===state.svc)&&(!state.tfo||c.tf)&&(state.showOff||state.owner==="전체"||(state.owner==="미지정"?noOwner(c):c.owner===state.owner))&&(nameHit(c.name,state.q)||nameHit(c.rep,state.q))});
   if(state.sort){var kc=function(a,b){return String(a||"~").localeCompare(String(b||"~"),"ko")};rows=rows.slice().sort(function(a,b){return state.sort==="owner"?(kc(a.owner,b.owner)||kc(a.name,b.name)):kc(a.name,b.name)})}
   var offN=CLIENTS.filter(function(c){return stOf(c)!=="거래중"}).length;
   $("#count").textContent=(state.showOff?"폐업·이탈 ":"거래중 ")+rows.length+"곳"+(state.showOff?"":" · 숨긴 폐업·이탈 "+offN+"곳")+"";
