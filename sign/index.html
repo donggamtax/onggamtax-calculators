@@ -787,7 +787,7 @@ body { margin: 0; }
      사무소 화면에서 한 번 적고 "지금 내용을 내 기본 양식으로 저장"을 누르면 다음부터 채워진 채로 나옵니다. */
   var EDI_OFFICE = [{ l: '사업장관리번호', v: '924-37-34735-1' }, { l: '기관 명칭', v: '동감 세무회계' }, { l: '소재지', v: '경기도 고양시 덕양구 향동로 217, DMC플렉스데시앙 KB824호' }, { l: '사업자등록번호', v: '438-27-01588' }];
   TPL.nps = {
-    name: '국민연금 EDI 업무대행 신청서', file: '국민연금웹EDI업무대행신청서', hint: '국민연금 웹 EDI 업무대행 신청서(별지 제4호서식). 고객은 서명만 하면 되고 나머지 칸은 비워 둬도 제출됩니다',
+    name: '국민연금 EDI 업무대행 신청서', file: '국민연금웹EDI업무대행신청서', hint: '국민연금 웹 EDI 업무대행 신청서(별지 제4호서식). 고객은 서명만 하면 되고 나머지 칸은 비워 둬도 제출됩니다. 세 보험 서식의 같은 항목(사업장명·소재지·대표자 등)은 한 곳에 적으면 나머지에도 같이 들어갑니다',
     presets: [{ id: 'nps', label: '국민연금 웹 EDI 업무대행 신청서', data: {
       title: '국민연금 웹 EDI 업무대행 신청서', form: 'nps', opt: true, ni: 1, arts: [],
       gap: [{ l: '사업장관리번호', v: '' }, { l: '사업장 명칭', v: '' }, { l: '소재지', v: '' }, { l: '사업자등록번호', v: '' }, { l: '법인등록번호', v: '' }, { l: '사용자 성명', v: '' }, { l: '사용자 생년월일', v: '' }],
@@ -796,7 +796,7 @@ body { margin: 0; }
     } }]
   };
   TPL.nhis = {
-    name: '건강보험 EDI 업무대행 위임장', file: '건강보험EDI업무대행위임장', hint: '건강보험 EDI 업무대행 위임장(별지 제6호 서식). 고객은 서명만 하면 되고 나머지 칸은 비워 둬도 제출됩니다',
+    name: '건강보험 EDI 업무대행 위임장', file: '건강보험EDI업무대행위임장', hint: '건강보험 EDI 업무대행 위임장(별지 제6호 서식). 고객은 서명만 하면 되고 나머지 칸은 비워 둬도 제출됩니다. 세 보험 서식의 같은 항목(사업장명·소재지·대표자 등)은 한 곳에 적으면 나머지에도 같이 들어갑니다',
     presets: [{ id: 'nhis', label: '건강보험 EDI 업무대행 위임장', data: {
       title: '건강보험 EDI 업무대행 위임장', form: 'nhis', opt: true, ni: 1, arts: [],
       gap: [{ l: '사업장관리번호(단위사업장기호)', v: '' }, { l: '사업장명', v: '' }, { l: '소재지', v: '' }, { l: '전화번호', v: '' }, { l: '대표자 성명', v: '' }, { l: '대표자 생년월일', v: '' }, { l: '사업자등록번호', v: '' }],
@@ -805,7 +805,7 @@ body { margin: 0; }
     } }]
   };
   TPL.ei = {
-    name: '고용보험 사무위탁서', file: '고용보험사무위탁서', hint: '보험사무대행기관 사무위탁서(별지 제43호 서식, 고용·산재보험). 고객은 서명만 하면 되고 나머지 칸은 비워 둬도 제출됩니다',
+    name: '고용보험 사무위탁서', file: '고용보험사무위탁서', hint: '보험사무대행기관 사무위탁서(별지 제43호 서식, 고용·산재보험). 고객은 서명만 하면 되고 나머지 칸은 비워 둬도 제출됩니다. 세 보험 서식의 같은 항목(사업장명·소재지·대표자 등)은 한 곳에 적으면 나머지에도 같이 들어갑니다',
     presets: [{ id: 'ei', label: '보험사무대행기관 사무위탁서 (고용·산재)', data: {
       title: '보험사무대행기관 사무위탁서', form: 'ei', opt: true, ni: 1, arts: [],
       gap: [{ l: '사업장관리번호', v: '' }, { l: '사업장명', v: '' }, { l: '상시사용근로자수', v: '' }, { l: '소재지', v: '' }, { l: '전화번호', v: '' }, { l: '대표자', v: '' }, { l: '대표자 전화번호', v: '' }, { l: '사업의 종류', v: '' }, { l: '위탁사업주 주소', v: '' }],
@@ -1201,6 +1201,45 @@ body { margin: 0; }
     for (var i = 0; i < p.length - 1; i++) x = x[/^\d+$/.test(p[i]) ? Number(p[i]) : p[i]];
     x[p[p.length - 1]] = v;
   }
+  /* 4대보험 서식(국민연금·건강보험·고용보험) 사이에서 같은 뜻의 칸은 하나를 적으면 나머지에도 같이 들어갑니다.
+     각 줄은 { 서식: 위탁사업장(gap) 칸의 순서 }. 서식마다 순서가 다르고, 없는 칸은 건너뜁니다. */
+  var EDI_KEYS = ['nps', 'nhis', 'ei'];
+  var EDI_LINK = [
+    { nps: 0, nhis: 0, ei: 0 },   // 사업장관리번호
+    { nps: 1, nhis: 1, ei: 1 },   // 사업장 명칭
+    { nps: 2, nhis: 2, ei: 3 },   // 소재지
+    { nps: 3, nhis: 6 },          // 사업자등록번호
+    { nps: 5, nhis: 4, ei: 5 },   // 대표자(사용자) 성명
+    { nps: 6, nhis: 5 },          // 대표자 생년월일
+    { nhis: 3, ei: 4 }            // 사업장 전화번호
+  ];
+  function shareEdi(k, path, val) {
+    if (EDI_KEYS.indexOf(k) < 0) return;
+    var targets = [];                                   // [서식, 경로]
+    var m = /^gap\.(\d+)\.v$/.exec(path);
+    if (m) {
+      var idx = Number(m[1]);
+      EDI_LINK.forEach(function (g) {
+        if (g[k] !== idx) return;
+        EDI_KEYS.forEach(function (o) { if (o !== k && g[o] !== undefined) targets.push([o, 'gap.' + g[o] + '.v']); });
+      });
+    } else if (/^d[ymd]$/.test(path)) {                 // 작성일
+      EDI_KEYS.forEach(function (o) { if (o !== k) targets.push([o, path]); });
+    }
+    targets.forEach(function (tg) {
+      var o = tg[0], p = tg[1], t = S.tpl[o];
+      if (!t) return;
+      setPath(t, p, val);
+      var el = docEl(o); if (!el) return;
+      $$('[data-tp="' + p + '"]', el).forEach(function (i) { if (i.value !== val) i.value = val; });
+      if (o === 'nhis' && p === 'gap.5.v') {            // 생년월일 칸(앞 6자리 + 뒷자리 첫 숫자)
+        var bm = String(val).match(/^(\d{0,6})\D*(\d?)/) || [];
+        var ba = el.querySelector('[data-bx="a"]'), bb = el.querySelector('[data-bx="b"]');
+        if (ba) ba.value = bm[1] || ''; if (bb) bb.value = bm[2] || '';
+      }
+      if (p === 'gap.' + (t.ni || 0) + '.v') $$('.gapnm', el).forEach(function (nm) { nm.textContent = val; });
+    });
+  }
   function tplOf(el) { var a = el.closest('[data-tpl]'); return a ? a.dataset.tpl : null; }
   document.addEventListener('input', function (e) {
     var bxe = e.target;
@@ -1209,6 +1248,7 @@ body { margin: 0; }
       bxe.value = bxe.value.replace(/\D/g, '');
       var ar = docEl(kb).querySelector('[data-bx="a"]'), br = docEl(kb).querySelector('[data-bx="b"]');
       S.tpl[kb].gap[5].v = (ar.value || '') + (br && br.value ? '-' + br.value : '');
+      shareEdi(kb, 'gap.5.v', S.tpl[kb].gap[5].v);
       refresh(); return;
     }
     var el = e.target, path = el.dataset && el.dataset.tp;
@@ -1216,6 +1256,7 @@ body { margin: 0; }
     var k = tplOf(el); if (!k) return;
     if (el.dataset.fmt2 && FMT[el.dataset.fmt2]) el.value = FMT[el.dataset.fmt2](el.value);
     setPath(S.tpl[k], path, el.value);
+    shareEdi(k, path, el.value);
     $$('[data-tp="' + path + '"]', docEl(k)).forEach(function (o) { if (o !== el) o.value = el.value; });
     if (el.tagName === 'TEXTAREA') grow(el);
     if (path === 'gap.0.v' && !S.tpl[k].form) $$('.tsign .party .tv, .tcssign .tv:nth-of-type(3)', docEl(k)).forEach(function (nm, ix) { if (ix === 0 || nm.closest('.tcssign')) nm.textContent = el.value; });
