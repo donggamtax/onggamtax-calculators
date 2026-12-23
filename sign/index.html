@@ -1177,7 +1177,7 @@ body { margin: 0; }
     ensureEul(k);
     el.innerHTML = renderTpl(k, mode);
     tplSigIds(k).forEach(function (id) { if (typeof paintSlot === 'function') paintSlot(id); });
-    if (!el.hidden) requestAnimationFrame(function () { growAll(el); });
+    if (!el.hidden) requestAnimationFrame(function () { growAll(el); fitEdi(el); });
     paintTplBar();
   }
   function paintTplBar() {
@@ -1240,6 +1240,26 @@ body { margin: 0; }
       if (p === 'gap.' + (t.ni || 0) + '.v') $$('.gapnm', el).forEach(function (nm) { nm.textContent = val; });
     });
   }
+  /* 4대보험 서식: 글씨가 칸보다 길면 칸에 맞게 글자 크기를 줄입니다(최소 45%). 입력 칸과 PDF 모두에 적용됩니다. */
+  var fitCtx = null;
+  function fitEdi(root) {
+    if (!root) return;
+    fitCtx = fitCtx || document.createElement('canvas').getContext('2d');
+    root.querySelectorAll('.edi2 .ov:not(.sgn), .ov:not(.sgn)').forEach(function (ov) {
+      var el = ov.querySelector('input.in:not(.tdate):not([data-bx])') || ov.querySelector('.fixedv');
+      if (!el || el.hasAttribute('data-bx') || ov.clientWidth < 4) return;
+      el.style.fontSize = '';
+      var isIn = el.tagName === 'INPUT', text = isIn ? el.value : el.textContent;
+      if (!text) return;
+      var cs = getComputedStyle(el), base = parseFloat(cs.fontSize);
+      if (!base) return;
+      fitCtx.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + base + 'px ' + cs.fontFamily;
+      var need = fitCtx.measureText(text).width + (isIn ? base * 0.5 : 0) + 2, avail = ov.clientWidth - 1;
+      if (need > avail) el.style.fontSize = Math.max(base * 0.45, base * avail / need * 0.97).toFixed(2) + 'px';
+    });
+  }
+  function fitAllEdi() { EDI_KEYS.forEach(function (k) { var el = docEl(k); if (el && !el.hidden) fitEdi(el); }); }
+  window.addEventListener('resize', fitAllEdi);
   function tplOf(el) { var a = el.closest('[data-tpl]'); return a ? a.dataset.tpl : null; }
   document.addEventListener('input', function (e) {
     var bxe = e.target;
@@ -1249,6 +1269,7 @@ body { margin: 0; }
       var ar = docEl(kb).querySelector('[data-bx="a"]'), br = docEl(kb).querySelector('[data-bx="b"]');
       S.tpl[kb].gap[5].v = (ar.value || '') + (br && br.value ? '-' + br.value : '');
       shareEdi(kb, 'gap.5.v', S.tpl[kb].gap[5].v);
+      fitAllEdi();
       refresh(); return;
     }
     var el = e.target, path = el.dataset && el.dataset.tp;
@@ -1263,6 +1284,7 @@ body { margin: 0; }
     if (path === 'gap.' + (S.tpl[k].ni || 0) + '.v') $$('.gapnm', docEl(k)).forEach(function (nm) { nm.textContent = el.value; });
     if (/^co\.\d+\.n$/.test(path)) { var ci = Number(path.split('.')[1]), r = S.tpl[k].co[ci]; if (r) SLOT_LABEL[k + '_co_' + r.id] = '공동상속인 ' + (el.value || ci + 1); }
     delete $('#mkLink').dataset.ok;
+    if (S.tpl[k].form) fitAllEdi();
     if (/^(gap\.\d+\.l)$/.test(path)) { /* 이름이 바뀌면 다른 칸의 aria-label만 갱신 */ var v = docEl(k).querySelector('[data-tp="' + path.replace(/l$/, 'v') + '"]'); if (v) v.setAttribute('aria-label', el.value); }
     paintTplBar(); refresh();
   });
@@ -1942,6 +1964,7 @@ body { margin: 0; }
       $$('[contenteditable]', cl).forEach(function (e) { e.removeAttribute('contenteditable'); });
       cl.removeAttribute('hidden'); cl.removeAttribute('id'); cl.classList.add('pdfmode'); stage.appendChild(cl);
       staticize(cl);
+      if (S.tpl[doc] && S.tpl[doc].form) fitEdi(cl);
       var sigs = {}; (isTpl(doc) ? tplSigIds(doc) : doc === 'contract' ? ['c_gap', 'c_eul'] : ['m_app', 'm_holder']).forEach(function (id) { if (S.sig[id]) sigs[id] = S.sig[id].img; });
       var hash = await sha256hex(JSON.stringify({ doc: doc, f: pickFields(doc), sig: sigs }));
       var audit = null;
