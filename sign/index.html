@@ -1073,7 +1073,7 @@ body { margin: 0; }
     spec.forEach(function (s) {
       if (s.t === 'g') {
         var r = t.gap[s.i], v = r.v || '';
-        h += box(s.x, s.y, s.w, s.h, s.fs || 10, '', pdf ? '<span class="fixedv">' + esc(v) + '</span>' : tIn('gap.' + s.i + '.v', v, 'wfill', ' aria-label="' + esc(r.l) + '"' + (SENS_LABEL.test(r.l) ? ' autocomplete="off"' : '')));
+        h += box(s.x, s.y, s.w, s.h, s.fs || 10, '', pdf ? '<span class="fixedv">' + esc(v) + '</span>' : tIn('gap.' + s.i + '.v', v, 'wfill', ' aria-label="' + esc(r.l) + '"' + (SENS_LABEL.test(r.l) ? ' autocomplete="off"' : '') + (t.form === 'nps' && s.i === 6 ? ' placeholder="예) 1980. 1. 1." inputmode="numeric"' : '')));
       } else if (s.t === 'e') {
         var re = t.eul[s.i], ve = re.v || '';
         h += box(s.x, s.y, s.w, s.h, s.fs || 10, s.c ? 'c' : '', ed ? tIn('eul.' + s.i + '.v', ve, 'wfill' + (s.c ? ' tcen' : ''), ' aria-label="' + esc(re.l) + '"') : '<span class="fixedv">' + esc(ve) + '</span>');
@@ -1210,10 +1210,36 @@ body { margin: 0; }
     { nps: 2, nhis: 2, ei: 3 },   // 소재지
     { nps: 3, nhis: 6 },          // 사업자등록번호
     { nps: 5, nhis: 4, ei: 5 },   // 대표자(사용자) 성명
-    { nps: 6, nhis: 5 },          // 대표자 생년월일
     { nhis: 3, ei: 4 }            // 사업장 전화번호
   ];
-  function shareEdi(k, path, val) {
+  /* 생년월일: 국민연금은 "2021. 1. 1." 모양, 건강보험은 앞 6자리 "210101" + 뒷자리 첫 숫자 칸이라 서로 바꿔 넣습니다. */
+  function parseDate8(str) {
+    var s = String(str || '').trim(), m = s.match(/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})\D*$/);
+    if (!m && /^\d{8}$/.test(s)) m = [0, s.slice(0, 4), s.slice(4, 6), s.slice(6, 8)];
+    if (!m) return null;
+    var y = +m[1], mo = +m[2], d = +m[3];
+    return mo >= 1 && mo <= 12 && d >= 1 && d <= 31 ? { y: y, m: mo, d: d } : null;
+  }
+  function fmtDate8(o) { return o.y + '. ' + o.m + '. ' + o.d + '.'; }
+  function dateToBoxes(npsVal, oldBoxVal) {              // 국민연금 → 건강보험 (뒷자리 첫 숫자는 그대로 둠)
+    var v = String(npsVal || '').trim();
+    var old = String(oldBoxVal || '').match(/^\d{0,6}\D*(\d?)/) || [], b = old[1] || '';
+    if (!v) return '';
+    var o = parseDate8(v); if (!o) return null;
+    var p2 = function (n) { return (n < 10 ? '0' : '') + n; };
+    return p2(o.y % 100) + p2(o.m) + p2(o.d) + (b ? '-' + b : '');
+  }
+  function boxesToDate(boxVal) {                          // 건강보험 → 국민연금
+    var m = String(boxVal || '').match(/^(\d{0,6})\D*(\d?)/) || [], a = m[1] || '', b = m[2] || '';
+    if (!a) return '';
+    if (a.length < 6) return null;
+    var yy = +a.slice(0, 2), mo = +a.slice(2, 4), d = +a.slice(4, 6);
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+    var cent = /[1256]/.test(b) ? 1900 : /[3478]/.test(b) ? 2000 : /[90]/.test(b) ? 1800 : (yy > (new Date().getFullYear() % 100) ? 1900 : 2000);
+    return fmtDate8({ y: cent + yy, m: mo, d: d });
+  }
+  function shareEdi(k, path, val0) {
+    var val = val0;
     if (EDI_KEYS.indexOf(k) < 0) return;
     var targets = [];                                   // [서식, 경로]
     var m = /^gap\.(\d+)\.v$/.exec(path);
@@ -1226,8 +1252,12 @@ body { margin: 0; }
     } else if (/^d[ymd]$/.test(path)) {                 // 작성일
       EDI_KEYS.forEach(function (o) { if (o !== k) targets.push([o, path]); });
     }
+    if ((k === 'nps' && path === 'gap.6.v') || (k === 'nhis' && path === 'gap.5.v')) {
+      var cv = k === 'nps' ? dateToBoxes(val, S.tpl.nhis && S.tpl.nhis.gap[5].v) : boxesToDate(val);
+      if (cv !== null) targets.push([k === 'nps' ? 'nhis' : 'nps', k === 'nps' ? 'gap.5.v' : 'gap.6.v', cv]);
+    }
     targets.forEach(function (tg) {
-      var o = tg[0], p = tg[1], t = S.tpl[o];
+      var o = tg[0], p = tg[1], t = S.tpl[o], val = tg.length > 2 ? tg[2] : val0;
       if (!t) return;
       setPath(t, p, val);
       var el = docEl(o); if (!el) return;
@@ -1276,6 +1306,7 @@ body { margin: 0; }
     if (!path) return;
     var k = tplOf(el); if (!k) return;
     if (el.dataset.fmt2 && FMT[el.dataset.fmt2]) el.value = FMT[el.dataset.fmt2](el.value);
+    if (k === 'nps' && path === 'gap.6.v' && /^\d{8}$/.test(el.value)) { var d8 = parseDate8(el.value); if (d8) el.value = fmtDate8(d8); }
     setPath(S.tpl[k], path, el.value);
     shareEdi(k, path, el.value);
     $$('[data-tp="' + path + '"]', docEl(k)).forEach(function (o) { if (o !== el) o.value = el.value; });
