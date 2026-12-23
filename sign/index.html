@@ -145,6 +145,31 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .repline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .fixedv { overflow-wrap: anywhere; }
 
+/* 4대보험 업무대행 서식: 원본 별지 서식 그림 위에 입력 칸을 얹은 모양 */
+.paper.edi2 { padding: 0; overflow: visible; background: #fff; }
+.edi2wrap { overflow-x: auto; }
+.edi2pg { position: relative; width: 100%; min-width: 0; container-type: inline-size; background: #fff; font-family: var(--sans); color: #111; }
+.edi2pg::before { content: ''; display: block; padding-top: 141.345%; }
+.edi2pg > img.edibg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; }
+.edi2 .ov { position: absolute; display: flex; align-items: center; line-height: 1.1; box-sizing: border-box; }
+.edi2 .ov.c { justify-content: center; text-align: center; }
+.edi2 .ov .in { width: 100%; height: 100%; box-sizing: border-box; padding: 0 .25em; font-size: inherit; line-height: 1; border-radius: 0; }
+.edi2 .ov .in.tdate { padding: 0; text-align: center; }
+.edi2 .ov .fixedv { white-space: nowrap; overflow: visible; }
+.edi2 .ov.wh { background: #fff; }
+.edi2 .ov.sgn { min-width: 84px; min-height: 34px; }
+@container (max-width: 520px) { .edi2 .ov.sgn { margin-left: -50px; } }
+.edi2 .ov.sgn .sigslot { position: relative; width: 100%; height: 100%; display: block; }
+.edi2 .ov.sgn .sigbtn { width: 100%; height: 100%; min-width: 0; padding: 0; font-size: inherit; }
+.edi2 .ov.sgn .sigimg { height: 100%; width: 100%; max-width: none; object-fit: contain; }
+.edi2 .ov.sgn .sigact { position: absolute; left: 0; top: 100%; flex-direction: row; gap: .8em; white-space: nowrap; font-size: .85em; }
+.edi2 .ov.sgn .sigact .mut { display: none; }
+.edi2 .afoot { position: absolute; left: 7%; right: 7%; bottom: 1.2%; font-size: 1.15cqw; line-height: 1.35; color: #566270; overflow-wrap: anywhere; border-top: 1px solid #AEB6C0; padding-top: .4%; }
+.edi2 .afoot b { color: #17212C; font-weight: 600; }
+.pdfmode.edi2 { padding: 0 !important; }
+.pdfmode.edi2 .edi2pg { min-width: 0; }
+.pdfmode.edi2 .ov .fixedv { color: #111; }
+
 /* signature slot */
 .sigslot { display: inline-flex; align-items: center; gap: 8px; vertical-align: middle; font-family: var(--sans); }
 .sigbtn { height: 62px; min-width: 112px; padding: 0 12px; border: 1.5px dashed var(--seal); border-radius: 4px; background: transparent; color: var(--seal); font-size: .84rem; font-weight: 500; cursor: pointer; }
@@ -610,6 +635,7 @@ body { margin: 0; }
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="config.js"></script>
+<script src="forms.js"></script>
 <script>
 (function () {
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -754,6 +780,39 @@ body { margin: 0; }
       }) }
     ]
   };
+
+  /* 4대보험 업무대행 서식 3종 (2026-12-23 받은 별지 서식 기준).
+     form: 양식(조항 번호 없이 표 형태로 보여 줌), opt: 고객이 칸을 하나도 안 채우고 서명만 해도 제출됩니다.
+     ni: 파일 이름·서명란에 쓸 사업장명이 들어 있는 위탁사업장 항목의 순서(0부터). 사무소(을) 생년월일은 비워 두었으니,
+     사무소 화면에서 한 번 적고 "지금 내용을 내 기본 양식으로 저장"을 누르면 다음부터 채워진 채로 나옵니다. */
+  var EDI_OFFICE = [{ l: '사업장관리번호', v: '924-37-34735-1' }, { l: '기관 명칭', v: '동감 세무회계' }, { l: '소재지', v: '경기도 고양시 덕양구 향동로 217, DMC플렉스데시앙 KB824호' }, { l: '사업자등록번호', v: '438-27-01588' }];
+  TPL.nps = {
+    name: '국민연금 EDI 업무대행 신청서', file: '국민연금웹EDI업무대행신청서', hint: '국민연금 웹 EDI 업무대행 신청서(별지 제4호서식). 고객은 서명만 하면 되고 나머지 칸은 비워 둬도 제출됩니다',
+    presets: [{ id: 'nps', label: '국민연금 웹 EDI 업무대행 신청서', data: {
+      title: '국민연금 웹 EDI 업무대행 신청서', form: 'nps', opt: true, ni: 1, arts: [],
+      gap: [{ l: '사업장관리번호', v: '' }, { l: '사업장 명칭', v: '' }, { l: '소재지', v: '' }, { l: '사업자등록번호', v: '' }, { l: '법인등록번호', v: '' }, { l: '사용자 성명', v: '' }, { l: '사용자 생년월일', v: '' }],
+      eul: EDI_OFFICE.concat([{ l: '사용자 성명', v: '이동희' }, { l: '사용자 생년월일', v: '' }]),
+      branch: ''
+    } }]
+  };
+  TPL.nhis = {
+    name: '건강보험 EDI 업무대행 위임장', file: '건강보험EDI업무대행위임장', hint: '건강보험 EDI 업무대행 위임장(별지 제6호 서식). 고객은 서명만 하면 되고 나머지 칸은 비워 둬도 제출됩니다',
+    presets: [{ id: 'nhis', label: '건강보험 EDI 업무대행 위임장', data: {
+      title: '건강보험 EDI 업무대행 위임장', form: 'nhis', opt: true, ni: 1, arts: [],
+      gap: [{ l: '사업장관리번호(단위사업장기호)', v: '' }, { l: '사업장명', v: '' }, { l: '소재지', v: '' }, { l: '전화번호', v: '' }, { l: '대표자 성명', v: '' }, { l: '대표자 생년월일', v: '' }, { l: '사업자등록번호', v: '' }],
+      eul: [{ l: '사업장관리번호', v: '924-37-34735-1' }, { l: '기관명', v: '동감 세무회계' }, { l: '소재지', v: '경기도 고양시 덕양구 향동로 217, DMC플렉스데시앙 KB824호' }, { l: '전화번호', v: '02-2088-1553' }, { l: '대표자 성명', v: '이동희' }, { l: '대표자 생년월일', v: '' }],
+      branch: ''
+    } }]
+  };
+  TPL.ei = {
+    name: '고용보험 사무위탁서', file: '고용보험사무위탁서', hint: '보험사무대행기관 사무위탁서(별지 제43호 서식, 고용·산재보험). 고객은 서명만 하면 되고 나머지 칸은 비워 둬도 제출됩니다',
+    presets: [{ id: 'ei', label: '보험사무대행기관 사무위탁서 (고용·산재)', data: {
+      title: '보험사무대행기관 사무위탁서', form: 'ei', opt: true, ni: 1, arts: [],
+      gap: [{ l: '사업장관리번호', v: '' }, { l: '사업장명', v: '' }, { l: '상시사용근로자수', v: '' }, { l: '소재지', v: '' }, { l: '전화번호', v: '' }, { l: '대표자', v: '' }, { l: '대표자 전화번호', v: '' }, { l: '사업의 종류', v: '' }, { l: '위탁사업주 주소', v: '' }],
+      eul: [{ l: '명칭', v: '동감 세무회계' }, { l: '소재지', v: '경기 고양시 덕양구 향동로 217, KB824호' }, { l: '대표자', v: '이 동 희' }],
+      sd: { y: '', m: '', d: '' }
+    } }]
+  };
   var TPL_KEYS = Object.keys(TPL);
   var DOCS = {
     contract: { el: 'docContract', tab: 'tabC', pill: 'pillC', chk: 'lkC' },
@@ -796,6 +855,7 @@ body { margin: 0; }
     axOn(S.tpl[k]).forEach(function (a) { a.items.forEach(function (it, j) { if (it.t === 'sign') out.push({ id: k + '_ax_' + a.id + '_' + j, eul: it.by === 'eul' }); }); });
     return out;
   }
+  function gapNm(t) { var r = (t.gap || [])[t.ni || 0]; return (r && r.v) || ''; }
   function tplSigIds(k) {
     var t = S.tpl[k], ids = [k + '_gap', k + '_eul'];
     (t.co || []).forEach(function (r) { ids.push(k + '_co_' + r.id); });
@@ -828,12 +888,14 @@ body { margin: 0; }
     var axt = []; (t.cks || []).forEach(function (c) { axt.push(c.t); });
     axOn(t).forEach(function (a) { axt.push(a.title); a.items.forEach(function (it) { if (it.t === 'p') axt.push(it.b); if (it.t === 'kv') axt = axt.concat(rv(it.rows)); if (it.t === 'chk') axt = axt.concat([it.h || ''], it.list.map(function (c) { return c.t; })); }); });
     var txt = axt.concat([t.title, t.sub, t.intro, t.closing, t.signEul, t.coIntro]).concat(hb(t.arts), hb(t.notes), hb(t.after), rv(t.eul), rv(t.gap), rv(t.info), t.cs ? [t.cs.intro].concat(rv(t.cs.rows)) : []).join('\n');
-    return (txt.match(/○○/g) || []).length;
+    return (txt.match(/○○/g) || []).length + (t.form && t.form !== 'ei' && !String(t.branch || '').trim() ? 1 : 0);
   }
   function tplStatus(k) {
     var t = S.tpl[k], need = [], sigs = [];
-    t.gap.forEach(function (r, i) { if (!String(r.v || '').trim()) need.push('gap.' + i + '.v'); });
-    (t.co || []).forEach(function (r, i) { ['n', 'rel'].forEach(function (f) { if (!String(r[f] || '').trim()) need.push('co.' + i + '.' + f); }); });
+    if (!t.opt) {
+      t.gap.forEach(function (r, i) { if (!String(r.v || '').trim()) need.push('gap.' + i + '.v'); });
+      (t.co || []).forEach(function (r, i) { ['n', 'rel'].forEach(function (f) { if (!String(r[f] || '').trim()) need.push('co.' + i + '.' + f); }); });
+    }
     if (t.cs) t.cs.checks.forEach(function (c, i) { if (!c.ok) need.push('chk:cs.checks.' + i + '.ok'); });
     reqChecks(t).forEach(function (pth) { if (!getPath(t, pth)) need.push('chk:' + pth); });
     if (!t.dy || !t.dm || !t.dd) need.push('date');
@@ -946,7 +1008,7 @@ body { margin: 0; }
     return h;
   }
   function axHtml(k, t, mode) {
-    var ed = mode === 'edit', pdf = mode === 'pdf', h = '', gapName = (t.gap[0] && t.gap[0].v) || '';
+    var ed = mode === 'edit', pdf = mode === 'pdf', h = '', gapName = gapNm(t);
     t.ax.forEach(function (a, ai) {
       if (!a.on && !ed) return;
       var base = 'ax.' + ai;
@@ -970,8 +1032,77 @@ body { margin: 0; }
     });
     return h;
   }
+  /* 4대보험 업무대행 서식: 원본 별지 서식(PDF)을 그림으로 깔고 그 위에 입력 칸을 얹습니다. 좌표는 A4(595×841pt) 기준 pt 입니다.
+     g: 고객 칸(t.gap[i]), e: 사무소 칸(t.eul[i]), d: 작성일, sd: 사무처리 시작일, br: 공단 지사명, bx: 생년월일 칸, sg: 서명칸, rd: 읽기만 하는 날짜 */
+  var EDI_SPEC = {
+    nps: [
+      { t: 'g', i: 0, x: 200.2, y: 312.1, w: 111.6, h: 23.9 }, { t: 'g', i: 1, x: 419, y: 312.1, w: 105.9, h: 23.9 }, { t: 'g', i: 2, x: 200.2, y: 335.9, w: 324.3, h: 26.6 },
+      { t: 'g', i: 3, x: 200.2, y: 362.5, w: 108, h: 20.9 }, { t: 'g', i: 4, x: 421.9, y: 362.5, w: 102.6, h: 20.9 }, { t: 'g', i: 5, x: 200.2, y: 401.4, w: 162, h: 18 }, { t: 'g', i: 6, x: 362.2, y: 401.4, w: 162.3, h: 18 },
+      { t: 'e', i: 5, x: 364, y: 288, w: 159, h: 15, c: 1 },
+      { t: 'd', x: [291, 32], m: [345, 21], d: [388, 21.5], y: 585.5, h: 14, fs: 11 },
+      { t: 'br', x: 270, y: 701.5, w: 65, h: 18, fs: 14 },
+      { t: 'sg', x: 459, y: 646, w: 68, h: 33 }
+    ],
+    nhis: [
+      { t: 'g', i: 0, x: 181, y: 304.5, w: 102.4, h: 28.9 }, { t: 'g', i: 1, x: 329.7, y: 304.5, w: 230.9, h: 28.9 }, { t: 'g', i: 2, x: 181, y: 336, w: 254, h: 26 }, { t: 'g', i: 3, x: 498, y: 341, w: 50, h: 20 },
+      { t: 'g', i: 4, x: 181, y: 365, w: 102.4, h: 47 }, { t: 'bx', i: 5, y: 380.5, h: 16.5 }, { t: 'g', i: 6, x: 181, y: 414.6, w: 379.6, h: 26.8 },
+      { t: 'e', i: 5, x: 329.5, y: 268, w: 126.5, h: 20, fs: 13 },
+      { t: 'd', x: [322, 33], m: [379, 20], d: [423, 20], y: 569.5, h: 14, fs: 11 },
+      { t: 'br', x: 343, y: 627.5, w: 61, h: 16.5, fs: 12 },
+      { t: 'sg', x: 492, y: 586, w: 68, h: 32 }
+    ],
+    ei: [
+      { t: 'g', i: 0, x: 128.4, y: 125.6, w: 92, h: 24.2 }, { t: 'g', i: 1, x: 295.8, y: 125.6, w: 100.3, h: 24.2 }, { t: 'g', i: 2, x: 469, y: 125.6, w: 59, h: 24.2 },
+      { t: 'g', i: 3, x: 128.4, y: 151.8, w: 267.7, h: 22.2 }, { t: 'g', i: 4, x: 437, y: 151.8, w: 91, h: 22.2 },
+      { t: 'g', i: 5, x: 128.4, y: 176, w: 92, h: 22.4 }, { t: 'g', i: 6, x: 295.8, y: 176, w: 100.3, h: 22.4 }, { t: 'g', i: 7, x: 449, y: 176, w: 79, h: 22.4 },
+      { t: 'sd', x: [368, 30], m: [412, 22], d: [448, 22], y: 341.5, h: 15, fs: 10 },
+      { t: 'd', x: [415, 32], m: [459, 21], d: [492, 20.5], y: 398.5, h: 13.5, fs: 10 },
+      { t: 'g', i: 8, x: 309, y: 411.5, w: 218, h: 16 }, { t: 'g', i: 5, x: 309, y: 428.5, w: 132, h: 16 },
+      { t: 'sg', x: 443, y: 428, w: 84, h: 26 },
+      { t: 'rd', x: [415, 32], m: [459, 21], d: [492, 20.5], y: 616.5, h: 13.5, fs: 10 }
+    ]
+  };
+  function formHtml(k, t, mode) {
+    var pdf = mode === 'pdf', ed = mode === 'edit', spec = EDI_SPEC[t.form] || [], bg = (window.EDI_BG || {})[t.form] || '';
+    SLOT_LABEL[k + '_gap'] = '위탁사업장(고객) 서명'; SLOT_LABEL[k + '_eul'] = '업무대행기관 동감 세무회계 (사무소 도장)';
+    var pc = function (v, tot) { return (v / tot * 100).toFixed(3) + '%'; }, cq = function (pt) { return (pt / 595 * 100).toFixed(3) + 'cqw'; };
+    function box(x, y, w, h, fs, cls, inner, extra) {
+      return '<div class="ov ' + (cls || '') + '" style="left:' + pc(x, 595) + ';top:' + pc(y, 841) + ';width:' + pc(w, 595) + ';height:' + pc(h, 841) + ';font-size:' + cq(fs || 10) + (extra || '') + '">' + inner + '</div>';
+    }
+    var h = '<div class="edi2wrap"><div class="edi2pg"><img class="edibg" alt="' + esc(t.title) + ' 원본 서식" src="' + bg + '">';
+    spec.forEach(function (s) {
+      if (s.t === 'g') {
+        var r = t.gap[s.i], v = r.v || '';
+        h += box(s.x, s.y, s.w, s.h, s.fs || 10, '', pdf ? '<span class="fixedv">' + esc(v) + '</span>' : tIn('gap.' + s.i + '.v', v, 'wfill', ' aria-label="' + esc(r.l) + '"' + (SENS_LABEL.test(r.l) ? ' autocomplete="off"' : '')));
+      } else if (s.t === 'e') {
+        var re = t.eul[s.i], ve = re.v || '';
+        h += box(s.x, s.y, s.w, s.h, s.fs || 10, s.c ? 'c' : '', ed ? tIn('eul.' + s.i + '.v', ve, 'wfill' + (s.c ? ' tcen' : ''), ' aria-label="' + esc(re.l) + '"') : '<span class="fixedv">' + esc(ve) + '</span>');
+      } else if (s.t === 'd' || s.t === 'sd' || s.t === 'rd') {
+        [['y', s.x, s.t === 'sd' ? 'sd.y' : 'dy', 'year'], ['m', s.m, s.t === 'sd' ? 'sd.m' : 'dm', 'num2'], ['d', s.d, s.t === 'sd' ? 'sd.d' : 'dd', 'num2']].forEach(function (q) {
+          var p = q[2], val = getPath(t, p) || '';
+          var editable = s.t === 'rd' ? false : s.t === 'sd' ? !pdf : (!pdf && (REQ.mode !== 'recv' || !val));
+          h += box(q[1][0], s.y, q[1][1], s.h, s.fs, 'c', editable ? tIn(p, val, 'tdate', ' inputmode="numeric" data-fmt2="' + q[3] + '" aria-label="' + (s.t === 'sd' ? '사무처리 시작 ' : '') + (q[0] === 'y' ? '년' : q[0] === 'm' ? '월' : '일') + '"') : '<span class="fixedv">' + esc(val) + '</span>');
+        });
+      } else if (s.t === 'br') {
+        var bv = String(t.branch || '').trim();
+        if (ed) h += box(s.x, s.y, s.w, s.h, s.fs, 'c', tIn('branch', t.branch || '', 'tcen', ' aria-label="공단 지사명" placeholder="지사"'));
+        else if (bv) h += box(s.x, s.y, s.w, s.h, s.fs, 'c wh', '<span class="fixedv">' + esc(bv) + '</span>');
+      } else if (s.t === 'bx') {
+        var m = String(t.gap[s.i].v || '').match(/^(\d{0,6})\D*(\d?)/) || [], a6 = m[1] || '', a1 = m[2] || '';
+        var one = function (x, w, key, val, mx, ls) {
+          return box(x, s.y, w, s.h, 13, '', pdf ? '<span class="fixedv" style="letter-spacing:' + cq(ls) + '">' + esc(val) + '</span>' :
+            '<input class="in" type="text" inputmode="numeric" maxlength="' + mx + '" data-bx="' + key + '" value="' + esc(val) + '" aria-label="대표자 생년월일 ' + (key === 'a' ? '앞 6자리' : '뒷자리 첫 숫자') + '" autocomplete="off" style="letter-spacing:' + cq(ls) + ';padding-left:' + cq(key === 'a' ? 5.4 : 5.6) + '">', '');
+        };
+        h += one(331.7, 125.1, 'a', a6, 6, 13.4) + one(473.8, 18.3, 'b', a1, 1, 0);
+      } else if (s.t === 'sg') {
+        h += box(s.x, s.y, s.w, s.h, 9, 'sgn', '<span class="sigslot" data-slot="' + k + '_gap"></span>');
+      }
+    });
+    return h + '</div></div>';
+  }
   function renderTpl(k, mode) {
     var t = S.tpl[k], pdf = mode === 'pdf', ed = mode === 'edit';
+    if (t.form) return formHtml(k, t, mode);
     var txt = function (path, val, cls, rows) {
       if (ed) return rows ? tTa(path, val, 1) : tIn(path, val, cls);
       return '<span class="tv">' + (pdf ? pe(val) : hl(val)) + '</span>';
@@ -1005,7 +1136,7 @@ body { margin: 0; }
     if (ed || t.closing) h += '<p class="closing">' + txt('closing', t.closing, '', 2) + '</p>';
     var dpart = function (key, cls) { return !pdf && (REQ.mode !== 'recv' || !t[key]) ? tIn(key, t[key], cls + ' tdate', ' inputmode="numeric" data-fmt2="' + (key === 'dy' ? 'year' : 'num2') + '"') : '<span class="tv">' + esc(t[key]) + '</span>'; };
     h += '<div class="date">' + dpart('dy', 'w4') + '.' + dpart('dm', 'w2') + '.' + dpart('dd', 'w2') + '.</div>';
-    var gapName = (t.gap[0] && t.gap[0].v) || '';
+    var gapName = gapNm(t);
     h += '<div class="parties tsign">';
     h += '<div class="party"><div class="repline">' + (ed ? tIn('signGap', t.signGap, 'w4', ' aria-label="갑 서명란 표시"') : '<span>' + esc(t.signGap) + '</span>') + '<span class="tv">' + esc(gapName) + '</span><span class="sigslot" data-slot="' + k + '_gap"></span></div></div>';
     h += '<div class="party"><div class="repline">' + (ed ? tIn('signEul', t.signEul, 'wsign', ' aria-label="을 서명란 표시"') : '<span class="tv">' + esc(t.signEul) + '</span>') + '<span class="sigslot" data-slot="' + k + '_eul"></span></div></div>';
@@ -1032,7 +1163,7 @@ body { margin: 0; }
         var box = pdf ? '<span class="pg">' + (x.ok ? '■' : '□') + '</span>' : '<input type="checkbox" data-tpc="cs.checks.' + i + '.ok"' + (x.ok ? ' checked' : '') + '>';
         h += '<div class="tchk"><label class="chk grp">' + box + ' ' + (ed ? tIn('cs.checks.' + i + '.t', x.t, 'wfill', ' aria-label="동의 문구"') : '<span>' + esc(x.t) + '</span>') + '</label></div>';
       });
-      h += '<div class="repline tcssign"><span class="tv">' + esc(t.dy + '. ' + t.dm + '. ' + t.dd + '.') + '</span><span>' + esc(c.who || '동의인') + '</span><span class="tv">' + esc((t.gap[0] && t.gap[0].v) || '') + '</span><span class="sigslot" data-slot="' + k + '_cs"></span></div></div>';
+      h += '<div class="repline tcssign"><span class="tv">' + esc(t.dy + '. ' + t.dm + '. ' + t.dd + '.') + '</span><span>' + esc(c.who || '동의인') + '</span><span class="tv">' + esc(gapNm(t)) + '</span><span class="sigslot" data-slot="' + k + '_cs"></span></div></div>';
     }
     return h;
   }
@@ -1042,6 +1173,7 @@ body { margin: 0; }
     var el = docEl(k); if (!el) return;
     var mode = tplMode(k);
     el.classList.toggle('editing', mode === 'edit');
+    el.classList.toggle('edi2', !!S.tpl[k].form);
     ensureEul(k);
     el.innerHTML = renderTpl(k, mode);
     tplSigIds(k).forEach(function (id) { if (typeof paintSlot === 'function') paintSlot(id); });
@@ -1058,7 +1190,10 @@ body { margin: 0; }
     $('#tplView').textContent = S.tplView ? '편집으로 돌아가기' : '미리보기';
     $('#tplView').setAttribute('aria-pressed', S.tplView);
     var n = tplBlanks(k);
-    $('#tplHint').innerHTML = esc(TPL[k].hint) + '. 제목, 당사자, 조항, 금액, 날짜를 모두 고칠 수 있고, 조항은 추가·삭제·순서 변경이 됩니다. ' +
+    var tt = S.tpl[k];
+    $('#tplHint').innerHTML = tt.form ?
+      esc(TPL[k].hint) + '. 원본 서식 위의 칸에 적으면 고객 화면에 그대로 채워집니다. 사업장 명칭(파일 이름에 쓰입니다)과 ' + (tt.form === 'ei' ? '' : '공단 지사명, ') + '대행기관 생년월일은 사무소에서 적어 주세요. ' + (n ? '<b>공단 지사명이 비어 있습니다.</b>' : '') :
+      esc(TPL[k].hint) + '. 제목, 당사자, 조항, 금액, 날짜를 모두 고칠 수 있고, 조항은 추가·삭제·순서 변경이 됩니다. ' +
       (n ? '<b>○○ 표시 ' + n + '곳</b>이 아직 남아 있습니다.' : '○○ 표시는 모두 채웠습니다.');
   }
   function setPath(o, path, v) {
@@ -1068,14 +1203,23 @@ body { margin: 0; }
   }
   function tplOf(el) { var a = el.closest('[data-tpl]'); return a ? a.dataset.tpl : null; }
   document.addEventListener('input', function (e) {
+    var bxe = e.target;
+    if (bxe.dataset && bxe.dataset.bx) {
+      var kb = tplOf(bxe); if (!kb) return;
+      bxe.value = bxe.value.replace(/\D/g, '');
+      var ar = docEl(kb).querySelector('[data-bx="a"]'), br = docEl(kb).querySelector('[data-bx="b"]');
+      S.tpl[kb].gap[5].v = (ar.value || '') + (br && br.value ? '-' + br.value : '');
+      refresh(); return;
+    }
     var el = e.target, path = el.dataset && el.dataset.tp;
     if (!path) return;
     var k = tplOf(el); if (!k) return;
     if (el.dataset.fmt2 && FMT[el.dataset.fmt2]) el.value = FMT[el.dataset.fmt2](el.value);
     setPath(S.tpl[k], path, el.value);
+    $$('[data-tp="' + path + '"]', docEl(k)).forEach(function (o) { if (o !== el) o.value = el.value; });
     if (el.tagName === 'TEXTAREA') grow(el);
-    if (path === 'gap.0.v') $$('.tsign .party .tv, .tcssign .tv:nth-of-type(3)', docEl(k)).forEach(function (nm, ix) { if (ix === 0 || nm.closest('.tcssign')) nm.textContent = el.value; });
-    if (path === 'gap.0.v') $$('.gapnm', docEl(k)).forEach(function (nm) { nm.textContent = el.value; });
+    if (path === 'gap.0.v' && !S.tpl[k].form) $$('.tsign .party .tv, .tcssign .tv:nth-of-type(3)', docEl(k)).forEach(function (nm, ix) { if (ix === 0 || nm.closest('.tcssign')) nm.textContent = el.value; });
+    if (path === 'gap.' + (S.tpl[k].ni || 0) + '.v') $$('.gapnm', docEl(k)).forEach(function (nm) { nm.textContent = el.value; });
     if (/^co\.\d+\.n$/.test(path)) { var ci = Number(path.split('.')[1]), r = S.tpl[k].co[ci]; if (r) SLOT_LABEL[k + '_co_' + r.id] = '공동상속인 ' + (el.value || ci + 1); }
     delete $('#mkLink').dataset.ok;
     if (/^(gap\.\d+\.l)$/.test(path)) { /* 이름이 바뀌면 다른 칸의 aria-label만 갱신 */ var v = docEl(k).querySelector('[data-tp="' + path.replace(/l$/, 'v') + '"]'); if (v) v.setAttribute('aria-label', el.value); }
@@ -1342,7 +1486,9 @@ body { margin: 0; }
   function canPdf(doc, st) { return st.done || REQ.mode !== 'recv'; }
   /* 비워 두어도 제출되는 칸(사무소가 미리 채우는 보수·출금일 등) */
   var OPT = { contract: ['c_addr', 'c_year', 'c_month', 'c_fee', 'c_payday'], cms: ['m_amount', 'm_sy', 'm_sm', 'm_day', 'm_hphone'] };
-  function optBlank(doc) { return (OPT[doc] || []).filter(function (k) { var el = $('[data-k="' + k + '"]'); return el && !String(el.value || '').trim(); }).length; }
+  function optBlank(doc) {
+    if (isTpl(doc)) { var t = S.tpl[doc]; return t.opt ? t.gap.filter(function (r) { return !String(r.v || '').trim(); }).length : 0; }
+    return (OPT[doc] || []).filter(function (k) { var el = $('[data-k="' + k + '"]'); return el && !String(el.value || '').trim(); }).length; }
   function status(doc) {
     if (isTpl(doc)) return tplStatus(doc);
     var need = [], sigs = [];
@@ -1728,9 +1874,10 @@ body { margin: 0; }
       x.drawImage(canvas, 0, sy, canvas.width, sh, 0, 0, canvas.width, sh);
       if (state.used) pdf.addPage();
       state.used = true;
-      var iw = 210, ih = sh * (210 / canvas.width);
-      if (fit && ih > 273) { iw = 210 * 273 / ih; ih = 273; }
-      pdf.addImage(t.toDataURL('image/jpeg', 0.92), 'JPEG', (210 - iw) / 2, 12, iw, ih, undefined, 'FAST');
+      var iw = 210, ih = sh * (210 / canvas.width), top = 12, full = node.classList && node.classList.contains('edi2');
+      if (full) { top = 0; if (ih > 297) { iw = 210 * 297 / ih; ih = 297; } }
+      else if (fit && ih > 273) { iw = 210 * 273 / ih; ih = 273; }
+      pdf.addImage(t.toDataURL('image/jpeg', full ? 0.95 : 0.92), 'JPEG', (210 - iw) / 2, top, iw, ih, undefined, 'FAST');
     });
   }
   function pickFields(doc) {
@@ -1747,7 +1894,7 @@ body { margin: 0; }
       if (!window.html2canvas || !window.jspdf) throw new Error('lib');
       var root = docEl(doc), cl;
       if (isTpl(doc)) {
-        cl = document.createElement('article'); cl.className = root.className.replace(/\bediting\b/, '');
+        cl = document.createElement('article'); cl.className = root.className.replace(/\bediting\b/, ''); cl.classList.toggle('edi2', !!S.tpl[doc].form);
         cl.innerHTML = renderTpl(doc, 'pdf');
         tplSigIds(doc).forEach(function (id) { var sl = cl.querySelector('.sigslot[data-slot="' + id + '"]'); if (!sl) return; sl.innerHTML = S.sig[id] ? '<img class="sigimg" alt="" src="' + S.sig[id].img + '">' : '<span class="tv">(서명 또는 인)</span>'; });
       } else cl = root.cloneNode(true);
@@ -1759,13 +1906,13 @@ body { margin: 0; }
       var audit = null;
       /* 고객 서명이 하나도 없으면(손으로 서명받을 빈 양식) 전자서명 기록은 붙이지 않습니다. */
       var custSig = Object.keys(sigs).some(function (id) { return !OFFICE_SIG[id]; });
-      if (custSig) cl.appendChild(auditFoot(doc, hash));
+      if (custSig) { var af = auditFoot(doc, hash); if (S.tpl[doc] && S.tpl[doc].form) { af.className = 'afoot'; var pg = cl.querySelector('.edi2pg'); (pg || cl).appendChild(af); } else cl.appendChild(af); }
       if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
       await new Promise(function (r) { setTimeout(r, 350); });
       var pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', compress: true }), state = { used: false };
       await addNode(pdf, cl, doc !== 'cms', state, doc === 'cms' ? true : 'auto');
       var blob = pdf.output('blob');
-      var tg = isTpl(doc) ? ((S.tpl[doc].gap[0] || {}).v || '') : '';
+      var tg = isTpl(doc) ? gapNm(S.tpl[doc]) : '';
       var co = isTpl(doc) ? tg : doc === 'contract' ? S.f.c_company : (S.f.c_company || S.f.m_holder);
       var name = (DOCNAME[doc] + '_' + (co || '무명') + '_' + TODAY.replace(/-/g, '') + '.pdf').replace(/[\\\/:*?"<>|]/g, '').replace(/\s+/g, '');
       return { blob: blob, name: name, hash: hash, company: co || '', who: (isTpl(doc) ? tg : doc === 'contract' ? S.f.c_rep : (S.f.m_applicant || S.f.m_holder)) || '' };
