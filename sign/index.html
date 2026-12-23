@@ -840,7 +840,9 @@ body { margin: 0; }
   var SENS_LABEL = /주민|생년|계좌|휴대|연락처|전화/;
   function tplForLink(k) {
     var t = clone(S.tpl[k]);
-    t.gap.forEach(function (r) { if (SENS_LABEL.test(r.l)) r.v = ''; });
+    /* 4대보험 서식은 사무소가 대표자 생년월일·전화번호를 미리 적어 보내므로 그대로 둡니다(주민번호·계좌번호 칸은 이 서식에 없음). */
+    var strip = t.form ? /주민|계좌/ : SENS_LABEL;
+    t.gap.forEach(function (r) { if (strip.test(r.l)) r.v = ''; });
     (t.co || []).forEach(function (r) { r.tel = ''; });
     if (t.cs) t.cs.checks.forEach(function (c) { c.ok = false; });
     clearCustomer(t, false);
