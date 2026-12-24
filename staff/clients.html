@@ -203,6 +203,7 @@ body:has(.app[data-wide="1"]) .wrap{max-width:1700px}
 .mo{width:34px!important;text-align:center;border:1px solid var(--line)!important;display:inline-block;padding:1px 2px!important}
 .rejrow{display:flex;justify-content:flex-end;margin:10px 0 4px}.rejbtn{border:1px solid #d62d2d;color:#d62d2d;background:var(--panel);border-radius:6px;padding:4px 12px;font-size:12.5px;cursor:pointer}.rejbtn.on{background:#d62d2d;color:#fff;font-weight:700}.rejbtn:disabled{opacity:.45;cursor:default}
 .sig{display:grid;grid-template-columns:auto 1fr 1fr;width:240px;margin-left:auto;border:1px solid var(--rule);font-size:12.5px}
+.sig.mid{grid-template-columns:auto 1fr 1.25fr 1fr;width:330px}.midadd{text-align:right}
 .sig div{border:1px solid var(--rule);padding:4px 6px;text-align:center}
 .sig .tall2{grid-row:span 2;display:flex;align-items:center}
 .sig label{flex-direction:row;justify-content:center;gap:4px;color:var(--ink);font-size:12.5px}
@@ -407,7 +408,13 @@ function rejBtn(P){
   var r=val(P+"rej"),can=!!r||APPROVER;
   return '<div class="rejrow"><button type="button" class="rejbtn'+(r?' on':'')+'" data-rej="'+esc(P)+'"'+(can?'':' disabled')+' title="'+(r?'누르면 반려를 취소합니다':can?'반려하면 진도체크 결재완료 칸에 빨간 글씨로 반려가 표시됩니다':'대표세무사만 반려할 수 있습니다')+'">'+(r?'↩ 반려 취소 ('+esc(fmtMD(r))+' 반려됨)':'반려')+'</button></div>';
 }
-function signBox(P){return rejBtn(P)+'<div class="sig"><div class="tall2">결재</div><div>작성자</div><div>대표세무사</div><div><label>'+ck(P+"s1","작성자 결재")+'</label></div><div><label>'+ck(P+"s2","대표세무사 결재")+'</label></div></div>'}
+/* 중간결재: 부가세·법인세만, 필요한 회차에만 한 칸 추가한다. midon=칸 있음, mid=체크. 누구나 체크할 수 있고 진도체크에는 반영하지 않는다 */
+function hasMid(P){return /^(vat|corp)\|/.test(P)&&!!val(P+"midon")}
+function signBox(P){
+  var can=/^(vat|corp)\|/.test(P),m=hasMid(P);
+  return rejBtn(P)+'<div class="sig'+(m?' mid':'')+'"><div class="tall2">결재</div><div>작성자</div>'+(m?'<div>중간결재 <button type="button" class="mini" data-mid="'+esc(P)+'" title="중간결재 칸 빼기" aria-label="중간결재 칸 빼기">−</button></div>':'')+'<div>대표세무사</div><div><label>'+ck(P+"s1","작성자 결재")+'</label></div>'+(m?'<div><label>'+ck(P+"mid","중간결재")+'</label></div>':'')+'<div><label>'+ck(P+"s2","대표세무사 결재")+'</label></div></div>'+
+    (can&&!m?'<div class="midadd"><button type="button" class="mini add" data-mid="'+esc(P)+'">+ 중간결재 추가</button></div>':'');
+}
 
 /* ① 기본정보: 거래처별 특이사항 등 체크리스트 */
 var INFO_OPTS={"창업감면":["100%","75%","50%","25%","X"],"중기특감":["30%","20%","15%","10%","5%","X"],"고용증대":["O","X"],"성실신고":["O","X"]};
@@ -972,6 +979,9 @@ document.addEventListener("click",function(e){
     if(/^vat\|/.test(t.dataset.close)){if(on0)V0[pd0]=todayLocal();else if(V0[pd0]===V0[ck0])V0[pd0]=""} /* 부가세 작성일자: 마감한 날짜가 자동으로 들어간다 */
     V0[ck0]=on0?todayLocal():"";touch();drawDetail();syncProgress(ck0,on0)}
   else if((t=e.target.closest("[data-rej]"))){var rk=t.dataset.rej+"rej",V1=d(state.sel).v,on1=!V1[rk];V1[rk]=on1?todayLocal():"";if(on1)V1[t.dataset.rej+"s2"]="";touch();drawDetail();syncProgress(rk,on1)}
+  else if((t=e.target.closest("[data-mid]"))){var mp=t.dataset.mid,V2=d(state.sel).v;
+    if(V2[mp+"midon"]&&V2[mp+"mid"]){var mn=t.closest(".paper").querySelector("[data-signnote]");if(mn)mn.textContent="중간결재 체크를 먼저 풀어야 칸을 뺄 수 있습니다."} /* 결재 기록이 실수로 지워지지 않게 한다 */
+    else{V2[mp+"midon"]=V2[mp+"midon"]?"":"1";drawDetail()}}
   else if((t=e.target.closest("[data-fopen]"))){openAtt(t)}
   else if((t=e.target.closest("[data-fdel]"))){delAtt(t)}
   else if((t=e.target.closest("[data-vdeem]"))){var vk="vat|"+t.dataset.pid+"|"+(t.dataset.vdeem==="bulgoff"?"bulgoff":"deemoff");D.v[vk]=D.v[vk]==="1"?"":"1";drawDetail()}
@@ -1128,7 +1138,7 @@ function todayLocal(){var t=new Date();return t.getFullYear()+"-"+("0"+(t.getMon
 function applyLocks(){
   document.querySelectorAll(".paper.closed").forEach(function(p){
     p.querySelectorAll("input,select,textarea,button").forEach(function(el){
-      if(el.closest(".sig,.att")||el.hasAttribute("data-rej")||el.hasAttribute("data-close")||el.hasAttribute("data-savepic"))return;
+      if(el.closest(".sig,.att")||el.hasAttribute("data-rej")||el.hasAttribute("data-mid")||el.hasAttribute("data-close")||el.hasAttribute("data-savepic"))return;
       el.disabled=true;
     });
   });
@@ -1581,7 +1591,7 @@ function exportBook(){
     else if(it.k==="limit"){vh.push("신용카드 세액공제 한도초과 1기","신용카드 세액공제 한도초과 2기")}
     else vh.push(it.t,it.t+" 비고");
   });
-  vh.push("결재 작성자","결재 대표세무사");
+  vh.push("결재 작성자","중간결재","결재 대표세무사");
   CLIENTS.forEach(function(c){var D=state.data[c.id];if(!D)return;if(c.tf)return;D.vps.forEach(function(p){inClient(c.id,function(){
     var P="vat|"+p.id+"|",pc=+val(P+"pc","3"),defs=["2025년 2기","2026년 1기","2026년 2기"];
     var r=base(c).concat([p.name,val(P+"co",c.name),val(P+"date"),val(P+"owner"),val(P+"biz",val("info|업종")),val(P+"kind",c.type||"")]);
@@ -1594,7 +1604,7 @@ function exportBook(){
       else if(it.k==="limit"){r.push(xnum(val(P+"lm1")),xnum(val(P+"lm2")))}
       else r.push(ox(val(P+"c"+it.id)),val(P+"n"+it.id));
     });
-    r.push(ox(val(P+"s1")),ox(val(P+"s2")));
+    r.push(ox(val(P+"s1")),ox(val(P+"mid")),ox(val(P+"s2")));
     vrows.push(r);
   })})});
   sheets.push(["부가세",[vh].concat(vrows)]);
@@ -1611,11 +1621,11 @@ function exportBook(){
   // 5. 법인세
   var crows=[],ch=BH.concat(["사업연도","법인명","작성일","담당자","25년 매출","25년 법인세","25년 조정료","24년 매출","24년 법인세","24년 조정료"]);
   TPL.corp.forEach(function(g){g.rows.forEach(function(r){ch.push(r.t,r.t+" 비고")})});
-  ch.push("MEMO, 특이사항 및 확인사항","결재 작성자","결재 대표세무사");
+  ch.push("MEMO, 특이사항 및 확인사항","결재 작성자","중간결재","결재 대표세무사");
   CLIENTS.forEach(function(c){var D=state.data[c.id];if(!D)return;D.cps.forEach(function(p){inClient(c.id,function(){
     var P="corp|"+p.id+"|",r=base(c).concat([p.name,val(P+"co",c.name),val(P+"date"),val(P+"owner"),xnum(val(P+"s0")),xnum(val(P+"t0")),xnum(val(P+"f0")),xnum(val(P+"s1")),xnum(val(P+"t1")),xnum(val(P+"f1"))]);
     TPL.corp.forEach(function(g){g.rows.forEach(function(row){r.push(ox(val(P+"c"+row.id)),val(P+"n"+row.id,row.n))})});
-    r.push(val(P+"memo"),ox(val(P+"s1")),ox(val(P+"s2")));crows.push(r);
+    r.push(val(P+"memo"),ox(val(P+"s1")),ox(val(P+"mid")),ox(val(P+"s2")));crows.push(r);
   })})});
   sheets.push(["법인세",[ch].concat(crows)]);
   // 6. 세금예측
