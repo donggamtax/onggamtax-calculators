@@ -21,7 +21,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15p
 h1{font-size:21px;margin:6px 0 4px}h2{font-size:17px;margin:0 0 8px}
 .sub{color:var(--muted);font-size:12.5px}
 .ced .ce input[type=text]{width:180px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:12px}
-.nts{margin:4px 0 0;padding-left:22px}.nts li{margin:2px 0}
+.nts{margin:4px 0 0;padding-left:2px;list-style:none}.nts li{margin:2px 0;white-space:pre-wrap}
 .ntx{width:100%;min-height:96px;line-height:1.6;resize:vertical}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
 .btn{border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);border-radius:6px;padding:7px 14px;font:inherit;font-size:14px;cursor:pointer}
@@ -400,15 +400,15 @@ function notesBox(l){
   var ns=notesOf(l);
   if(S.nedit){
     var v=S.ndraft!=null?S.ndraft:ns.join("\n"),n=v.split("\n").length;
-    return '<div class="panel ced"><div class="row"><b>안내 문구 편집</b><span class="sub">한 줄에 하나씩 쓰세요(Enter로 줄바꿈). 줄마다 번호가 붙어 보입니다. [저장]을 눌러야 저장됩니다.</span></div>'+
+    return '<div class="panel ced"><div class="row"><b>안내 문구 편집</b><span class="sub">한 줄에 하나씩 쓰세요(Enter로 줄바꿈). 번호는 붙지 않으니 필요하면 직접 쓰세요. [저장]을 눌러야 저장됩니다.</span></div>'+
       '<textarea id="ntx" class="ntx" rows="'+Math.min(Math.max(n+1,4),20)+'" placeholder="예: 부가세 내기: 지금부터 들어오는 신고대리 개수" aria-label="안내 문구">'+esc(v)+'</textarea>'+
       '<div class="row"><button class="btn sm" id="nsave">저장</button><button class="btn ghost sm" id="ndone">취소</button><span class="sub">Ctrl+Enter로도 저장됩니다.</span></div></div>';
   }
   if(!ns.length)return '<div class="row"><button class="btn ghost sm" id="nedit">안내 문구 추가</button></div>';
-  return '<div class="panel"><div class="row"><b>안내</b><button class="btn ghost sm" id="nedit">안내 문구 편집</button></div><ol class="nts">'+ns.map(function(t){return '<li>'+esc(t)+'</li>'}).join("")+'</ol></div>';
+  return '<div class="panel"><div class="row"><b>안내</b><button class="btn ghost sm" id="nedit">안내 문구 편집</button></div><ul class="nts">'+ns.map(function(t){return '<li>'+esc(t)+'</li>'}).join("")+'</ul></div>';
 }
-/* 입력창의 글을 줄별 안내 문구로 나눈다. 빈 줄은 빼고, 줄 앞에 직접 적은 "1." 같은 번호는 뗀다(화면에서 번호가 따로 붙으므로) */
-function notesFromText(s){return String(s||"").split(/\r?\n/).map(function(x){return x.replace(/^\s*\d{1,2}[.)]\s+/,"").trim()}).filter(Boolean)}
+/* 입력창의 글을 줄별 안내 문구로 나눈다. 빈 줄은 빼고, 쓴 글(직접 적은 번호 포함)은 그대로 둔다 */
+function notesFromText(s){return String(s||"").split(/\r?\n/).map(function(x){return x.trim()}).filter(Boolean)}
 function saveNoteText(){
   var ta=$("#ntx");if(!ta)return;var next=notesFromText(ta.value);
   if(next.length>30)return say("안내 문구는 30줄까지 쓸 수 있습니다. (지금 "+next.length+"줄)",true);

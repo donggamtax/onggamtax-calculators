@@ -31,7 +31,7 @@ h1{font-size:21px;margin:6px 0 4px}h2{font-size:17px;margin:0 0 8px}
 .chip[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 input,select,textarea{font:inherit;font-size:13.5px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 7px}
 label{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
-.nts{margin:4px 0 0;padding-left:22px}.nts li{margin:2px 0}
+.nts{margin:4px 0 0;padding-left:2px;list-style:none}.nts li{margin:2px 0;white-space:pre-wrap}
 .ntx{width:100%;min-height:96px;line-height:1.6;resize:vertical}
 .lst{width:100%;border-collapse:collapse}
 .lst button.t{all:unset;cursor:pointer;display:block;padding:12px 10px;font-weight:700;width:100%;box-sizing:border-box}
@@ -283,12 +283,12 @@ function notesBox(){
   const ns=S.month.notes||[];
   if(S.nedit){
     const v=S.ndraft!=null?S.ndraft:ns.join("\n"),n=v.split("\n").length;
-    return '<div class="panel ced"><div class="row"><b>안내 문구 편집</b><span class="sub">한 줄에 하나씩 쓰세요(Enter로 줄바꿈). 줄마다 번호가 붙어 보이고, 다음 달을 만들 때 함께 복사됩니다. [저장]을 눌러야 저장됩니다.</span></div>'+
+    return '<div class="panel ced"><div class="row"><b>안내 문구 편집</b><span class="sub">한 줄에 하나씩 쓰세요(Enter로 줄바꿈). 번호는 붙지 않으니 필요하면 직접 쓰세요. 다음 달을 만들 때 함께 복사됩니다. [저장]을 눌러야 저장됩니다.</span></div>'+
       '<textarea id="ntx" class="ntx" rows="'+Math.min(Math.max(n+1,4),20)+'" placeholder="예: 폐업사업장 지급명세서 수시제출" aria-label="안내 문구">'+esc(v)+'</textarea>'+
       '<div class="row"><button class="btn sm" id="nsave">저장</button><button class="btn ghost sm" id="ndone">취소</button><span class="sub">Ctrl+Enter로도 저장됩니다.</span></div></div>';
   }
   if(!ns.length)return '<div class="row"><button class="btn ghost sm" id="nedit">안내 문구 추가</button></div>';
-  return '<div class="panel"><div class="row"><b>안내</b><button class="btn ghost sm" id="nedit">안내 문구 편집</button></div><ol class="nts">'+ns.map(t=>'<li>'+esc(t)+'</li>').join("")+'</ol></div>';
+  return '<div class="panel"><div class="row"><b>안내</b><button class="btn ghost sm" id="nedit">안내 문구 편집</button></div><ul class="nts">'+ns.map(t=>'<li>'+esc(t)+'</li>').join("")+'</ul></div>';
 }
 function cw(c){if(c.k==="name")return 170;if(c.k==="memo")return 280;if(c.k==="cyc")return 96;if(c.t==="owner")return 78;if(c.t==="sel")return 62;if(c.t==="ox")return 46;if(c.t==="chk")return 60;if(c.k==="cyc"||c.k==="pay")return 84;return 120}
 /* 지급명세 칸은 같은 이름의 소득 구분이 ㅇ일 때만 연다 (근로·사업·일용·기타, 연말정산은 근로) */
@@ -448,8 +448,8 @@ function saveCols(next){
   const old=S.month.cols;S.month.cols=next;draw();say("저장 중…");
   api("wh.cols",{month:S.cur,cols:next}).then(r=>{S.month.cols=r.cols;say("열 구성을 저장했습니다.")},e=>{S.month.cols=old;draw();say(e.message,true)});
 }
-/* 입력창의 글을 줄별 안내 문구로 나눈다. 빈 줄은 빼고, 줄 앞에 직접 적은 "1." 같은 번호는 뗀다(화면에서 번호가 따로 붙으므로) */
-function notesFromText(s){return String(s||"").split(/\r?\n/).map(x=>x.replace(/^\s*\d{1,2}[.)]\s+/,"").trim()).filter(Boolean)}
+/* 입력창의 글을 줄별 안내 문구로 나눈다. 빈 줄은 빼고, 쓴 글(직접 적은 번호 포함)은 그대로 둔다 */
+function notesFromText(s){return String(s||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean)}
 function saveNoteText(){
   const ta=$("#ntx");if(!ta)return;const next=notesFromText(ta.value);
   if(next.length>30)return say("안내 문구는 30줄까지 쓸 수 있습니다. (지금 "+next.length+"줄)",true);
