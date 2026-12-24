@@ -410,9 +410,11 @@ function rejBtn(P){
 }
 /* 중간결재: 부가세·법인세만, 필요한 회차에만 한 칸 추가한다. midon=칸 있음, mid=체크. 누구나 체크할 수 있고 진도체크에는 반영하지 않는다 */
 function hasMid(P){return /^(vat|corp)\|/.test(P)&&!!val(P+"midon")}
+/* 작성자 결재 키: 법인세는 s1이 '24년 매출' 칸이라 sg1을 따로 쓴다 */
+function s1Key(P){return /^corp\|/.test(P)?"sg1":"s1"}
 function signBox(P){
   var can=/^(vat|corp)\|/.test(P),m=hasMid(P);
-  return rejBtn(P)+'<div class="sig'+(m?' mid':'')+'"><div class="tall2">결재</div><div>작성자</div>'+(m?'<div>중간결재 <button type="button" class="mini" data-mid="'+esc(P)+'" title="중간결재 칸 빼기" aria-label="중간결재 칸 빼기">−</button></div>':'')+'<div>대표세무사</div><div><label>'+ck(P+"s1","작성자 결재")+'</label></div>'+(m?'<div><label>'+ck(P+"mid","중간결재")+'</label></div>':'')+'<div><label>'+ck(P+"s2","대표세무사 결재")+'</label></div></div>'+
+  return rejBtn(P)+'<div class="sig'+(m?' mid':'')+'"><div class="tall2">결재</div><div>작성자</div>'+(m?'<div>중간결재 <button type="button" class="mini" data-mid="'+esc(P)+'" title="중간결재 칸 빼기" aria-label="중간결재 칸 빼기">−</button></div>':'')+'<div>대표세무사</div><div><label>'+ck(P+s1Key(P),"작성자 결재")+'</label></div>'+(m?'<div><label>'+ck(P+"mid","중간결재")+'</label></div>':'')+'<div><label>'+ck(P+"s2","대표세무사 결재")+'</label></div></div>'+
     (can&&!m?'<div class="midadd"><button type="button" class="mini add" data-mid="'+esc(P)+'">+ 중간결재 추가</button></div>':'');
 }
 
@@ -1295,6 +1297,8 @@ function buildData(c,rows){
   var D={v:{},edits:[]},def=defaultPeriods(),per=(c&&c.periods)||{};
   ["vps","ips","cps","tps"].forEach(function(k){D[k]=Array.isArray(per[k])?per[k]:def[k]});
   (rows||[]).forEach(function(g){Object.assign(D.v,g.v)});
+  // 예전에는 법인세 작성자 결재가 '24년 매출'과 같은 키(s1)에 저장됐다. 값이 "1"이면 결재 체크였으므로 sg1로 옮기고, 그 밖의 값은 매출로 둔다.
+  Object.keys(D.v).forEach(function(k){if(/^corp\|[^|]+\|s1$/.test(k)&&D.v[k]==="1"){D.v[k.replace(/s1$/,"sg1")]="1";delete D.v[k]}});
   return D;
 }
 function clientById(id){return CLIENTS.filter(function(x){return x.id===+id})[0]}
@@ -1625,7 +1629,7 @@ function exportBook(){
   CLIENTS.forEach(function(c){var D=state.data[c.id];if(!D)return;D.cps.forEach(function(p){inClient(c.id,function(){
     var P="corp|"+p.id+"|",r=base(c).concat([p.name,val(P+"co",c.name),val(P+"date"),val(P+"owner"),xnum(val(P+"s0")),xnum(val(P+"t0")),xnum(val(P+"f0")),xnum(val(P+"s1")),xnum(val(P+"t1")),xnum(val(P+"f1"))]);
     TPL.corp.forEach(function(g){g.rows.forEach(function(row){r.push(ox(val(P+"c"+row.id)),val(P+"n"+row.id,row.n))})});
-    r.push(val(P+"memo"),ox(val(P+"s1")),ox(val(P+"mid")),ox(val(P+"s2")));crows.push(r);
+    r.push(val(P+"memo"),ox(val(P+"sg1")),ox(val(P+"mid")),ox(val(P+"s2")));crows.push(r);
   })})});
   sheets.push(["법인세",[ch].concat(crows)]);
   // 6. 세금예측
