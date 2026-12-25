@@ -35,6 +35,7 @@
 - [종합소득세 계산기](https://taxdg.com/jonghap/)
 - [부가가치세 계산기](https://taxdg.com/bugase/)
 - [법인 대표 급여·배당 시뮬레이션](https://taxdg.com/baedang/)
+- [개인·법인 세금 비교 계산기](https://taxdg.com/bigyo/)
 - [월급 실수령액 계산기](https://taxdg.com/wolgeup/)
 - [주휴수당 계산기](https://taxdg.com/juhyu/)
 - [직원 4대보험료 계산기](https://taxdg.com/chaeyong/)
