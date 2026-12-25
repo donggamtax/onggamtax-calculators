@@ -675,7 +675,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <button type="button" class="all" data-lawsall="cgt">모든 조문 보기</button>
     </section>
     <p>이 계산기는 신고 전 규모를 가늠하기 위한 참고용입니다. 일시적 2주택·상속주택·임대주택 특례, 감면, 부당행위계산, 이월과세 등 개별 사정은 반영하지 않으니 실제 신고 전에는 국세청 홈택스 모의계산이나 세무 전문가를 통해 확인하세요.</p>
-    <p>정부의 2026년 세제개편안(2026년 8월 3일 발표)에는 주택 장기보유특별공제의 거주기간 중심 개편, 10년 이상 거주 1주택자 기본공제 2,500만 원 확대, 2027~2028년 다주택 중과 한시 완화 등이 담겨 있지만 국회 통과 전이라 반영하지 않았습니다.</p>
+    <p>2026년 12월 22일 공포된 소득세법 개정 내용 중 2027~2028년 다주택 중과 한시 완화를 반영했습니다. 완화 대상 주택의 요건을 정하는 시행령은 아직 공포 전이라 정부안의 2년 이상 보유를 기준으로 계산합니다. 2028년부터 바뀌는 장기보유특별공제(거주기간 중심)와 비사업용 토지 규정, 2027년부터 10년 이상 거주한 1주택자의 기본공제가 2,500만 원으로 늘어나는 내용은 아직 반영하지 않았습니다.</p>
     </div>
     <div data-foot="acq" hidden>
     <section class="laws" aria-labelledby="laws-acq-h">
@@ -770,6 +770,16 @@ document.querySelectorAll('[data-date]').forEach(el => {
   }
   const fmtDate = d => d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
   const HEAVY_RESUME = new Date(2026, 4, 10); // 2026-05-10 중과 재시행
+  // 다주택 중과 가산세율 [2주택, 3주택 이상]. 소득세법 제104조 제7항·제8항, 부칙(2026.12.22. 법률 제22151호) 제14조
+  // 완화 대상은 '보유기간 등을 고려하여 대통령령으로 정하는 주택'. 시행령 공포 전이라 정부안의 2년 이상 보유를 기준으로 함(공포되면 확인)
+  function heavyAdd(saleD, hy){
+    const y = saleD.getFullYear();
+    if(hy >= 2 && saleD >= HEAVY_RESUME){
+      if(y <= 2027) return [.05, .10]; // 2026.5.10.~12.31. 양도분은 2027년 이후 신고하는 경우(부칙 제14조 제2항)
+      if(y === 2028) return [.10, .15];
+    }
+    return [.20, .30];
+  }
 
   /* ---------- 세율 ---------- */
   const BRACKETS = [
@@ -849,7 +859,7 @@ document.querySelectorAll('[data-date]').forEach(el => {
 
     // 다주택
     if(isNonres()) notes.push(NONRES_NOTE + ' 다주택 중과도 똑같이 적용됩니다.');
-    const add = count === 2 ? .2 : .3;
+    const add = heavyAdd(saleD, hy)[count === 2 ? 0 : 1], full = count === 2 ? .2 : .3;
     const adjSale = $('adjSale').checked, exclude = $('exclude').checked;
     const beforeResume = saleD < HEAVY_RESUME;
     let heavy = adjSale && !exclude;
@@ -862,7 +872,11 @@ document.querySelectorAll('[data-date]').forEach(el => {
     if(heavy){
       notes.push('조정대상지역 ' + (count === 2 ? '2주택' : '3주택 이상') + ' 중과세율(기본세율 + ' + pct(add) + 'p)이 적용되고 장기보유특별공제는 배제됩니다.');
       if(shortRate) notes.push('단기세율과 중과세율로 각각 계산해 큰 세액을 적용했습니다.');
-      if(saleD.getFullYear() === 2026) notes.push('정부 세제개편안에 2026년 양도분 중과 완화 소급 방안이 있으나 아직 확정되지 않았습니다.');
+      const sy = saleD.getFullYear();
+      if(add < full){
+        notes.push((sy === 2026 ? '2026년 5월 10일부터 12월 31일까지' : sy + '년에') + ' 양도하는 주택의 중과 완화를 적용했습니다(원래 +' + pct(full) + 'p). 완화 대상 주택의 요건은 시행령이 공포되기 전이라 정부안의 2년 이상 보유를 기준으로 했습니다.');
+        if(sy === 2026) notes.push('2026년 양도분은 2027년 1월 1일 이후 예정신고나 확정신고를 할 때 완화된 세율이 적용됩니다. 2026년 안에 예정신고하면 +' + pct(full) + 'p로 계산하며, 이미 신고했다면 2027년 5월 확정신고 때 적용 방법을 확인하세요.');
+      } else if(hy < 2 && !beforeResume && sy <= 2028) notes.push('보유기간이 2년 미만이라 2028년까지의 중과 완화를 적용하지 않았습니다(시행령 공포 전, 정부안 기준).');
       const taxFn = base => {
         const h = progressive(base, add), s = shortTax(base);
         return (s && s.tax > h.tax) ? s : h;
@@ -1055,6 +1069,11 @@ document.querySelectorAll('[data-date]').forEach(el => {
     add('지방소득세', won(local), {sub: '산출세액의 10%'});
 
     const notes = j.notes.slice();
+    const saleY = saleD.getFullYear();
+    if(asset === 'house' && saleY >= 2028 && j.ltd) notes.push('2028년 이후 양도하는 주택은 장기보유특별공제가 거주기간 중심으로 바뀝니다. 이 계산에는 아직 반영하지 않아 실제 세금과 다를 수 있습니다.');
+    if(asset === 'shop' && saleY >= 2028 && $('nonbiz').checked) notes.push('2028년 이후 양도하는 비사업용 토지는 장기보유특별공제가 없어지고 세율 규정도 바뀝니다. 이 계산에는 아직 반영하지 않아 실제 세금과 다를 수 있습니다.');
+    if(asset === 'house' && saleY >= 2027 && sale <= 3e9 && !isNonres() && form.querySelector('input[name=hcount]:checked').value === '1' && (parseInt($('resY').value, 10) || 0) >= 10)
+      notes.push('10년 이상 거주한 1세대 1주택을 2027년 이후 30억 원 이하로 양도하면 기본공제가 2,500만 원으로 늘어날 수 있습니다. 이 계산은 250만 원으로 했습니다.');
     out.innerHTML = rowsHTML(rows) + totalHTML(tax + local) + (notes.length ? notesHTML(notes) : '') +
       '<div class="deadline" style="padding-top:14px">' + deadline(asset, saleD) + '</div>';
   }
@@ -1321,6 +1340,7 @@ document.querySelectorAll('[data-date]').forEach(el => {
     {c: '소득세법 제104조 제1항 제8호', l: ['소득세법', '제104조'], s: '비사업용 토지 세율: 기본세율 + 10%p(16~55%), 2년 미만 보유 시 단기세율과 비교해 큰 세액', when: {a: ['shop'], nb: true}},
     {c: '소득세법 제104조 제1항 제1~3호', l: ['소득세법', '제104조'], s: '단기세율: 1년 미만 50%(주택·분양권 70%), 2년 미만 40%(주택·분양권 60%), 분양권 2년 이상 60%', when: {a: ['house', 'shop', 'presale']}},
     {c: '소득세법 제104조 제7항', l: ['소득세법', '제104조'], s: '조정대상지역 다주택 중과: 2주택 +20%p, 3주택 이상 +30%p', when: {a: ['house'], hc: 'multi'}},
+    {c: '소득세법 제104조 제8항, 부칙(2026. 12. 22.) 제14조', l: ['소득세법', '제104조'], s: '다주택 중과 한시 완화: 2027년 양도 +5%p(3주택 이상 +10%p), 2028년 양도 +10%p(3주택 이상 +15%p), 2026. 5. 10.~12. 31. 양도분은 2027년 이후 신고 시 +5%p(3주택 이상 +10%p)', when: {a: ['house'], hc: 'multi'}},
     {c: '소득세법 시행령 제167조의10', l: ['소득세법 시행령', '제167조의10'], s: '1세대 2주택 중과 대상과 중과배제 주택(제12호의2: 2년 이상 보유 주택 2026.5.9.까지 양도 또는 5.9.까지 계약 후 4·6개월 내 양도 시 중과 배제)', when: {a: ['house'], hc: 'multi'}},
     {c: '소득세법 시행령 제167조의3', l: ['소득세법 시행령', '제167조의3'], s: '1세대 3주택 이상 중과 대상과 중과배제 주택(제12호의2 한시 배제 동일)', when: {a: ['house'], hc: 'multi'}},
     {c: '소득세법 제104조 제1항 제11·12호', l: ['소득세법', '제104조'], s: '주식 세율: 대주주 20%·25%(비중소기업 1년 미만 30%), 소액주주 10%·20%, 국외주식 10%·20%', when: {a: ['stock']}},
