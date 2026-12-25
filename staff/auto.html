@@ -429,6 +429,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#dlg").hidden)c
 {const box=$("#common");if(store.get("auto.common")==="1")box.open=true;box.addEventListener("toggle",()=>{store.set("auto.common",box.open?"1":"0");if(box.open)box.querySelectorAll("textarea").forEach(autosize)})}
 /* 다른 직원이 고친 내용·작업 상태를 1분마다 다시 받아 온다 (화면을 보고 있고, 고치는 중이 아닐 때만) */
 setInterval(()=>{if(document.visibilityState==="visible"&&!busy&&!timers.size&&!document.activeElement.matches("textarea,input[type=text]"))load(true)},60000);
+window.staffPending=()=>!!(timers.size||busy); // 로그아웃할 때 index.html이 저장이 끝났는지 물어본다
 window.addEventListener("beforeunload",e=>{if(timers.size||busy){e.preventDefault();e.returnValue=""}});
 load();
 })();

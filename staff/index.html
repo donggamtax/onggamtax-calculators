@@ -116,8 +116,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 <dialog id="pwDlg"><form id="pwForm" method="dialog">
   <h2>비밀번호 변경</h2>
   <label for="pwCur">현재 비밀번호</label><input id="pwCur" type="password" autocomplete="current-password" required>
-  <label for="pwNew">새 비밀번호 (6자 이상)</label><input id="pwNew" type="password" autocomplete="new-password" minlength="6" maxlength="64" required>
-  <label for="pwNew2">새 비밀번호 확인</label><input id="pwNew2" type="password" autocomplete="new-password" minlength="6" maxlength="64" required>
+  <label for="pwNew">새 비밀번호 (8자 이상)</label><input id="pwNew" type="password" autocomplete="new-password" minlength="8" maxlength="64" required>
+  <label for="pwNew2">새 비밀번호 확인</label><input id="pwNew2" type="password" autocomplete="new-password" minlength="8" maxlength="64" required>
   <p class="err" id="pwErr" hidden></p><p class="hint" id="pwOk" hidden></p>
   <div class="row"><button type="button" class="btn ghost sm" id="pwCancel">닫기</button><button type="submit" class="btn sm" id="pwSave">변경</button></div>
 </form></dialog>
@@ -176,8 +176,27 @@ async function api(action, data = {}){
 
 // ── 로그인 ──
 function showApp(on){ $("#loginView").hidden = on; $("#tabs").hidden = !on; $("#logout").hidden = !on; $("#pwBtn").hidden = !on; $("#who").hidden = !on; if(on){ if(!PEOPLE.length) api("config").then(cf => { PEOPLE = cf.people || []; }).catch(() => {}); $("#who").textContent = store.get("staff.who") ? store.get("staff.who") + " 님" : ""; showTab(new URLSearchParams(location.search).get("tab") || store.get("staff.tab") || "clients"); } else { $("#boardView").hidden = true; $("#clientsFrame").hidden = true; $("#progressFrame").hidden = true; $("#whFrame").hidden = true; $("#autoFrame").hidden = true; } }
-function logout(){ token = null; store.set("staff.token", null); try{ sessionStorage.removeItem("staff.clients.light"); }catch{} showApp(false); }
-$("#logout").onclick = logout;
+const FRAMES = ["#clientsFrame", "#whFrame", "#progressFrame", "#autoFrame"];
+// 로그아웃하면 열어 둔 화면(iframe)을 새것으로 바꾼다. 그대로 두면 그 안에 앞사람의 로그인과 결재 권한이 남아 다음 사람이 앞사람 이름으로 저장하게 된다
+function clearSession(){
+  FRAMES.forEach(s => { const f = $(s); if(!f.getAttribute("src")) return; const n = f.cloneNode(false); n.removeAttribute("src"); n.hidden = true; f.replaceWith(n); });
+  Object.keys(boards).forEach(k => delete boards[k]);
+  $("#board").innerHTML = ""; PEOPLE = []; guideKey = null; leaveUrl = null; leaveSheet = "";
+  try{ sessionStorage.removeItem("staff.clients.light"); }catch{}
+  store.set("progress.boot.v1", null);
+}
+function logout(){ token = null; store.set("staff.token", null); clearSession(); showApp(false); }
+// 열어 둔 화면에 아직 저장되지 않은 내용이 있는지. 각 화면이 staffPending(남았는지)·staffFlush(지금 저장)를 내놓는다
+const framesPending = () => FRAMES.some(s => { try{ const w = $(s).contentWindow; return !!(w.staffPending && w.staffPending()); }catch{ return false; } });
+$("#logout").onclick = async () => {
+  const b = $("#logout"); b.disabled = true; b.textContent = "저장 확인 중…";
+  try{
+    FRAMES.forEach(s => { try{ const w = $(s).contentWindow; if(w.staffFlush) w.staffFlush(); }catch{} });
+    for(let i = 0; i < 80 && framesPending(); i++) await new Promise(r => setTimeout(r, 100));
+    if(framesPending() && !confirm("아직 저장되지 않은 내용이 있습니다. 로그아웃하면 그 내용은 사라집니다. 로그아웃할까요?")) return;
+    logout();
+  } finally { b.disabled = false; b.textContent = "로그아웃"; }
+};
 $("#pwBtn").onclick = () => { ["#pwCur","#pwNew","#pwNew2"].forEach(i => $(i).value = ""); $("#pwErr").hidden = true; $("#pwOk").hidden = true; $("#pwDlg").showModal(); $("#pwCur").focus(); };
 $("#pwCancel").onclick = () => $("#pwDlg").close();
 $("#pwForm").addEventListener("submit", async e => {
@@ -231,7 +250,7 @@ function showTab(tab){
   af.hidden = tab !== "auto";
   if(tab === "auto"){
     $("#boardView").hidden = true;
-    if(!af.getAttribute("src")) af.src = "auto.html?v=20261203c";
+    if(!af.getAttribute("src")) af.src = "auto.html?v=20261225a";
     return;
   }
   if(tab === "wh"){
@@ -241,12 +260,12 @@ function showTab(tab){
   }
   if(tab === "progress"){
     $("#boardView").hidden = true;
-    if(!pf.getAttribute("src")) pf.src = "progress.html?v=20261101a";
+    if(!pf.getAttribute("src")) pf.src = "progress.html?v=20261225a";
     return;
   }
   if(tab === "clients"){
     $("#boardView").hidden = true;
-    if(!fr.getAttribute("src")) fr.src = "clients.html?embed=1&v=20261110a";
+    if(!fr.getAttribute("src")) fr.src = "clients.html?embed=1&v=20261225a";
     return;
   }
   $("#boardView").hidden = false;
@@ -270,13 +289,16 @@ async function loadBoard(key, keep){
 }
 const fmtDay = iso => { const d = new Date(iso); return isNaN(d) ? "" : `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,"0")}.${String(d.getDate()).padStart(2,"0")}`; };
 
+function boardListHtml(key){
+  const ui = BOARD_UI[key], st = boards[key], q = st.q.toLowerCase();
+  let list = st.items.filter(it => (st.cat === "전체" || it[ui.cat] === st.cat) && (!q || [it[ui.head], it[ui.body], it[ui.sub] || "", it[ui.cat]].join(" ").toLowerCase().includes(q)));
+  if(key === "notice") list = [...list].sort((a,b) => (b.pinned === "Y") - (a.pinned === "Y"));
+  return st.loading ? `<p class="hint">불러오는 중입니다…</p>` : list.length ? list.map(it => itemCard(key, it)).join("") : `<p class="empty card">아직 글이 없습니다. "새로 쓰기"로 추가하세요.</p>`;
+}
 function drawBoard(key){
   if(key === "leave") return drawLeave();
   const ui = BOARD_UI[key], st = boards[key];
   const cats = ["전체", ...new Set(st.items.map(it => it[ui.cat]).filter(Boolean))];
-  const q = st.q.toLowerCase();
-  let list = st.items.filter(it => (st.cat === "전체" || it[ui.cat] === st.cat) && (!q || [it[ui.head], it[ui.body], it[ui.sub] || "", it[ui.cat]].join(" ").toLowerCase().includes(q)));
-  if(key === "notice") list = [...list].sort((a,b) => (b.pinned === "Y") - (a.pinned === "Y"));
   $("#board").innerHTML = `
     <section class="card bhead">
       <h1>${ui.title}</h1>
@@ -290,8 +312,12 @@ function drawBoard(key){
     ${key === "guide" ? guideLinkHtml() : ""}
     ${st.editing ? formHtml(key) : ""}
     ${st.err ? `<p class="err">${esc(st.err)}</p>` : ""}
-    <div class="blist">${st.loading ? `<p class="hint">불러오는 중입니다…</p>` : list.length ? list.map(it => itemCard(key, it)).join("") : `<p class="empty card">아직 글이 없습니다. "새로 쓰기"로 추가하세요.</p>`}</div>`;
-  const bq = $("#bq"); bq.addEventListener("input", () => { st.q = bq.value; const pos = bq.selectionStart; drawBoard(key); const n = $("#bq"); n.focus(); n.setSelectionRange(pos, pos); });
+    <div class="blist" id="blist">${boardListHtml(key)}</div>`;
+  // 찾기는 목록만 다시 그린다(찾기 칸을 새로 만들면 한글 조합이 깨진다)
+  $("#bq").addEventListener("input", e => { st.q = e.target.value; $("#blist").innerHTML = boardListHtml(key); });
+  // 쓰던 글은 화면이 다시 그려져도 남게 그때그때 st.editing에 둔다
+  const bf = $("#bform"), keep = e => { const f = e.target; if(st.editing && f.dataset.f) st.editing[f.dataset.f] = f.type === "checkbox" ? (f.checked ? "Y" : "") : f.value; };
+  if(bf){ bf.addEventListener("input", keep); bf.addEventListener("change", keep); }
 }
 const gImg = id => "https://drive.google.com/thumbnail?id=" + id + "&sz=w1000";
 function guideHtml(t){ return esc(t).replace(/\[그림:([A-Za-z0-9_-]{20,60})\]/g, (m, id) => `<img src="${gImg(id)}" alt="첨부 그림" style="max-width:100%;border-radius:8px;display:block;margin:8px 0" loading="lazy">`); }
@@ -354,7 +380,6 @@ document.addEventListener("click", async e => {
   if(t.closest("#bsave")){
     const item = { ...st.editing };
     document.querySelectorAll("#bform [data-f]").forEach(f => { item[f.dataset.f] = f.type === "checkbox" ? (f.checked ? "Y" : "") : f.value; });
-    if(item.author) store.set("staff.who", item.author);
     const btn = t.closest("#bsave"); btn.disabled = true;
     try{
       const saved = await api("board.save", { board:key, item });
@@ -382,7 +407,7 @@ document.addEventListener("change", async e => {
   try{
     const r = await api("guide.upload", { mime:"image/jpeg", data: await shrinkImage(f) });
     const tag = "\n[그림:" + r.id + "]\n", p = ta.selectionStart == null ? ta.value.length : ta.selectionStart;
-    ta.value = ta.value.slice(0, p) + tag + ta.value.slice(p); msg.textContent = "그림을 넣었습니다. 저장해야 글에 반영됩니다.";
+    ta.value = ta.value.slice(0, p) + tag + ta.value.slice(p); ta.dispatchEvent(new Event("input", { bubbles:true })); msg.textContent = "그림을 넣었습니다. 저장해야 글에 반영됩니다.";
   }catch(x){ msg.textContent = x.message; }
   finally{ btn.disabled = false; }
 });

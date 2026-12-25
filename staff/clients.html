@@ -667,7 +667,7 @@ function paperCorp(id){
 }
 
 /* ===== 세금예측 (법인 / 개인 서식) ===== */
-var CORP_NEW=[[2e8,.10,0],[2e10,.20,2e7],[3e11,.22,4.2e8],[Infinity,.25,9.02e9]];
+var CORP_NEW=[[2e8,.10,0],[2e10,.20,2e7],[3e11,.22,4.2e8],[Infinity,.25,9.42e9]];
 var CORP_OLD=[[2e8,.09,0],[2e10,.19,2e7],[3e11,.21,4.2e8],[Infinity,.24,9.42e9]];
 var IND_TBL=[[14e6,.06,0],[50e6,.15,1.26e6],[88e6,.24,5.76e6],[150e6,.35,15.44e6],[300e6,.38,19.94e6],[500e6,.40,25.94e6],[1e9,.42,35.94e6],[Infinity,.45,65.94e6]];
 var OPT_ROWS=["oexp","dona"]; /* 기본으로는 숨겨 두고 "+"로 넣는 줄: 타소득경비, 이월기부금 */
@@ -935,7 +935,7 @@ function drawDetail(){
     '<div class="dh"><h2>'+esc(c.name)+'</h2><span class="sub">'+esc(c.type||"개인")+' · 담당 '+esc(c.owner||"미지정")+'</span></div>'+
     (stOf(c)!=="거래중"?'<div class="offbanner">'+stOf(c)+' 처리된 업체입니다. 기본 목록에서는 숨겨져 있고, 자료는 그대로 보관됩니다.'+(c.reason?' ('+esc(c.reason)+')':'')+'</div>':'')+
         '<div class="ctl hdr"><label class="inl">구분 <select data-cl="type"><option'+(c.type==="개인"?" selected":"")+'>개인</option><option'+(c.type==="법인"?" selected":"")+'>법인</option></select></label>'+
-      '<label class="inl">담당 <select data-cl="owner"><option value=""'+(!c.owner?" selected":"")+'>(미지정)</option>'+PEOPLE.map(function(p){return '<option'+(c.owner===p?" selected":"")+'>'+p+'</option>'}).join("")+'</select></label><label class="inl">기장/신고 <select data-cl="svc">'+SVCS.map(function(x){return '<option'+((c.svc||"기장")===x?" selected":"")+'>'+x+'</option>'}).join("")+'</select></label>'+
+      '<label class="inl">담당 <select data-cl="owner"><option value=""'+(!c.owner?" selected":"")+'>(미지정)</option>'+(c.owner&&PEOPLE.length&&PEOPLE.indexOf(c.owner)<0?'<option value="'+esc(c.owner)+'" selected>'+esc(c.owner)+' (명단에 없음)</option>':'')+PEOPLE.map(function(p){return '<option'+(c.owner===p?" selected":"")+'>'+p+'</option>'}).join("")+'</select></label><label class="inl">기장/신고 <select data-cl="svc">'+SVCS.map(function(x){return '<option'+((c.svc||"기장")===x?" selected":"")+'>'+x+'</option>'}).join("")+'</select></label>'+
       '<label class="inl"><input type="checkbox" data-cl="tf"'+(c.tf?' checked':'')+'> 면세사업자</label><label class="inl">상태 <select data-cl="status">'+STATUS.map(function(x){return '<option'+(stOf(c)===x?" selected":"")+'>'+x+'</option>'}).join("")+'</select></label>'+
       (c.tier?'<span class="tag">'+esc(c.tier)+'</span>':'')+(stOf(c)!=="거래중"?'<label class="inl">사유·일자 <input type="text" data-cl="reason" value="'+esc(c.reason||"")+'" placeholder="예: 2026.8 폐업 신고"></label>':'')+'</div>'+
     '<details class="cset"'+(state.askDel===c.id?' open':'')+'><summary>업체명 수정 · 삭제</summary><div class="ctl">'+
@@ -1333,7 +1333,12 @@ var saved={},pending={},timer=null,busy=false,again=false;
 function diffClient(id){
   if(!state.data[id]||state.data[id].lazy||!clientById(id))return null;
   var cur=snap(id),old=saved[id]||{meta:"",groups:{}},cg=groupsOf(state.data[id]),item={id:+id},gs={},ch=false;
-  if(cur.meta!==old.meta){item.meta=JSON.parse(cur.meta);ch=true}
+  /* 업체 정보는 고친 칸만 보낸다. 회차 목록은 고치기 전 목록(per0)도 함께 보내 서버가 다른 사람이 그 사이 만든 회차를 지우지 않게 한다 */
+  if(cur.meta!==old.meta){
+    var cm=JSON.parse(cur.meta),om=old.meta?JSON.parse(old.meta):{};item.meta={};ch=true;
+    Object.keys(cm).forEach(function(k){if(JSON.stringify(cm[k])!==JSON.stringify(om[k]))item.meta[k]=cm[k]});
+    if(item.meta.periods&&om.periods)item.per0=om.periods;
+  }
   Object.keys(cur.groups).forEach(function(g){if(cur.groups[g]!==old.groups[g]){gs[g]=cg[g];ch=true}});
   Object.keys(old.groups).forEach(function(g){if(!(g in cur.groups)){gs[g]=null;ch=true}});
   if(Object.keys(gs).length)item.groups=gs;
@@ -1397,7 +1402,9 @@ function showLast(){var h=document.querySelector("#detail .hist"),c=clientById(s
 ["input","change","click","keydown"].forEach(function(ev){document.addEventListener(ev,touch,true)});
 document.addEventListener("visibilitychange",function(){if(document.hidden)flush()});
 window.addEventListener("pagehide",function(){flush()});
-window.addEventListener("beforeunload",function(e){var dirty=busy||Object.keys(pending).some(function(id){return diffClient(id)});if(dirty){e.preventDefault();e.returnValue=""}});
+window.staffFlush=flush; /* 로그아웃할 때 index.html이 부른다 */
+window.staffPending=function(){return !!(busy||Object.keys(pending).some(function(id){return diffClient(id)}))};
+window.addEventListener("beforeunload",function(e){if(window.staffPending()){e.preventDefault();e.returnValue=""}});
 
 function applyLoad(r,lazy){
   if(r.people&&r.people.length)PEOPLE=r.people;
@@ -1464,13 +1471,17 @@ function bgPrefetch(){
   })();
 }
 function addClientRemote(){
+  if(state.addBusy)return; /* 두 번 눌러 같은 업체가 두 곳 생기지 않게 */
   var nm0=$("#addName").value.trim();if(!nm0){$("#addName").focus();return}
+  var nk=function(s){return String(s||"").replace(/\s+/g,"").toLowerCase()};
+  if(CLIENTS.some(function(c){return nk(c.name)===nk(nm0)})&&!confirm("같은 이름의 업체가 이미 있습니다: "+nm0+"\n그래도 한 곳 더 추가할까요?"))return;
+  var ab=document.querySelector("[data-addc]");state.addBusy=true;if(ab){ab.disabled=true;ab.textContent="추가 중…"}
   var meta={name:nm0,type:$("#addType").value,svc:$("#addSvc").value,owner:$("#addOwner").value,periods:defaultPeriods()};
   api("clients.add",{meta:meta}).then(function(r){
     CLIENTS.push({id:r.id,name:nm0,type:meta.type,owner:meta.owner,svc:meta.svc,tf:0,rep:"",by:r.by,at:r.at});
     state.data[r.id]=buildData(meta,[]);saved[r.id]=snap(r.id);
-    state.adding=false;state.owner="전체";state.filter="전체";state.svc="전체";state.q="";$("#q").value="";state.sel=r.id;state.tab="기본정보";state.vp=state.ip=state.cp=state.tp=null;state.cmp={};show();
-  }).catch(function(e){alert("업체를 추가하지 못했습니다: "+e.message)});
+    state.addBusy=false;state.adding=false;state.owner="전체";state.filter="전체";state.svc="전체";state.q="";$("#q").value="";state.sel=r.id;state.tab="기본정보";state.vp=state.ip=state.cp=state.tp=null;state.cmp={};show();
+  }).catch(function(e){state.addBusy=false;if(ab){ab.disabled=false;ab.textContent="추가"}alert("업체를 추가하지 못했습니다: "+e.message)});
 }
 function deleteClientRemote(){
   var id=state.sel;

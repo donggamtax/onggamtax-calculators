@@ -360,13 +360,27 @@ function progressSave(req, who) {
   const patch = prHide(prClean(req.patch), who);
   return withLock(() => { prCheckList(id); return { data: prHide(prUpsert(id, cid, patch), who) }; });
 }
+// 이전 부가세 신고리스트의 당기수수료를 업체별로 모은다. 새 리스트의 전기수수료로 옮길 때 쓰고, 화면에는 내려주지 않는다(수수료는 관리자만 보므로).
+function prPrevFees(fromId, toId) {
+  const o = { byId: {}, byName: {} };
+  if (!fromId || fromId === toId || plRows().filter(l => (l.id === fromId || l.id === toId) && l.kind === "vat").length !== 2) return o;
+  const sh = prSheet(), last = sh.getLastRow();
+  if (last >= 2) sh.getRange(2, 1, last - 1, 3).getValues().forEach(r => {
+    if (String(r[0]) !== fromId) return;
+    let d = {}; try { d = JSON.parse(String(r[2] || "{}")); } catch (e) {}
+    if (!d.fee) return;
+    if (Number(r[1]) > 0) o.byId[Number(r[1])] = d.fee; else if (d.xn) o.byName[String(d.xn).replace(/\s+/g, "").toLowerCase()] = d.fee;
+  });
+  return o;
+}
 function progressAdd(req) {
   const id = String(req.list || ""), ids = (Array.isArray(req.ids) ? req.ids : []).slice(0, 1000).map(Number).filter(n => n > 0);
   return withLock(() => {
     prCheckList(id);
     const sh = prSheet(), last = sh.getLastRow(), have = {};
     if (last >= 2) sh.getRange(2, 1, last - 1, 2).getValues().forEach(r => { if (String(r[0]) === id) have[Number(r[1])] = 1; });
-    const add = ids.filter((n, i) => !have[n] && ids.indexOf(n) === i).map(n => [id, n, "{}", new Date().toISOString()]);
+    const fees = prPrevFees(String(req.from || ""), id).byId;
+    const add = ids.filter((n, i) => !have[n] && ids.indexOf(n) === i).map(n => [id, n, JSON.stringify(fees[n] ? { pfee: fees[n] } : {}), new Date().toISOString()]);
     if (add.length) sh.getRange(sh.getLastRow() + 1, 1, add.length, 4).setValues(add);
     return { added: add.length };
   });
@@ -396,13 +410,14 @@ function progressImport(req, who) {
     let n = 0;
     items.forEach(it => { const cid = Math.round(Number(it && it.clientId)); if (cid !== 0 && cid === cid) { prUpsert(id, cid, prHide(prClean(it.data), who)); n++; } });
     if (extra.length) {
-      const ex = prExtras(id);
+      const ex = prExtras(id), fees = prPrevFees(String(req.from || ""), id).byName;
       extra.forEach(it => {
         const name = String(it && it.name || "").trim().slice(0, 40); if (!name) return;
         const key = name.replace(/\s+/g, "").toLowerCase();
         let cid = ex.byName[key];
         if (!cid) { cid = --ex.min; ex.byName[key] = cid; }
         const d = prHide(prClean(it.data), who); d.xn = name;
+        if (fees[key]) d.pfee = fees[key];
         if (it.type != null) d.xt = prClean({ xt: it.type }).xt;
         if (it.owner) d.xo = String(it.owner).trim().slice(0, 40);
         prUpsert(id, cid, d); n++;
@@ -824,13 +839,28 @@ function clMeta(m, cur) {
   const m2 = Object.assign({}, cur || {}, m || {});
   const o = {
     name: s(m2.name, 100).trim(), type: m2.type === "법인" ? "법인" : "개인",
-    owner: PEOPLE.indexOf(m2.owner) >= 0 ? m2.owner : "", svc: m2.svc === "신고" ? "신고" : "기장",
+    owner: PEOPLE.indexOf(m2.owner) >= 0 || (cur && m2.owner === cur.owner) ? s(m2.owner, 40) : "", // 퇴사해 명단에서 빠진 담당자도 바꾸기 전까지는 그대로 둔다 svc: m2.svc === "신고" ? "신고" : "기장",
     status: STATUS.indexOf(m2.status) >= 0 ? m2.status : "거래중", reason: s(m2.reason, 200), tier: s(m2.tier, 40),
   };
   const per = m2.periods || {}, list = k => (Array.isArray(per[k]) ? per[k] : []).slice(0, 60).map(x => ({ id: s(x && x.id, 20).replace(/[^A-Za-z0-9_-]/g, ""), name: s(x && x.name, 60) })).filter(x => x.id);
   o.periods = { vps: list("vps"), ips: list("ips"), cps: list("cps"), tps: list("tps"), tf: per.tf ? 1 : 0, rep: s(per.rep, 40).trim() }; // tf: 면세사업자 표시
   if (!o.name) throw fail("업체명을 입력하세요.");
   o.periods.hist = histClean(cur && cur.periods && cur.periods.hist); // 수정 이력은 서버가 쌓은 것만 이어받는다(화면에서 보낸 값은 쓰지 않음)
+  return o;
+}
+// 회차 목록 합치기: 화면이 고치기 전 목록(base)과 고친 목록(mine)을 견줘 달라진 것만 지금 시트의 목록(cur)에 반영한다.
+// 같은 업체를 둘이 열어 두었을 때 나중 저장이 다른 사람이 만든 회차를 지우지 않게 한다.
+function mergePeriods(cur, base, mine) {
+  cur = cur || {}; base = base || {}; mine = mine || {};
+  const o = Object.assign({}, cur);
+  ["vps", "ips", "cps", "tps"].forEach(k => {
+    const arr = x => Array.isArray(x) ? x.filter(p => p && p.id) : [], b = {}, m = {};
+    arr(base[k]).forEach(p => { b[p.id] = p; }); arr(mine[k]).forEach(p => { m[p.id] = p; });
+    const now = Array.isArray(cur[k]) ? arr(cur[k]) : arr(base[k]), have = {};
+    o[k] = now.filter(p => m[p.id] || !b[p.id]).map(p => { have[p.id] = 1; return m[p.id] && b[p.id] && m[p.id].name !== b[p.id].name ? { id: p.id, name: m[p.id].name } : p; });
+    arr(mine[k]).forEach(p => { if (!b[p.id] && !have[p.id]) o[k].push(p); });
+  });
+  ["tf", "rep"].forEach(k => { if (mine[k] !== base[k]) o[k] = mine[k]; });
   return o;
 }
 // 업체별 최근 수정 이력 5개: {at 시각, by 이름, t 내용}. 같은 사람이 10분 안에 이어서 고치면 한 줄로 합친다(자동 저장이 이력을 도배하지 않게)
@@ -1163,7 +1193,8 @@ function clientsSave(req, who) {
       if (ci < 0) throw fail("없는 업체입니다. 새로고침해 주세요.", 404);
       const cur = clRowToItem(clRows[ci]);
       const changed = [];
-      const o = clMeta(it.meta, cur);
+      const m = it.meta && it.meta.periods && it.per0 ? Object.assign({}, it.meta, { periods: mergePeriods(cur.periods, it.per0, it.meta.periods) }) : it.meta;
+      const o = clMeta(m, cur);
       if (it.meta) { changed.push("업체 정보"); metaChanged = true; }
       Object.keys(it.groups || {}).forEach(g => {
         if (!GROUP_RE.test(g)) throw fail("저장할 수 없는 항목입니다.");
