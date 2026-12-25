@@ -1,0 +1,755 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-TR6GFFD2');</script>
+<!-- End Google Tag Manager -->
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-RWRBBC2DBP"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-RWRBBC2DBP');
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>개인·법인 세금 비교 계산기 | 동감 세무회계</title>
+<meta name="description" content="매출과 비용, 대표 급여를 넣으면 개인사업자의 종합소득세와 법인의 법인세·대표 근로소득세를 나란히 비교합니다. 2026년 기준.">
+<link rel="canonical" href="https://taxdg.com/bigyo/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="동감 세무회계">
+<meta property="og:title" content="개인·법인 세금 비교 계산기 | 동감 세무회계">
+<meta property="og:description" content="매출과 비용, 대표 급여를 넣으면 개인사업자의 종합소득세와 법인의 법인세·대표 근로소득세를 나란히 비교합니다. 2026년 기준.">
+<meta property="og:url" content="https://taxdg.com/bigyo/">
+<meta property="og:image" content="https://taxdg.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ko_KR">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Nanum+Myeongjo:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{
+  --paper:#E8ECEE; --sheet:#FAFBFC; --field:#FFFFFF; --ink:#1E2A30; --muted:#566670;
+  --rule:#C4CED3; --rule-soft:#DCE2E5; --accent:#3D5F70; --accent-soft:#DDE7EC; --on-accent:#FFFFFF;
+  --stamp:#A5352A; --note-bg:#F3EBD9; --note-ink:#5E4412;
+  --sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --serif:"Nanum Myeongjo","AppleMyungjo","Batang",serif;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px);}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#121719; --sheet:#192024; --field:#20292E; --ink:#E3E9EC; --muted:#98A7AE;
+    --rule:#33424A; --rule-soft:#28343A; --accent:#8FB3C4; --accent-soft:#22323A; --on-accent:#10181C;
+    --stamp:#E58374; --note-bg:#2D2819; --note-ink:#E6D3A6; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#121719; --sheet:#192024; --field:#20292E; --ink:#E3E9EC; --muted:#98A7AE;
+  --rule:#33424A; --rule-soft:#28343A; --accent:#8FB3C4; --accent-soft:#22323A; --on-accent:#10181C;
+  --stamp:#E58374; --note-bg:#2D2819; --note-ink:#E6D3A6; color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;}
+.wrap{max-width:1120px;margin:0 auto;padding:40px 20px 56px;}
+header{margin-bottom:28px;max-width:720px;}
+h1{font-family:var(--serif);font-weight:800;font-size:clamp(30px,5vw,44px);line-height:1.2;margin:0 0 10px;letter-spacing:-0.01em;}
+.lede{margin:0;color:var(--muted);font-size:16px;}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:28px;align-items:start;}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr);}}
+
+.panel{background:var(--sheet);border:1px solid var(--rule);border-radius:6px;padding:24px;}
+.panel h2{font-size:17px;font-weight:700;margin:0 0 4px;}
+.panel .hint{font-size:14px;color:var(--muted);margin:0 0 16px;}
+.section + .section{margin-top:28px;padding-top:24px;border-top:1px solid var(--rule-soft);}
+
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--accent);border:1px solid var(--accent);border-radius:4px;overflow:hidden;}
+.seg.five{grid-template-columns:repeat(5,minmax(0,1fr));}
+.seg input{position:absolute;opacity:0;pointer-events:none;}
+.seg label{display:block;text-align:center;padding:11px 6px;font-weight:600;font-size:15px;cursor:pointer;color:var(--accent);background:var(--field);user-select:none;}
+.seg input:checked + label{background:var(--accent);color:var(--on-accent);}
+.seg input:focus-visible + label{outline:3px solid var(--ink);outline-offset:-3px;}
+@media (max-width:520px){.seg{grid-template-columns:repeat(2,minmax(0,1fr));}.seg.five{grid-template-columns:repeat(3,minmax(0,1fr));}}
+
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px;}
+.fields .full{grid-column:1 / -1;}
+@media (max-width:560px){.fields{grid-template-columns:minmax(0,1fr);}}
+.field label.lab{display:block;font-weight:600;font-size:15px;margin-bottom:6px;}
+.money{position:relative;}
+.money input[type=text]{padding-right:44px;text-align:right;}
+.money::after{content:"원";position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:15px;pointer-events:none;}
+input[type=text],input[type=date],input[type=number],select{
+  width:100%;font:inherit;font-size:17px;color:var(--ink);background:var(--field);
+  border:1px solid var(--rule);border-radius:3px;padding:10px 12px;font-variant-numeric:tabular-nums;min-height:46px;
+}
+.money input[type=text]{padding-right:44px;}
+input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:1px;border-color:var(--accent);}
+.helper{font-size:13px;color:var(--muted);margin-top:4px;min-height:1.2em;text-align:right;font-variant-numeric:tabular-nums;}
+.helper.left{text-align:left;}
+.helper.bad{color:var(--stamp);}
+input[aria-invalid="true"]{border-color:var(--stamp);}
+
+.radios{display:flex;flex-wrap:wrap;gap:8px;}
+.chip input{position:absolute;opacity:0;pointer-events:none;}
+.chip span{display:inline-block;padding:8px 14px;border:1px solid var(--rule);border-radius:999px;background:var(--field);cursor:pointer;font-size:15px;font-weight:500;}
+.chip input:checked + span{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:700;}
+.chip input:focus-visible + span{outline:3px solid var(--accent);outline-offset:2px;}
+.check{display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-size:15px;}
+.check input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--accent);flex:none;}
+.check small{display:block;color:var(--muted);font-size:13px;}
+
+/* Statement */
+.statement{position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px);background:var(--sheet);border:1px solid var(--rule);border-radius:6px;overflow:hidden;}
+@media (max-width:900px){.statement{position:static;}}
+.st-head{padding:18px 22px 14px;border-bottom:3px double var(--ink);}
+.st-head h2{font-family:var(--serif);font-size:21px;font-weight:800;margin:0;}
+.st-meta{font-size:14px;color:var(--muted);margin-top:2px;}
+.st-body{padding:6px 22px 4px;}
+.row{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:4px 8px;padding:9px 0;border-bottom:1px solid var(--rule-soft);align-items:baseline;}
+.row .no{color:var(--muted);font-size:15px;}
+.row .lb{font-size:15px;}
+.row .lb small{display:block;color:var(--muted);font-size:12.5px;line-height:1.45;}
+.row .v{font-variant-numeric:tabular-nums;text-align:right;font-size:15.5px;white-space:nowrap;}
+.row.minus .v::before{content:"− ";color:var(--muted);}
+.row.key .lb,.row.key .v{font-weight:700;}
+.total{padding:18px 22px 20px;border-top:3px double var(--ink);display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;}
+.total .tl{font-weight:700;font-size:15px;}
+.total .tl small{display:block;font-weight:400;color:var(--muted);font-size:13px;}
+.total .tv{font-family:var(--serif);font-weight:800;color:var(--stamp);font-size:clamp(28px,4.5vw,36px);line-height:1.1;font-variant-numeric:tabular-nums;}
+.notes{margin:0;padding:14px 22px 18px;list-style:none;background:var(--note-bg);color:var(--note-ink);font-size:14px;}
+.notes li{padding-left:14px;position:relative;margin:4px 0;}
+.notes li::before{content:"";position:absolute;left:0;top:.7em;width:5px;height:5px;border-radius:50%;background:currentColor;}
+.empty{padding:28px 22px;color:var(--muted);font-size:15px;}
+.deadline{padding:0 22px 16px;font-size:14px;color:var(--muted);}
+
+footer{margin-top:36px;max-width:760px;color:var(--muted);font-size:13.5px;}
+footer p{margin:0 0 8px;}
+.btn-reset{font:inherit;font-size:14px;background:none;border:1px solid var(--rule);color:var(--muted);border-radius:3px;padding:7px 12px;cursor:pointer;margin-top:20px;}
+.btn-reset:hover{color:var(--ink);border-color:var(--ink);}
+.btn-reset:focus-visible{outline:3px solid var(--accent);outline-offset:2px;}
+.tabs{display:flex;gap:28px;border-bottom:1px solid var(--rule);margin:0 0 24px;}
+.tabs button{font:inherit;font-family:var(--serif);font-weight:800;font-size:20px;color:var(--muted);background:none;border:0;padding:6px 0 12px;margin-bottom:-1px;border-bottom:3px solid transparent;cursor:pointer;}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent);}
+.tabs button:focus-visible{outline:3px solid var(--accent);outline-offset:4px;}
+.row .v.free{color:var(--accent);font-weight:600;}
+.brand{display:inline-block;margin:0 0 20px;line-height:0;border-radius:4px;}
+.brand img{height:34px;width:auto;display:block;}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .brand{background:#F4F6F7;padding:8px 12px;}}
+:root[data-theme="dark"] .brand{background:#F4F6F7;padding:8px 12px;}
+.disclaimer{margin:0 0 28px;padding:14px 16px;border:1px solid var(--accent);border-left-width:4px;border-radius:4px;background:var(--sheet);font-size:14.5px;line-height:1.65;max-width:820px;}
+.disclaimer strong{display:block;margin-bottom:2px;}
+.disclaimer p{margin:0;}
+.disclaimer p + p{margin-top:6px;}
+.brand a{display:block;border-radius:4px;}
+.brand a:focus-visible{outline:3px solid var(--accent);outline-offset:3px;}
+.laws{margin:0 0 28px;padding-top:22px;border-top:3px double var(--ink);color:var(--ink);}
+.laws h2{font-family:var(--serif);font-weight:800;font-size:19px;margin:0 0 4px;}
+.laws .sub{margin:0 0 12px;color:var(--muted);font-size:13.5px;}
+.laws ul{list-style:none;margin:0;padding:0;}
+.laws li{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:4px 18px;padding:9px 0;border-bottom:1px solid var(--rule-soft);font-size:14px;line-height:1.55;}
+.laws a{color:var(--accent);font-weight:600;text-underline-offset:3px;}
+.laws a:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:2px;}
+.laws .sum{color:var(--muted);}
+.laws .all{font:inherit;font-size:13.5px;background:none;border:0;padding:8px 0 0;color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:3px;}
+@media (max-width:640px){.laws li{grid-template-columns:minmax(0,1fr);}}
+.sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;}
+.sec-total{font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums;font-size:16px;}
+.exp-sum{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-top:18px;padding:12px 14px;border:1px solid var(--accent);border-radius:4px;background:var(--accent-soft);}
+.exp-sum .es-l{font-weight:700;font-size:15px;}
+.exp-sum small{display:block;font-weight:400;color:var(--muted);font-size:12.5px;line-height:1.45;}
+.exp-sum .es-v{text-align:right;font-weight:700;font-size:19px;color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.exp-sum .es-v small{text-align:right;}
+.statement{max-height:calc(100vh - 32px - env(safe-area-inset-top,0px));overflow-y:auto;}
+@media (max-width:900px){.statement{max-height:none;overflow:visible;}}
+.save-box{padding:16px 22px 20px;border-top:1px solid var(--rule);}
+.save-box .lab{display:block;font-weight:600;font-size:15px;margin-bottom:6px;}
+textarea{width:100%;font:inherit;font-size:15px;color:var(--ink);background:var(--field);border:1px solid var(--rule);border-radius:3px;padding:10px 12px;resize:vertical;line-height:1.5;}
+textarea:focus-visible{outline:3px solid var(--accent);outline-offset:1px;border-color:var(--accent);}
+.save-actions{display:flex;gap:8px;margin-top:12px;}
+.btn-save{display:block;flex:1;font:inherit;font-weight:700;font-size:16px;padding:12px;border:0;border-radius:4px;background:var(--accent);color:var(--on-accent);cursor:pointer;}
+.btn-save:hover{filter:brightness(1.08);}
+.btn-save:disabled{opacity:.6;cursor:progress;}
+.btn-save:focus-visible{outline:3px solid var(--ink);outline-offset:2px;}
+.btn-print{font:inherit;font-weight:700;font-size:16px;padding:12px 18px;border:1px solid var(--accent);border-radius:4px;background:var(--field);color:var(--accent);cursor:pointer;}
+.btn-print:focus-visible{outline:3px solid var(--ink);outline-offset:2px;}
+#print-area{display:none;}
+@media print{
+  @page{size:A4;margin:0;}
+  body.printing > *:not(#print-area){display:none !important;}
+  body.printing{background:#fff !important;}
+  :root{padding:0 !important;}
+  body.printing #print-area{display:block !important;}
+  #print-area .rpt{-webkit-print-color-adjust:exact;print-color-adjust:exact;width:210mm;min-height:296mm;}
+}
+.save-msg{margin:8px 0 0;font-size:13.5px;color:var(--muted);min-height:1.2em;}
+/* 출력용 계산서 */
+.rpt{--paper:#fff;--sheet:#fff;--field:#fff;--ink:#1E2A30;--muted:#566670;--rule:#C4CED3;--rule-soft:#DCE2E5;--accent:#3D5F70;--accent-soft:#DDE7EC;--stamp:#A5352A;--note-bg:#F3EFE4;--note-ink:#4F4632;
+  width:794px;min-height:1123px;padding:44px 52px 34px;background:#fff;color:var(--ink);font-family:var(--sans);font-size:13px;line-height:1.55;display:flex;flex-direction:column;box-sizing:border-box;}
+.rpt *{box-sizing:border-box;}
+.rpt-top{display:flex;justify-content:space-between;align-items:center;padding-bottom:14px;border-bottom:3px double var(--ink);}
+.rpt-top img{height:28px;width:auto;display:block;}
+.rpt-top .d{color:var(--muted);font-size:12px;text-align:right;line-height:1.45;}
+.rpt-top .who{color:var(--ink);font-weight:700;font-size:14px;}
+.rpt-top .tel{color:var(--ink);font-size:13px;font-variant-numeric:tabular-nums;}
+.rpt-top .dt{margin-top:3px;}
+.rpt h1{font-family:var(--serif);font-weight:800;font-size:26px;margin:18px 0 2px;}
+.rpt .m{color:var(--muted);margin:0 0 6px;font-size:13px;}
+.rpt h3{font-size:13px;font-weight:700;margin:16px 0 6px;color:var(--accent);}
+.rpt .conds{display:grid;grid-template-columns:1fr 1fr;gap:4px 20px;padding:10px 12px;border:1px solid var(--rule);border-radius:4px;}
+.rpt .conds div{display:flex;gap:10px;}
+.rpt .conds .wide{grid-column:1 / -1;}
+.rpt .conds b{font-weight:600;min-width:86px;color:var(--muted);flex:none;}
+.rpt .st-body{padding:0;}
+.rpt .row{padding:6px 0;}
+.rpt .row .lb,.rpt .row .v{font-size:13px;}
+.rpt .row .lb small{font-size:11px;}
+.rpt .total{padding:12px 0;border-top:3px double var(--ink);border-bottom:1px solid var(--rule);}
+.rpt .total .tv{font-size:26px;}
+.rpt .notes{padding:10px 14px;margin-top:10px;border-radius:4px;font-size:12px;}
+.rpt .deadline{padding:8px 0 0 !important;font-size:12px;}
+.rpt .memo{flex:1 1 auto;min-height:130px;border:1px solid var(--rule);border-radius:4px;padding:2px 12px 8px;white-space:pre-wrap;word-break:break-all;line-height:26px;font-size:13px;
+  background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 25px,var(--rule-soft) 25px,var(--rule-soft) 26px);background-position:0 2px;}
+.rpt .foot{margin-top:14px;font-size:10.5px;color:var(--muted);line-height:1.5;}
+.seg.three{grid-template-columns:repeat(3,minmax(0,1fr));}
+@media (max-width:520px){.seg.three{grid-template-columns:repeat(3,minmax(0,1fr));}.seg.three label{font-size:14px;padding:11px 2px;}}
+.unit{position:relative;}
+.unit input{padding-right:48px;text-align:right;}
+.unit::after{content:attr(data-unit);position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:14px;pointer-events:none;}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px 8px;}
+.week.four{grid-template-columns:repeat(4,minmax(0,1fr));}
+.week .field label.lab{text-align:center;font-size:14px;}
+.week .unit input{padding:10px 30px 10px 6px;font-size:16px;}
+.week .unit::after{right:6px;font-size:12px;content:"h";}
+@media (max-width:720px){.week{grid-template-columns:repeat(4,minmax(0,1fr));}}
+@media (max-width:420px){.week.four{grid-template-columns:repeat(2,minmax(0,1fr));}}
+.btn-fill{font:inherit;font-weight:600;font-size:15px;min-height:46px;width:100%;padding:10px 12px;border:1px solid var(--accent);border-radius:3px;background:var(--accent-soft);color:var(--accent);cursor:pointer;}
+.btn-fill:focus-visible{outline:3px solid var(--ink);outline-offset:2px;}
+@media (max-width:560px){.btn-fill{margin-top:-8px}}
+.row .v.bad{color:var(--stamp);font-weight:600;}
+.sub-head{padding:14px 22px 0;font-weight:700;font-size:14px;color:var(--accent);}
+.rpt .sub-head{padding:10px 0 0;font-size:13px;}
+.img-modal{position:fixed;inset:0;z-index:1000;background:rgba(10,16,20,.6);display:flex;align-items:center;justify-content:center;
+  padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px);}
+.im-box{background:var(--sheet);color:var(--ink);border-radius:6px;width:100%;max-width:720px;max-height:100%;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--rule);}
+.im-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--rule);}
+.im-head h2{font-family:var(--serif);font-weight:800;font-size:19px;margin:0;}
+.im-close{font:inherit;font-weight:600;font-size:15px;padding:7px 14px;border:1px solid var(--rule);border-radius:4px;background:var(--field);color:var(--ink);cursor:pointer;}
+.im-close:focus-visible{outline:3px solid var(--accent);outline-offset:2px;}
+.im-help{margin:0;padding:10px 18px;font-size:14px;color:var(--muted);background:var(--accent-soft);}
+.im-scroll{overflow:auto;padding:16px;background:var(--paper);}
+.im-scroll img{display:block;width:100%;height:auto;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.18);}
+[hidden]{display:none !important;}
+.hub-back{display:inline-flex;align-items:center;gap:6px;margin:0 0 14px;font-size:14.5px;font-weight:600;color:var(--accent);text-decoration:none;padding:6px 0;}
+.hub-back:hover{text-decoration:underline;text-underline-offset:3px;}
+.hub-back:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:2px;}
+@media print{.hub-back{display:none}}
+</style>
+<style id="dg-theme">
+/* ── dg-theme: 동감 세무회계 공통 테마 (밝은 바탕 + 동감 청회색). assets/calc-theme.css 가 원본이며 각 계산기에 그대로 복사해 넣습니다. ── */
+:root,
+:root[data-theme="dark"]{
+  --paper:#F6F8F9; --sheet:#FFFFFF; --field:#FFFFFF; --ink:#18232B; --muted:#66737C;
+  --rule:#D9E0E4; --rule-soft:#EAEEF1; --accent:#3D5F70; --accent-soft:#EAF1F4; --on-accent:#FFFFFF;
+  --stamp:#B23A2E; --note-bg:#F5F8FA; --note-ink:#34505E;
+  --brand:#3D5F70; --brand-deep:#2C4756; --brand-tint:#F0F5F7; --warm:#B8945C;
+  --sans:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --serif:var(--sans);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#F6F8F9; --sheet:#FFFFFF; --field:#FFFFFF; --ink:#18232B; --muted:#66737C;
+    --rule:#D9E0E4; --rule-soft:#EAEEF1; --accent:#3D5F70; --accent-soft:#EAF1F4; --on-accent:#FFFFFF;
+    --stamp:#B23A2E; --note-bg:#F5F8FA; --note-ink:#34505E; color-scheme:light;
+  }
+  :root:not([data-theme="light"]) .brand{background:none;padding:0;}
+}
+.rpt{--accent:#3D5F70;--accent-soft:#EAF1F4;}
+body{word-break:keep-all;letter-spacing:-.01em;}
+h1,h2,h3,.tv,.tabs button{letter-spacing:-.025em;}
+
+/* 머리글 */
+.dg-hd{background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--rule-soft);position:sticky;top:0;z-index:40;}
+.dg-hd .in{max-width:1120px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:22px;}
+.dg-hd .logo img{height:26px;width:auto;display:block;}
+.dg-hd nav{margin-left:auto;display:flex;gap:24px;}
+.dg-hd nav a{color:var(--ink);text-decoration:none;font-size:15px;font-weight:500;}
+.dg-hd nav a:hover{color:var(--brand);}
+.dg-hd .tel{color:#fff;background:var(--brand);text-decoration:none;font-weight:600;font-size:14px;padding:9px 16px;border-radius:999px;white-space:nowrap;font-variant-numeric:tabular-nums;}
+.dg-hd .tel:hover{background:var(--brand-deep);}
+.dg-hd a:focus-visible{outline:3px solid var(--brand);outline-offset:3px;border-radius:4px;}
+@media (max-width:760px){.dg-hd .in{flex-wrap:wrap;justify-content:space-between;gap:10px 16px;padding:12px 16px 10px}.dg-hd nav{order:3;width:100%;margin-left:0;gap:20px;overflow-x:auto}.dg-hd nav a{font-size:14px;white-space:nowrap}.dg-hd .logo img{height:22px}.dg-hd .tel{font-size:13px;padding:8px 13px}}
+
+/* 첫 띠 */
+.dg-hero{position:relative;overflow:hidden;background:linear-gradient(180deg,var(--brand-tint),var(--paper));border-bottom:1px solid var(--rule-soft);}
+.dg-hero::before{content:"";position:absolute;right:-120px;top:-160px;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(61,95,112,.12),transparent 65%);}
+.dg-hero::after{content:"";position:absolute;right:60px;top:-60px;width:300px;height:300px;border-radius:50%;border:1px solid rgba(61,95,112,.14);}
+.dg-hero .in{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding:40px 20px 36px;}
+.dg-hero .back{display:inline-flex;gap:6px;color:var(--muted);text-decoration:none;font-size:14px;font-weight:500;margin-bottom:20px;}
+.dg-hero .back:hover{color:var(--brand);}
+.dg-hero .kicker{font-size:13px;font-weight:700;letter-spacing:.18em;color:var(--brand);text-transform:uppercase;display:flex;align-items:center;gap:10px;margin:0 0 12px;}
+.dg-hero .kicker::before{content:"";width:22px;height:2px;background:var(--warm);}
+.dg-hero header{margin:0;max-width:780px;}
+.dg-hero h1{color:var(--ink);font-weight:800;font-size:clamp(30px,4.2vw,44px);line-height:1.25;margin:0 0 12px;}
+.dg-hero .lede{color:var(--muted);font-size:16.5px;}
+.dg-hero .advise{background:#fff;border:1px solid var(--rule-soft);border-left:4px solid var(--brand);color:var(--ink);border-radius:10px;margin:0 0 14px;box-shadow:0 8px 24px -18px rgba(24,35,43,.35);}
+.dg-sw{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px;padding:0;list-style:none;}
+.dg-sw a{display:inline-block;text-decoration:none;font-size:14px;font-weight:500;color:var(--ink);background:#fff;border:1px solid var(--rule);border-radius:999px;padding:7px 15px;}
+.dg-sw a:hover{border-color:var(--brand);color:var(--brand);}
+.dg-sw a[aria-current="page"]{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600;}
+.dg-sw .grp{flex:none;font-size:12px;font-weight:700;color:var(--brand);letter-spacing:.02em;padding:0 2px 0 0;align-self:center;}
+.dg-sw .grp:first-child{padding-left:0;}
+.dg-sw .brk{flex-basis:100%;height:0;margin:-2px 0 0;}
+.dg-sw .grp{min-width:64px;}
+@media (max-width:640px){.dg-sw .brk{display:none}.dg-sw .grp{min-width:0}}
+@media (max-width:640px){.dg-hero::after{display:none}.dg-hero .in{padding:28px 16px 26px}.dg-sw{flex-wrap:nowrap;overflow-x:auto;margin-right:-16px;padding-right:16px;scrollbar-width:none}.dg-sw li{flex:none}.dg-sw a{font-size:13px;padding:6px 12px}}
+
+/* 본문 요소 다듬기 */
+.wrap{padding-top:30px;}
+.panel,.statement{border-color:var(--rule-soft);border-radius:16px;box-shadow:0 1px 2px rgba(24,35,43,.04),0 16px 36px -28px rgba(24,35,43,.3);}
+.panel{padding:26px;}
+.st-head{border-bottom:1px solid var(--rule-soft);background:var(--brand-tint);}
+.st-head h2{color:var(--brand-deep);}
+.total{border-top:2px solid var(--brand);}
+.total .tv{font-weight:800;}
+.disclaimer{border:1px solid var(--rule-soft);border-left:4px solid var(--warm);border-radius:12px;background:var(--sheet);}
+.topconsult{background:var(--brand);border-radius:14px;}
+.tabs button{font-weight:700;}
+.tabs button[aria-selected="true"]{border-bottom-color:var(--brand);}
+.seg{border-radius:10px;}
+input[type=text],input[type=date],input[type=number],select,textarea{border-radius:10px;border-color:var(--rule);}
+input[type=text]:hover,select:hover{border-color:#B9C5CC;}
+.btn-fill{border-radius:10px;}
+.btn-save,.btn-print,.btn-post{border-radius:10px;}
+.btn-print{border-color:var(--rule);color:var(--ink);}
+.btn-add,.btn-mini,.btn-reset{border-radius:999px;}
+.exp-sum{border-radius:12px;}
+.notes{border-top:1px solid var(--rule-soft);}
+.laws{border-top:1px solid var(--rule);}
+
+/* 바닥글 */
+.dg-ft{max-width:none;background:#fff;border-top:1px solid var(--rule-soft);color:var(--muted);font-size:13.5px;margin-top:40px;}
+.dg-ft .in{max-width:1120px;margin:0 auto;padding:28px 20px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;}
+.dg-ft img{height:20px;width:auto;}
+.dg-ft a{color:var(--brand);font-weight:600;text-decoration:none;}
+</style>
+<style>
+.seg.two{grid-template-columns:repeat(2,minmax(0,1fr));}
+.profit{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:14px 16px;border-radius:12px;background:var(--brand-tint);}
+.profit b{font-size:15px;}
+.profit span{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;}
+.profit.neg span{color:var(--stamp);}
+.more{margin-top:24px;border:1px solid var(--rule-soft);border-radius:12px;}
+.more summary{cursor:pointer;padding:14px 16px;font-weight:700;font-size:15px;}
+.more summary span{font-weight:400;font-size:13px;color:var(--muted);margin-left:6px;}
+.more summary:focus-visible,.steps summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:12px;}
+.more-in{display:grid;gap:18px;padding:4px 16px 18px;}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:18px 22px 6px;}
+.duo div{border:1px solid var(--rule);border-radius:12px;padding:12px 14px;}
+.duo div.low{border-color:var(--brand);background:var(--brand-tint);}
+.duo b{display:block;font-size:13.5px;color:var(--muted);font-weight:600;}
+.duo span{display:block;font-size:clamp(17px,4.6vw,21px);font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.duo small{display:block;font-size:12.5px;color:var(--muted);}
+.answer{margin:0;padding:10px 22px 14px;font-size:16px;line-height:1.6;}
+.answer b{color:var(--stamp);font-variant-numeric:tabular-nums;}
+.vs{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;}
+.vs th,.vs td{padding:9px 6px;text-align:right;border-bottom:1px solid var(--rule-soft);white-space:nowrap;vertical-align:baseline;}
+.vs th:first-child,.vs td:first-child{text-align:left;white-space:normal;padding-left:22px;}
+.vs th:last-child,.vs td:last-child{padding-right:22px;}
+.vs thead th{background:var(--brand-tint);color:var(--brand-deep);font-size:13px;}
+.vs tbody th{font-weight:400;}
+.vs tbody th small{display:block;color:var(--muted);font-size:12px;line-height:1.4;}
+.vs tr.sum th,.vs tr.sum td{font-weight:800;border-top:2px solid var(--brand);background:var(--brand-tint);}
+.vs td.no{color:var(--muted);}
+@media (max-width:420px){.vs{font-size:13px}.vs th:first-child,.vs td:first-child{padding-left:14px}.vs th:last-child,.vs td:last-child{padding-right:14px}.duo{padding-left:14px;padding-right:14px}}
+.steps{border-top:1px solid var(--rule-soft);}
+.steps summary{cursor:pointer;padding:13px 22px;font-weight:700;font-size:14.5px;color:var(--accent);}
+.steps h3{font-size:14px;margin:6px 22px 0;color:var(--brand-deep);}
+.info{margin-top:28px;background:var(--sheet);border:1px solid var(--rule-soft);border-radius:16px;box-shadow:0 1px 2px rgba(24,35,43,.04),0 16px 36px -28px rgba(24,35,43,.3);padding:26px;}
+.info h2{font-size:22px;font-weight:800;margin:0 0 4px;}
+.info > .hint{font-size:14.5px;color:var(--muted);margin:0 0 18px;}
+.info h3{font-size:17px;font-weight:700;margin:0 0 6px;}
+.info p{margin:0;font-size:15px;}
+.two-col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;}
+@media (max-width:800px){.two-col{grid-template-columns:minmax(0,1fr);}}
+.mini{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;font-variant-numeric:tabular-nums;}
+.mini th,.mini td{border-bottom:1px solid var(--rule-soft);padding:8px 4px;text-align:left;vertical-align:top;}
+.mini th{font-weight:600;width:88px;}
+.mini td b{white-space:nowrap;}
+.info .fine{font-size:13px;color:var(--muted);}
+.hard{list-style:none;margin:0;padding:0;}
+.hard li{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:4px 20px;padding:14px 0;border-top:1px solid var(--rule-soft);font-size:15px;}
+.hard b{font-size:16px;}
+@media (max-width:640px){.hard li{grid-template-columns:minmax(0,1fr);}}
+.statement{position:static;max-height:none;overflow:hidden;}
+.notes a,.wrap > footer p a{color:var(--accent);font-weight:600;}
+</style>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-TR6GFFD2"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<!-- dg-hd -->
+<div class="dg-hd"><div class="in">
+  <a class="logo" href="../" aria-label="동감 세무회계 홈"><img src="../logo.png" alt="동감 세무회계" width="1010" height="151"></a>
+  <nav aria-label="주요 메뉴"><a href="../">세금 계산기</a><a href="../about/">대표세무사 소개</a><a href="https://blog.naver.com/francepigeon" target="_blank" rel="noopener noreferrer">이동희 블로그</a><a href="../location/">찾아오시는 길</a></nav>
+  <a class="tel" href="tel:01082781382">상담 010-8278-1382</a>
+</div></div>
+<div class="dg-hero"><div class="in">
+  <a class="back" href="../">← 전체 계산기 보기</a>
+  <p class="kicker">Tax Calculator</p>
+  <header>
+    <h1>개인·법인 세금 비교</h1>
+    <p class="lede">같은 이익이라도 개인사업자로 벌 때와 법인으로 벌면서 대표 급여를 받을 때 내는 세금이 다릅니다. 매출, 비용, 대표 급여를 넣으면 나란히 비교해 드립니다. 2026년 기준입니다.</p>
+  </header>
+  <ul class="dg-sw" aria-label="다른 계산기">
+      <li class="grp">부동산·재산</li>
+      <li><a href="../yangdo/">양도소득세·취득세</a></li>
+      <li><a href="../sangsok/">상속세·증여세</a></li>
+      <li><a href="../jaesan/">재산세·종부세</a></li>
+      <li class="brk" aria-hidden="true"></li>
+      <li class="grp">사업자</li>
+      <li><a href="../jonghap/">종합소득세</a></li>
+      <li><a href="../bugase/">부가가치세</a></li>
+      <li><a href="../baedang/">급여·배당 시뮬레이션</a></li>
+      <li><a href="../bigyo/" aria-current="page">개인·법인 비교</a></li>
+      <li class="brk" aria-hidden="true"></li>
+      <li class="grp">직원·급여</li>
+      <li><a href="../wolgeup/">월급 실수령액</a></li>
+      <li><a href="../juhyu/">주휴수당</a></li>
+      <li><a href="../chaeyong/">직원 4대보험</a></li>
+  </ul>
+</div></div>
+<div class="wrap">
+  <div class="disclaimer" role="note"><strong>이용 전 확인해 주세요</strong><p>이 계산기는 동감 세무회계가 AI의 도움을 받아 제작한 것으로, 계산 결과에 오류가 있을 수 있습니다. 1년 동안 내는 소득세와 법인세만 단순 비교한 것이므로, 법인 전환이나 설립을 결정하기 전에는 반드시 세무사의 검토를 받으시기 바랍니다.</p></div>
+
+  <div class="grid">
+    <form class="panel" id="form" autocomplete="off" onsubmit="return false">
+      <div class="section">
+        <h2>① 사업의 1년 순이익</h2>
+        <p class="hint">비용에는 대표 본인의 급여를 넣지 마세요. 부가세를 뺀 금액으로 넣습니다.</p>
+        <div class="seg two" role="radiogroup" aria-label="입력 방법">
+          <input type="radio" name="mode" id="m-sales" value="sales" checked><label for="m-sales">매출과 비용으로</label>
+          <input type="radio" name="mode" id="m-profit" value="profit"><label for="m-profit">순이익만 넣기</label>
+        </div>
+        <div class="fields" style="margin-top:18px">
+          <div class="field" data-mode="sales">
+            <label class="lab" for="sales">매출 (1년)</label>
+            <div class="money"><input type="text" inputmode="numeric" id="sales" data-money placeholder="0"></div>
+            <div class="helper" data-for="sales"></div>
+          </div>
+          <div class="field" data-mode="sales">
+            <label class="lab" for="cost">비용 (대표 급여 제외)</label>
+            <div class="money"><input type="text" inputmode="numeric" id="cost" data-money placeholder="0"></div>
+            <div class="helper" data-for="cost"></div>
+          </div>
+          <div class="profit full" data-mode="sales" id="profit-box"><b>순이익</b><span id="profit-out">0원</span></div>
+          <div class="field full" data-mode="profit" hidden>
+            <label class="lab" for="profit">순이익 (대표 급여 주기 전)</label>
+            <div class="money"><input type="text" inputmode="numeric" id="profit" data-money placeholder="0"></div>
+            <div class="helper" data-for="profit"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>② 법인이라면 받을 대표 급여</h2>
+        <p class="hint">개인사업자는 본인 급여를 비용으로 처리할 수 없어, 이 금액은 법인 쪽 계산에만 들어갑니다.</p>
+        <div class="field">
+          <label class="lab" for="salary">대표 급여 (1년, 세전)</label>
+          <div class="money"><input type="text" inputmode="numeric" id="salary" data-money placeholder="0"></div>
+          <div class="helper" data-for="salary"></div>
+        </div>
+      </div>
+
+      <details class="more">
+        <summary>세부 설정 <span>부양가족, 임대업 법인 (필요할 때만)</span></summary>
+        <div class="more-in">
+          <div class="field">
+            <label class="lab" for="deps">기본공제 인원 (본인 포함)</label>
+            <select id="deps"></select>
+            <div class="helper left">소득이 없는 배우자·자녀·부모님 등 공제받는 가족 수입니다. 개인과 법인 대표에게 똑같이 적용합니다.</div>
+          </div>
+          <label class="check"><input type="checkbox" id="small"><span>부동산임대업이 주업인 소규모 법인<small>과세표준 2억원 이하에도 법인세 20%가 적용됩니다.</small></span></label>
+        </div>
+      </details>
+      <button type="button" class="btn-reset" id="reset">입력 지우기</button>
+    </form>
+
+    <aside class="statement">
+      <div class="st-head">
+        <h2>개인·법인 세금 비교</h2>
+        <div class="st-meta" id="meta">2026년 기준, 지방소득세 포함</div>
+      </div>
+      <div id="out" aria-live="polite"></div>
+    </aside>
+  </div>
+
+  <section class="info" aria-labelledby="chk-h">
+    <h2 id="chk-h">추가로 검토할 점</h2>
+    <p class="hint">위 세금 비교에는 들어 있지 않지만, 실제 부담을 바꾸는 항목입니다.</p>
+    <div class="two-col">
+      <div>
+        <h3>부가세 신용카드매출전표 등 세액공제</h3>
+        <p>소매업·음식점업처럼 주로 소비자를 상대하는 <b>개인사업자</b>는 카드·현금영수증 매출의 1.3%(연 1,000만원 한도, 2027년까지)를 부가세에서 공제받습니다. <b>법인은 받을 수 없습니다.</b></p>
+        <p id="card-est" style="margin-top:10px" hidden></p>
+        <p class="fine" style="margin-top:10px">직전 연도 공급가액이 사업장 기준 10억원을 넘는 개인사업자도 제외됩니다.</p>
+      </div>
+      <div>
+        <h3>4대보험료 <span class="fine">국민연금·건강보험·장기요양</span></h3>
+        <p>매기는 기준이 다릅니다. 개인은 사업소득, 법인 대표는 급여를 기준으로 냅니다.</p>
+        <table class="mini">
+          <tr><th scope="row">개인</th><td>직원이 없으면 지역가입자로 소득과 재산에, 직원이 있으면 직장가입자로 사업소득에 매깁니다. 본인 몫은 전액 본인이 냅니다.<span id="ins-p"></span></td></tr>
+          <tr><th scope="row">법인 대표</th><td>직장가입자로 급여에 매기고, 회사와 대표가 절반씩 냅니다.<span id="ins-c"></span></td></tr>
+        </table>
+        <p class="fine">어림 금액은 2026년 요율로 구했고, 지역가입자의 재산 보험료는 뺐습니다. 고용·산재보험은 대표에게 원칙적으로 적용되지 않습니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="info" aria-labelledby="hard-h">
+    <h2 id="hard-h">법인이 개인보다 불편한 점</h2>
+    <p class="hint">세금이 줄더라도 아래 불편을 감당할 수 있는지 함께 따져 보세요.</p>
+    <ul class="hard">
+      <li><b>돈을 마음대로 꺼낼 수 없음</b><span>법인 돈은 대표 개인의 돈이 아닙니다. 급여, 상여, 배당, 퇴직금 같은 절차를 거쳐야 하고 그때마다 세금을 냅니다. 그냥 꺼내 쓰면 가지급금이 되어 연 4.6% 등의 이자를 법인이 받은 것으로 보아 과세합니다.</span></li>
+      <li><b>대표 급여·상여에도 기준이 필요</b><span>급여를 주면 원천세 신고와 4대보험 업무가 따라옵니다. 정관이나 주주총회 등에서 정한 기준을 넘는 임원 상여는 비용으로 인정되지 않습니다.</span></li>
+      <li><b>장부와 증빙 관리</b><span>규모가 작아도 복식부기로 장부를 써야 합니다. 통장과 카드도 대표 개인 것과 구분해 써야 해서 관리할 일과 비용이 늘어납니다.</span></li>
+      <li><b>등기 비용과 기한</b><span>설립할 때뿐 아니라 본점 이전, 임원 변경 때도 등기를 합니다. 주식회사 이사는 임기가 최장 3년이라 계속 맡더라도 다시 등기해야 하고, 늦으면 과태료가 나올 수 있습니다.</span></li>
+      <li><b>정리할 때도 절차가 필요</b><span>개인은 폐업 신고와 세금 신고로 마무리되지만, 법인은 해산·청산 등기를 거쳐야 하고 남은 재산을 주주가 가져갈 때 세금이 생길 수 있습니다.</span></li>
+    </ul>
+  </section>
+
+  <footer>
+    <section class="laws" aria-labelledby="laws-h">
+      <h2 id="laws-h">적용 법령</h2>
+      <p class="sub">이 계산과 안내에 쓰인 조문입니다. 조문을 누르면 국가법령정보센터에서 원문이 새 창으로 열립니다.</p>
+      <ul id="laws"></ul>
+    </section>
+    <p><b>개인사업자</b> 순이익을 사업소득금액으로 보고 기본공제(1명 150만원)와 표준세액공제(7만원)를 적용했습니다.</p>
+    <p><b>법인</b> 순이익에서 대표 급여를 뺀 금액을 과세표준으로 보고 법인세율을 적용했습니다. 대표 급여는 근로소득공제, 기본공제, 근로소득세액공제, 표준세액공제(13만원)를 적용한 1년 결정세액입니다.</p>
+    <p>양쪽 모두 4대보험료 부담과 그에 따른 소득공제·비용 처리, 그 밖의 세액공제·감면, 이월결손금, 최저한세, 세무조정은 반영하지 않았고, 대표에게 다른 소득이 없다고 보았습니다.</p>
+    <p>상담문의: 이동희 세무사(<a href="tel:01082781382">010-8278-1382</a>)</p>
+  </footer>
+</div>
+
+<footer class="dg-ft"><div class="in">
+  <img src="../logo.png" alt="동감 세무회계" width="1010" height="151">
+  <span>동감 세무회계 · 대표세무사 이동희 · 경기도 고양시 덕양구 향동로 217 DMC플렉스데시앙 B동 824호</span>
+  <a href="tel:01082781382">010-8278-1382</a>
+</div></footer>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const form = $('form');
+  /* ---------- 2026년 기준 ---------- */
+  const CORP = [[2e8, .10], [2e10, .20], [3e11, .22], [Infinity, .25]];  // 법인세법 제55조 제1항 제1호
+  const CORP_SMALL = [[2e10, .20], [3e11, .22], [Infinity, .25]];        // 같은 항 제2호(성실신고확인대상 소규모 법인)
+  const PIT = [[14e6, .06], [50e6, .15], [88e6, .24], [150e6, .35], [300e6, .38], [500e6, .40], [1e9, .42], [Infinity, .45]]; // 소득세법 제55조
+  const INS = {np: .095, npMin: 410000, npMax: 6590000, hi: .0719, hiCap: 9183480, ltc: .1314}; // 요율은 회사·본인 합계
+  const CARD = {rate: .013, cap: 1e7, limit: 1e9};                       // 부가가치세법 제46조, 시행령 제88조
+
+  const f10 = x => Math.floor(x / 10 + 1e-9) * 10;
+  function bracket(t, B){
+    let prev = 0, s = 0;
+    for(const [lim, r] of B){
+      if(t <= lim) return s + (t - prev) * r;
+      s += (lim - prev) * r; prev = lim;
+    }
+  }
+  const topRate = (t, B) => B.find(([lim]) => t <= lim)[1];
+
+  // 근로소득공제(소득세법 제47조)
+  function earnDed(S){
+    let d;
+    if(S <= 5e6) d = S * .7;
+    else if(S <= 15e6) d = 3.5e6 + (S - 5e6) * .4;
+    else if(S <= 45e6) d = 7.5e6 + (S - 15e6) * .15;
+    else if(S <= 1e8) d = 12e6 + (S - 45e6) * .05;
+    else d = 14.75e6 + (S - 1e8) * .02;
+    return Math.min(Math.floor(d + 1e-6), 2e7);
+  }
+  // 근로소득세액공제(소득세법 제59조)
+  function wageCredit(calc, S){
+    const c = calc <= 1.3e6 ? calc * .55 : 715000 + (calc - 1.3e6) * .3;
+    const lim = S <= 3.3e7 ? 740000
+      : S <= 7e7 ? Math.max(740000 - (S - 3.3e7) * .008, 660000)
+      : S <= 1.2e8 ? Math.max(660000 - (S - 7e7) / 2, 500000)
+      : Math.max(500000 - (S - 1.2e8) / 2, 200000);
+    return Math.floor(Math.min(c, lim));
+  }
+  // 개인사업자 종합소득세
+  function soleTax(P, deps){
+    const inc = Math.max(0, P), ded = 1.5e6 * deps;
+    const base = Math.max(0, inc - ded);
+    const calc = Math.floor(bracket(base, PIT));
+    const credit = Math.min(70000, calc);
+    const it = f10(calc - credit), lt = f10(it * .1);
+    return {inc, ded, base, rate: topRate(base, PIT), calc, credit, it, lt, tax: it + lt};
+  }
+  // 대표 급여의 근로소득세
+  function wageTax(S, deps){
+    const eded = earnDed(S), inc = S - eded, ded = 1.5e6 * deps;
+    const base = Math.max(0, inc - ded);
+    const calc = Math.floor(bracket(base, PIT));
+    const wc = wageCredit(calc, S);
+    const std = S ? Math.min(130000, calc - wc) : 0;
+    const it = f10(calc - wc - std), lt = f10(it * .1);
+    return {eded, inc, ded, base, rate: topRate(base, PIT), calc, wc, std, it, lt, tax: it + lt};
+  }
+  function corpTax(P, S, small){
+    const inc = P - S, base = Math.max(0, inc), B = small ? CORP_SMALL : CORP;
+    const it = f10(bracket(base, B)), lt = f10(it * .1);
+    return {inc, base, rate: topRate(base, B), it, lt, tax: it + lt};
+  }
+  // 국민연금·건강보험·장기요양 1년 어림 금액(회사·본인 합계)
+  function insurance(year){
+    if(year <= 0) return 0;
+    const m = Math.floor(year / 12);
+    const np = Math.min(Math.max(Math.floor(m / 1000) * 1000, INS.npMin), INS.npMax) * INS.np;
+    const hi = Math.min(m * INS.hi, INS.hiCap);
+    return Math.round(np + hi + hi * INS.ltc) * 12;
+  }
+
+  /* ---------- 표시 ---------- */
+  const num = el => Number(el.value.replace(/[^0-9]/g, '')) || 0;
+  const n0 = n => (n < 0 ? '−' : '') + Math.abs(Math.round(n)).toLocaleString('ko-KR');
+  const won = n => n0(n) + '원';
+  function krw(n){ // 1억 978만원
+    const v = Math.round(Math.abs(n) / 1e4), e = Math.floor(v / 1e4), m = v % 1e4;
+    if(!v) return won(n);
+    return (n < 0 ? '−' : '') + [e ? e.toLocaleString('ko-KR') + '억' : '', m ? m.toLocaleString('ko-KR') + '만' : ''].filter(Boolean).join(' ') + '원';
+  }
+  const pct = r => Math.round(r * 100) + '%';
+  const mode = () => form.querySelector('input[name=mode]:checked').value;
+  function setMoney(el, digits){
+    el.value = digits ? Number(digits).toLocaleString('ko-KR') : '';
+    document.querySelector('.helper[data-for="' + el.id + '"]').textContent = num(el) ? krw(num(el)) : '';
+  }
+
+  function render(){
+    const md = mode();
+    form.querySelectorAll('[data-mode]').forEach(e => { e.hidden = e.dataset.mode !== md; });
+    const sales = num($('sales')), P = md === 'sales' ? sales - num($('cost')) : num($('profit'));
+    const S = num($('salary')), deps = Number($('deps').value), small = $('small').checked;
+    $('profit-out').textContent = won(P);
+    $('profit-box').classList.toggle('neg', P < 0);
+    $('meta').textContent = '2026년 기준, 지방소득세 포함' + (deps > 1 ? ' · 기본공제 ' + deps + '명' : '') + (small ? ' · 임대업 소규모 법인' : '');
+
+    // 추가 검토 안내의 어림 금액
+    const card = $('card-est');
+    card.hidden = !(md === 'sales' && sales);
+    if(!card.hidden) card.innerHTML = sales > CARD.limit
+      ? '넣으신 매출은 10억원을 넘습니다. 매출이 해마다 이 정도라면 개인사업자여도 공제 대상이 아닙니다.'
+      : '넣으신 매출(부가세 별도)이 과세 매출이고 모두 카드·현금영수증이라면 공제액은 <b>연 최대 약 ' + krw(Math.min(CARD.cap, sales * 1.1 * CARD.rate)) + '</b>입니다.';
+    $('ins-p').innerHTML = P > 0 ? ' <b>연 약 ' + krw(insurance(P)) + '</b>' : '';
+    $('ins-c').innerHTML = S > 0 ? ' <b>합계 연 약 ' + krw(insurance(S)) + '</b>' : '';
+
+    if(P <= 0){
+      $('out').innerHTML = '<div class="empty">' + (P < 0 ? '비용이 매출보다 많아 비교할 세금이 없습니다.' : '왼쪽에 순이익과 대표 급여를 넣으면 개인과 법인의 세금을 나란히 보여 드립니다.') + '</div>';
+      return;
+    }
+    const a = soleTax(P, deps), w = wageTax(S, deps), c = corpTax(P, S, small);
+    const corpAll = c.tax + w.tax, diff = a.tax - corpAll;
+    const keep = c.inc - c.tax;
+    const row = (label, x, y, sub, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '><th scope="row">' + label + (sub ? '<small>' + sub + '</small>' : '') + '</th>' +
+      [x, y].map(v => v === null ? '<td class="no">없음</td>' : '<td>' + n0(v) + '</td>').join('') + '</tr>';
+    const step = (label, v, sub, cls) => '<div class="row' + (cls ? ' ' + cls : '') + '"><div class="no"></div><div class="lb">' + label + (sub ? '<small>' + sub + '</small>' : '') + '</div><div class="v">' + won(v) + '</div></div>';
+
+    const notes = [];
+    if(!S) notes.push('대표 급여를 넣지 않아 법인세만 계산했습니다. 이 경우 대표가 가져간 돈은 없습니다.');
+    if(keep > 0) notes.push('법인에 남은 ' + krw(keep) + '은 대표 개인의 돈이 아닙니다. 배당 등으로 꺼낼 때 소득세가 추가로 붙으므로, 다 꺼내 쓸 계획이라면 세금 차이가 줄거나 뒤집힐 수 있습니다. <a href="../baedang/">급여·배당 시뮬레이션</a>에서 확인해 보세요.');
+    if(c.inc < 0) notes.push('대표 급여가 순이익보다 ' + krw(-c.inc) + ' 많아 법인은 적자입니다. 법인세는 없고, 결손금은 다음 해 이후 이익에서 공제할 수 있습니다.');
+    notes.push('4대보험료와 부가세 카드매출 공제는 이 비교에 넣지 않았습니다. 아래 안내를 함께 봐 주세요.');
+
+    $('out').innerHTML =
+      '<div class="duo"><div class="' + (diff < 0 ? 'low' : '') + '"><b>개인사업자</b><span>' + won(a.tax) + '</span><small>순이익의 ' + (a.tax / P * 100).toFixed(1) + '%</small></div>' +
+      '<div class="' + (diff > 0 ? 'low' : '') + '"><b>법인 + 대표 급여</b><span>' + won(corpAll) + '</span><small>순이익의 ' + (corpAll / P * 100).toFixed(1) + '%</small></div></div>' +
+      '<p class="answer">' + (diff ? '올해 내는 세금만 보면 ' + (diff > 0 ? '법인' : '개인') + ' 쪽이 <b>' + won(Math.abs(diff)) + '</b> 적습니다.' : '올해 내는 세금이 같습니다.') + '</p>' +
+      '<table class="vs"><thead><tr><th scope="col">단위: 원</th><th scope="col">개인</th><th scope="col">법인</th></tr></thead><tbody>' +
+      row('순이익', P, P, '대표 급여 주기 전') +
+      row('대표 급여', null, S) +
+      row('종합소득세', a.tax, null, '사업소득') +
+      row('법인세', null, c.tax, '순이익 − 대표 급여') +
+      row('대표 근로소득세', null, w.tax, '대표 급여') +
+      row('세금 합계', a.tax, corpAll, '', 'sum') +
+      row('대표가 쓸 수 있는 돈', P - a.tax, S - w.tax, '세금만 뺀 금액') +
+      row('회사에 남는 돈', null, keep, '꺼낼 때 세금 추가') +
+      '</tbody></table>' +
+      '<ul class="notes">' + notes.map(t => '<li>' + t + '</li>').join('') + '</ul>' +
+      '<details class="steps"' + (stepsOpen ? ' open' : '') + '><summary>계산 과정 보기</summary>' +
+      '<h3>개인사업자 종합소득세</h3><div class="st-body">' +
+        step('사업소득금액', a.inc) + step('기본공제', a.ded, deps + '명 × 150만원', 'minus') + step('과세표준', a.base, '최고 구간 ' + pct(a.rate), 'key') +
+        step('산출세액', a.calc) + step('표준세액공제', a.credit, '', 'minus') + step('소득세', a.it) + step('지방소득세', a.lt, '소득세의 10%') + '</div>' +
+      '<h3>법인세</h3><div class="st-body">' +
+        step('순이익', P) + step('대표 급여', S, '', 'minus') + step('과세표준', c.base, '최고 구간 ' + pct(c.rate), 'key') + step('법인세', c.it) + step('법인지방소득세', c.lt, '법인세의 10%') + '</div>' +
+      '<h3>대표 근로소득세</h3><div class="st-body">' +
+        step('총급여', S) + step('근로소득공제', w.eded, '', 'minus') + step('기본공제', w.ded, deps + '명 × 150만원', 'minus') + step('과세표준', w.base, '최고 구간 ' + pct(w.rate), 'key') +
+        step('산출세액', w.calc) + step('근로소득세액공제', w.wc, '', 'minus') + step('표준세액공제', w.std, '', 'minus') + step('소득세', w.it) + step('지방소득세', w.lt, '소득세의 10%') + '</div>' +
+      '</details>';
+  }
+  let stepsOpen = false; // 다시 그려도 펼친 상태 유지
+  $('out').addEventListener('toggle', e => { if(e.target.matches('.steps')) stepsOpen = e.target.open; }, true);
+
+  /* ---------- 입력 ---------- */
+  for(let i = 1; i <= 10; i++) $('deps').insertAdjacentHTML('beforeend', '<option value="' + i + '">' + i + '명' + (i === 1 ? ' (본인만)' : '') + '</option>');
+  form.querySelectorAll('[data-money]').forEach(el => {
+    el.addEventListener('input', () => {
+      const before = el.value.slice(0, el.selectionStart || 0).replace(/[^0-9]/g, '').length;
+      setMoney(el, el.value.replace(/[^0-9]/g, '').replace(/^0+/, '').slice(0, 13));
+      let i = 0, c = 0;
+      while(i < el.value.length && c < before){ if(/\d/.test(el.value[i])) c++; i++; }
+      el.setSelectionRange(i, i);
+    });
+    setMoney(el, el.value.replace(/[^0-9]/g, ''));
+  });
+  form.addEventListener('input', render);
+  form.addEventListener('change', render);
+  $('reset').addEventListener('click', () => {
+    form.querySelectorAll('[data-money]').forEach(el => setMoney(el, ''));
+    $('m-sales').checked = true; $('deps').value = '1'; $('small').checked = false;
+    render();
+  });
+  render();
+
+  /* ---------- 적용 법령 ---------- */
+  const LAWS = [
+    ['소득세법', '제55조', '종합소득 기본세율 6~45%'],
+    ['소득세법', '제50조', '기본공제 1명 150만원'],
+    ['소득세법', '제47조', '근로소득공제(한도 2,000만원)'],
+    ['소득세법', '제59조', '근로소득세액공제(총급여별 한도)'],
+    ['소득세법', '제59조의4', '표준세액공제: 근로자 13만원, 그 밖의 종합소득자 7만원'],
+    ['법인세법', '제55조', '법인세율: 2억원 이하 10%, 200억원 이하 20%, 3,000억원 이하 22%, 초과 25%(소규모 성실신고확인대상 법인은 200억원 이하 20%)'],
+    ['지방세법', '제103조의3', '개인지방소득세: 소득세의 10% 수준'],
+    ['지방세법', '제103조의20', '법인지방소득세: 법인세의 10% 수준'],
+    ['부가가치세법', '제46조', '신용카드매출전표등 발급 세액공제: 법인 제외, 1.3%, 연 1,000만원 한도'],
+    ['국민연금법', '제88조', '연금보험료율(2026년 9.5%)'],
+    ['국민건강보험법', '제69조', '직장가입자·지역가입자 보험료 산정(2026년 7.19%)'],
+    ['법인세법 시행령', '제43조', '지급기준을 넘는 임원 상여금 손금불산입'],
+    ['법인세법 시행령', '제89조', '가지급금 인정이자(당좌대출이자율 연 4.6%)'],
+    ['상법', '제383조', '이사 임기 최장 3년']
+  ];
+  $('laws').innerHTML = LAWS.map(([l, a, s]) => '<li><a href="https://www.law.go.kr/' + encodeURI('법령/' + l.replace(/\s/g, '') + '/' + a) +
+    '" target="_blank" rel="noopener noreferrer">' + l + ' ' + a + '</a><span class="sum">' + s + '</span></li>').join('');
+})();
+</script>
+<script type="text/javascript" src="https://wcs.pstatic.net/wcslog.js"></script>
+<script type="text/javascript">
+if(!wcs_add) var wcs_add = {};
+wcs_add["wa"] = "1c4b4263a9c8f20";
+if(window.wcs) {
+wcs_do();
+}
+</script>
+</body>
+</html>
