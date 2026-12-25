@@ -412,7 +412,7 @@ function progressImport(req, who) {
   });
 }
 // 업체별 기장의 신고 체크리스트(부가세) 결재란을 체크하면 같은 기수의 신고리스트에 날짜가 찍힌다.
-// 작성자 결재 → 작업일, 대표세무사 결재 → 결재완료. 체크를 풀면 날짜도 지운다. 맞는 신고리스트가 없으면 아무것도 하지 않는다.
+// 마감 → 작업일, 대표세무사 결재 → 결재완료. 풀면 날짜도 지운다. 맞는 신고리스트가 없으면 아무것도 하지 않는다.
 function progressSync(req, who) {
   const kind = String(req.kind || "vat"), year = Math.round(Number(req.year)), ki = Math.round(Number(req.ki) || 0), sub = String(req.sub || "");
   const cid = Math.round(Number(req.clientId)), field = req.which === "appr" ? "appr" : req.which === "work" ? "work" : req.which === "rej" ? "rej" : "";
@@ -1157,7 +1157,7 @@ function clientsSave(req, who) {
     const oldJsonOf = key => where[key] ? cd.getRange(where[key], 3, 1, 1).getValues()[0][0] : "";
     const logs = [];
     let metaChanged = false;
-    const append = [], del = [], hist = {};
+    const append = [], del = [], hist = {}, merged = {};
     items.forEach(it => {
       const id = Number(it.id), ci = clRows.findIndex(r => Number(r[0]) === id);
       if (ci < 0) throw fail("없는 업체입니다. 새로고침해 주세요.", 404);
@@ -1167,7 +1167,14 @@ function clientsSave(req, who) {
       if (it.meta) { changed.push("업체 정보"); metaChanged = true; }
       Object.keys(it.groups || {}).forEach(g => {
         if (!GROUP_RE.test(g)) throw fail("저장할 수 없는 항목입니다.");
-        const val = it.groups[g], key = id + "|" + g, row = where[key];
+        const key = id + "|" + g, row = where[key], patch = it.patch && it.patch[g];
+        let val = it.groups[g];
+        // 부가세 회차: 화면이 보낸 '고친 칸'만 지금 시트에 있는 내용에 합친다(다른 사람이 그 사이 저장한 결재·의견이 지워지지 않게)
+        if (patch && typeof patch === "object" && /^vat\|/.test(g)) {
+          val = {}; try { val = JSON.parse(String(oldJsonOf(key) || "{}")); } catch (e) { throw fail("저장된 자료를 읽지 못했습니다. 새로고침해 주세요."); }
+          Object.keys(patch).forEach(k => { const v = String(patch[k] == null ? "" : patch[k]); if (v === "") delete val[k]; else val[k] = v; });
+          (merged[id] = merged[id] || {})[g] = val;
+        }
         if (val === null || (val && !Object.keys(val).length)) { if (row) del.push(row); delete where[key]; changed.push(groupLabel(g) + " 삭제"); return; }
         const clean = {};
         Object.keys(val || {}).slice(0, 500).forEach(k => { const v = String(val[k] == null ? "" : val[k]); if (v !== "") clean[String(k).slice(0, 80)] = v.slice(0, 20000); });
@@ -1191,7 +1198,7 @@ function clientsSave(req, who) {
     if (metaChanged) clCacheClear();
     if (append.length) cd.getRange(cd.getLastRow() + 1, 1, append.length, CD_COLS.length).setValues(append);
     del.sort((a, b) => b - a).forEach(r => cd.deleteRow(r));
-    return { ok: true, by: who, at: now, hist: hist };
+    return { ok: true, by: who, at: now, hist: hist, merged: merged };
   });
 }
 
