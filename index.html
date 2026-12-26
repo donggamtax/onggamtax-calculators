@@ -60,12 +60,6 @@ a:focus-visible{outline:3px solid var(--brand);outline-offset:3px;border-radius:
 [hidden].vat-on{display:none!important}
 .hd .tel{text-decoration:none;color:#fff;background:var(--brand);font-weight:600;font-size:14px;padding:9px 16px;border-radius:999px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .hd .tel:hover{background:var(--deep)}
-.hd .staff-e{display:none}
-@media (min-width:1340px){
-  .hd .staff-n{display:none}
-  .hd .staff-e{display:block;position:absolute;right:28px;top:50%;transform:translateY(-50%);font-size:13px;font-weight:500;color:var(--muted,#6b7280);text-decoration:none;white-space:nowrap}
-  .hd .staff-e:hover{color:var(--brand)}
-}
 
 .hero{position:relative;overflow:hidden;background:linear-gradient(180deg,#F1F6F8,#fff 90%);padding:84px 0 64px}
 .hero::before{content:"";position:absolute;right:-160px;top:-200px;width:680px;height:680px;border-radius:50%;background:radial-gradient(circle,rgba(61,95,112,.14),transparent 65%)}
@@ -93,7 +87,7 @@ a:focus-visible{outline:3px solid var(--brand);outline-offset:3px;border-radius:
 .chips li{display:flex;align-items:center;gap:8px}
 .chips li::before{content:"";width:16px;height:16px;border-radius:50%;background:var(--tint) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.2l2.3 2.3 4.7-4.9' fill='none' stroke='%233D5F70' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
 
-.disclaimer{margin:0 0 36px;padding:16px 20px;border:1px solid var(--line);border-left:4px solid var(--warm);border-radius:12px;background:#fff;font-size:14px;color:var(--muted);line-height:1.65}
+.disclaimer{margin:36px 0 0;padding:16px 20px;border:1px solid var(--line);border-left:4px solid var(--warm);border-radius:12px;background:#fff;font-size:14px;color:var(--muted);line-height:1.65}
 .disclaimer strong{display:block;color:var(--ink);margin-bottom:2px;font-size:14.5px}
 
 main{padding:48px 0 0}
@@ -138,14 +132,28 @@ main{padding:48px 0 0}
 .band::after{content:"";position:absolute;right:-90px;top:-110px;width:300px;height:300px;border-radius:50%;border:1.5px solid rgba(255,255,255,.18)}
 .band .t{font-size:clamp(22px,2.6vw,28px);font-weight:800;letter-spacing:-.035em}
 .band .s{margin-top:6px;color:rgba(255,255,255,.78);font-size:15.5px}
-.band a{position:relative;z-index:1;text-decoration:none;background:#fff;color:var(--brand);border-radius:16px;padding:14px 24px;display:grid;gap:2px;text-align:right}
-.band a span:first-child{font-size:13px;font-weight:600;color:var(--muted)}
-.band a span:last-child{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.band>div:first-child{flex:1 1 420px}
+@media (max-width:760px){.band br.pc{display:none}}
+.band .cv{margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.2);font-size:14.5px;font-weight:600;color:rgba(255,255,255,.92)}
+.band .acts{display:grid;gap:10px;position:relative;z-index:1}
+.band .acts .btn{justify-content:center}
+.band .call{position:relative;z-index:1;text-decoration:none;background:#fff;color:var(--brand);border-radius:16px;padding:14px 24px;display:grid;gap:2px;text-align:right}
+.band .call span:first-child{font-size:13px;font-weight:600;color:var(--muted)}
+.band .call span:last-child{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 
 footer{margin-top:72px;border-top:1px solid var(--line);padding:32px 0;color:var(--muted);font-size:14px}
-footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+footer .wrap{display:flex;justify-content:space-between;align-items:flex-start;gap:24px 40px;flex-wrap:wrap}
 footer img{height:22px;width:auto}
-footer a{color:var(--brand);font-weight:600;text-decoration:none}
+footer address{font-style:normal;line-height:1.8;margin-top:14px}
+footer address a{white-space:nowrap}
+footer address span+span::before{content:"·";margin:0 7px;color:#A9B4BA}
+footer p{margin-top:8px;font-size:13px}
+footer a{color:inherit;text-decoration:none}
+footer a:hover{color:var(--brand)}
+.ft-r{display:flex;flex-wrap:wrap;gap:8px 20px}
+.ft-r a{font-weight:600;color:var(--brand)}
+.ft-r .pv{font-weight:800;color:var(--ink)}
+.ft-r .st{font-weight:500;color:var(--muted)}
 
 .fab{position:fixed;right:16px;bottom:16px;z-index:50;display:none;align-items:center;gap:8px;background:var(--brand);color:#fff;text-decoration:none;font-weight:700;padding:13px 19px;border-radius:999px;box-shadow:0 12px 30px -8px rgba(24,35,43,.45)}
 .fab svg{width:18px;height:18px}
@@ -161,13 +169,16 @@ footer a{color:var(--brand);font-weight:600;text-decoration:none}
   .hd .tel{font-size:13px;padding:8px 13px}
   .steps ol{grid-template-columns:1fr}
   .fab{display:inline-flex}
+  footer{padding-bottom:88px}
 }
 @media (max-width:560px){
   .wrap{padding:0 16px}
   .hero{padding:52px 0 44px}
   .hero .ring{width:320px;height:320px;right:-150px;top:-90px}
   .band{padding:32px 24px;border-radius:20px}
-  .band a{text-align:left;width:100%}
+  .band>div:first-child{flex-basis:100%}
+  .band .acts{width:100%}
+  .band .call{text-align:left}
   .steps{padding:48px 0;margin-top:64px}
 }
 .card .mini{display:none}
@@ -204,10 +215,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <header class="hd">
   <div class="wrap">
     <a class="logo" href="./" aria-label="동감 세무회계 첫 화면"><img src="logo.png" alt="동감 세무회계" width="1010" height="151"></a>
-    <nav aria-label="주요 메뉴"><a href="#cards">세금 계산기</a><a class="vat-on vat-nav" href="vat/" hidden>부가세 신고 접수</a><a href="about/">대표세무사 소개</a><a href="https://blog.naver.com/francepigeon" target="_blank" rel="noopener noreferrer">이동희 블로그</a><a href="location/">찾아오시는 길</a><a class="staff-n" href="staff/" rel="nofollow">직원 전용</a></nav>
+    <nav aria-label="주요 메뉴"><a href="#cards">세금 계산기</a><a class="vat-on vat-nav" href="vat/" hidden>부가세 신고 접수</a><a href="about/">대표세무사 소개</a><a href="https://blog.naver.com/francepigeon" target="_blank" rel="noopener noreferrer">이동희 블로그</a><a href="location/">찾아오시는 길</a></nav>
     <a class="tel" href="tel:01082781382">상담 010-8278-1382</a>
   </div>
-  <a class="staff-e" href="staff/" rel="nofollow">직원 전용</a>
 </header>
 
 <section class="hero">
@@ -216,7 +226,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <div class="wrap">
     <div class="eyebrow">동감 세무회계 무료 세금 계산기</div>
     <h1>세금, 신고 전에<br><em>미리 계산</em>해 보세요</h1>
-    <p class="lede">양도·취득부터 상속·증여, 재산세·종부세, 종합소득세, 부가가치세, 월급 실수령액, 주휴수당, 법인 대표 급여·배당 시뮬레이션, 개인·법인 세금 비교까지. 금액만 넣으면 현행 법령 기준으로 단계별 계산서를 바로 보여 드립니다.</p>
+    <p class="lede">양도·취득부터 상속·증여, 재산세·종부세, 종합소득세, 부가가치세, 월급 실수령액, 주휴수당, 직원 4대보험, 법인 대표 급여·배당 시뮬레이션, 개인·법인 세금 비교까지. 금액만 넣으면 현행 법령 기준으로 단계별 계산서를 바로 보여 드립니다.</p>
     <div class="btns">
       <a class="btn pri" href="#cards">계산기 고르기</a>
       <a class="btn sec" href="tel:01082781382"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>전화 상담하기</a>
@@ -228,8 +238,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 <main>
 <div class="wrap">
-
-  <p class="disclaimer" role="note"><strong>이용 전 확인해 주세요</strong>이 계산기는 동감 세무회계가 AI의 도움을 받아 제작한 것으로, 계산 결과에 오류가 있을 수 있습니다. 실제 신고나 거래 결정 전에는 반드시 세무사의 검토를 받으시기 바랍니다. 이 계산기의 이용으로 발생하는 어떠한 문제에 대해서도 동감 세무회계는 책임지지 않음을 알려드립니다.</p>
 
   <div class="sec-h">
     <div><p class="kicker">Tax Calculator</p><h2>어떤 세금을 계산할까요?</h2></div>
@@ -249,21 +257,21 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
     <a class="card" href="yangdo/">
       <div class="head"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/></svg></span></div>
-      <div><h2>양도소득세·취득세</h2><span class="mini">팔 때·살 때</span><p>집, 상가, 토지, 주식을 팔거나 살 때 내는 세금을 계산합니다.</p></div>
-      <ul class="tags"><li>1세대 1주택 비과세</li><li>장기보유특별공제</li><li>취득세</li></ul>
+      <div><h2>양도소득세·취득세</h2><span class="mini">팔 때·살 때</span><p>집, 상가, 토지, 주식을 팔 때 내는 양도세와 부동산을 살 때 내는 취득세를 계산합니다.</p></div>
+      <ul class="tags"><li>1세대 1주택 비과세</li><li>장기보유특별공제</li><li>주식 양도세</li></ul>
       <span class="go">계산하기</span>
     </a>
 
     <a class="card" href="sangsok/">
       <div class="head"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M6 20V10l6-5 6 5v10"/><path d="M10 20v-5h4v5"/></svg></span></div>
       <div><h2>상속세·증여세</h2><span class="mini">물려줄 때·미리 줄 때</span><p>가족에게 재산을 물려주거나 미리 증여할 때 내는 세금을 계산합니다.</p></div>
-      <ul class="tags"><li>배우자·자녀 공제</li><li>10년 합산</li><li>추정상속재산</li></ul>
+      <ul class="tags"><li>배우자·자녀 공제</li><li>10년 합산</li><li>사망 전 인출액(추정상속재산)</li></ul>
       <span class="go">계산하기</span>
     </a>
 
     <a class="card" href="jaesan/">
       <div class="head"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V8h6v13"/><path d="M11 21V4h8v17"/><path d="M14 8h2M14 12h2M14 16h2"/></svg></span></div>
-      <div><h2>재산세·종합부동산세</h2><span class="mini">매년 내는 보유세</span><p>집과 땅, 건물을 가지고 있을 때 매년 내는 보유세와 앞으로 3년치를 계산합니다.</p></div>
+      <div><h2>재산세·종합부동산세</h2><span class="mini">매년 내는 보유세</span><p>집과 땅, 건물을 가지고 있을 때 매년 내는 보유세와 앞으로 3년 치를 계산합니다.</p></div>
       <ul class="tags"><li>공시가격</li><li>1세대 1주택 공제</li><li>3년 예측</li></ul>
       <span class="go">계산하기</span>
     </a>
@@ -284,14 +292,14 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <a class="card" href="bugase/">
       <div class="head"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18H6z"/><path d="M9 7h6"/><path d="M9.5 16.5l5-5"/><circle cx="10" cy="12" r=".9"/><circle cx="14" cy="16" r=".9"/></svg></span></div>
       <div><h2>부가가치세</h2><span class="mini">1월·7월 신고</span><p>홈택스 신고도움 자료의 매출·매입 숫자를 옮겨 적으면 이번에 낼 부가세를 계산합니다.</p></div>
-      <ul class="tags"><li>홈택스 자료 그대로</li><li>카드발행 세액공제</li><li>의제매입세액</li></ul>
+      <ul class="tags"><li>홈택스 자료 그대로</li><li>신용카드 발행세액공제</li><li>의제매입세액</li></ul>
       <span class="go">계산하기</span>
     </a>
 
     <a class="card" href="baedang/">
       <div class="head"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M6 20v-6"/><path d="M10 20V9"/><path d="M14 20v-8"/><path d="M18 20V5"/></svg></span></div>
       <div><h2>급여·배당 시뮬레이션</h2><span class="mini">법인 대표 절세</span><p>법인 대표가 받고 싶은 금액을 급여와 배당으로 어떻게 나눌 때 가장 유리한지 찾아 줍니다.</p></div>
-      <ul class="tags"><li>법인세 절감</li><li>배당 종합과세</li><li>최적 배분 찾기</li></ul>
+      <ul class="tags"><li>배당 종합과세</li><li>건강보험료 포함</li><li>최적 배분 찾기</li></ul>
       <span class="go">계산하기</span>
     </a>
 
@@ -324,14 +332,16 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
     <a class="card" href="chaeyong/">
       <div class="head"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M18.5 8v6"/><path d="M15.5 11h6"/></svg></span></div>
-      <div><h2>직원 4대보험</h2><span class="mini">첫 직원 · 직원 추가</span><p>첫 직원을 뽑을 때와 직원을 더 뽑을 때, 대표님이 매달 더 내는 4대보험료를 계산합니다.</p></div>
-      <ul class="tags"><li>회사 부담분</li><li>직장가입자 전환</li><li>두루누리 10명 기준</li></ul>
+      <div><h2>직원 4대보험</h2><span class="mini">첫 직원·직원 추가</span><p>첫 직원을 뽑을 때와 직원을 더 뽑을 때, 대표님이 매달 더 내는 4대보험료를 계산합니다.</p></div>
+      <ul class="tags"><li>회사 부담분</li><li>직장가입자 전환</li><li>두루누리(10명 미만)</li></ul>
       <span class="go">계산하기</span>
     </a>
 
     </nav>
    </section>
   </div>
+
+  <p class="disclaimer" role="note"><strong>계산기 이용 안내</strong>이 계산기는 AI의 도움을 받아 제작되어 오류가 있을 수 있습니다. 신고 전에 세금 규모를 가늠해 보는 참고용이며, 비과세·감면 요건 등 개별 사정에 따라 실제 세액과 다를 수 있습니다. 실제 신고나 거래를 결정하기 전에는 세무사의 검토를 받으시기 바랍니다. 적용한 법령과 요율의 기준 시점은 각 계산기 첫머리에 적어 두었습니다.</p>
 
 </div>
 
@@ -341,7 +351,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <ol>
       <li><span class="num" aria-hidden="true">1</span><b>금액 입력</b><p>재산, 소득, 근무시간 등 아는 만큼만 넣으면 됩니다.</p></li>
       <li><span class="num" aria-hidden="true">2</span><b>계산서 확인</b><p>공제부터 납부세액까지 단계별 계산서가 바로 나오고 PDF로 저장할 수 있습니다.</p></li>
-      <li><span class="num" aria-hidden="true">3</span><b>상담 신청</b><p>결과가 궁금하면 이름과 연락처를 남기거나 전화 주세요. 세무사가 직접 상담해 드립니다.</p></li>
+      <li><span class="num" aria-hidden="true">3</span><b>상담 신청</b><p>결과가 궁금하면 전화나 카카오톡으로 문의해 주세요. 세무사가 직접 상담해 드립니다.</p></li>
     </ol>
     </div>
   </section>
@@ -350,18 +360,29 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <section class="band">
     <div>
       <p class="t">계산 결과, 절세 방법이 궁금하신가요?</p>
-      <p class="s">상속·증여, 양도, 종합소득세 신고까지 이동희 세무사가 직접 상담해 드립니다.</p>
+      <p class="s">상속·증여와 양도부터 종합소득세·부가가치세 신고, 법인 대표의 급여·배당까지<br class="pc">이동희 세무사가 직접 상담해 드립니다.</p>
+      <p class="cv">제47회 세무사 시험 합격(2010년) · 前 LG유플러스 세무회계팀 · 前 감사원 감사관</p>
     </div>
-    <a href="tel:01082781382"><span>상담문의 이동희 세무사</span><span>010-8278-1382</span></a>
+    <div class="acts">
+      <a class="call" href="tel:01082781382"><span>상담문의 이동희 세무사</span><span>010-8278-1382</span></a>
+      <a class="btn kakao" href="https://pf.kakao.com/_xftxfAG/chat" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3.5c-5 0-9 3.2-9 7.1 0 2.5 1.7 4.8 4.3 6l-.9 3.4c-.1.3.3.6.6.4l4-2.7h1c5 0 9-3.2 9-7.1S17 3.5 12 3.5z"/></svg>카카오톡 상담하기</a>
+    </div>
   </section>
 </div>
 </main>
 
 <footer>
   <div class="wrap">
-    <img src="logo.png" alt="동감 세무회계" width="1010" height="151">
-    <div>동감 세무회계 · 대표세무사 이동희 · 010-8278-1382</div>
-    <a href="https://blog.naver.com/francepigeon" target="_blank" rel="noopener noreferrer">네이버 블로그</a>
+    <div class="ft-l">
+      <img src="logo.png" alt="동감 세무회계" width="1010" height="151">
+      <address>
+        <span>대표세무사 이동희</span><span>사업자등록번호 438-27-01588</span><br>
+        <span>경기도 고양시 덕양구 향동로 217 DMC플렉스데시앙 B동 824호</span><br>
+        <span>사무실 <a href="tel:0220881553">02-2088-1553</a></span><span>상담 <a href="tel:01082781382">010-8278-1382</a></span><span><a href="mailto:pigeontax@naver.com">pigeontax@naver.com</a></span>
+      </address>
+      <p>© 2026 동감 세무회계</p>
+    </div>
+    <nav class="ft-r" aria-label="바닥글 메뉴"><a class="pv" href="privacy/">개인정보처리방침</a><a href="https://pf.kakao.com/_xftxfAG/chat" target="_blank" rel="noopener noreferrer">카카오톡 상담</a><a href="https://blog.naver.com/francepigeon" target="_blank" rel="noopener noreferrer">네이버 블로그</a><a href="location/">찾아오시는 길</a><a class="st" href="staff/" rel="nofollow">직원 전용</a></nav>
   </div>
 </footer>
 
