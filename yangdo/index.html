@@ -356,7 +356,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <p class="kicker">Tax Calculator</p>
   <header>
     <h1>양도소득세와 취득세 계산기</h1>
-    <p class="lede">물건과 조건을 고르고 금액을 넣으면 세금이 바로 계산됩니다. 2026년 9월 시행 중인 소득세법과 지방세법을 기준으로 하며, 2027~2028년 다주택 중과 완화를 반영했습니다.</p>
+    <p class="lede">물건과 조건을 고르고 금액을 넣으면 세금이 바로 계산됩니다. 현행 소득세법과 지방세법에 2026년 12월 22일 공포된 소득세법 개정 내용을 반영해, 양도일에 맞는 규정으로 계산합니다.</p>
   </header>
   <ul class="dg-sw" aria-label="다른 계산기">
       <li class="grp">부동산·재산</li>
@@ -508,10 +508,10 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
           <div class="field full" data-show="one">
             <label class="check"><input type="checkbox" id="adjAcq"><span>취득 당시 조정대상지역이었음<small>2017년 8월 3일 이후 조정대상지역에서 취득했다면 비과세에 2년 거주가 필요합니다.</small></span></label>
           </div>
-          <div class="field" data-show="one">
+          <div class="field" data-show="res">
             <label class="lab" for="resY">거주기간</label>
             <div class="unit" data-unit="년 이상"><input type="text" id="resY" inputmode="numeric" maxlength="2" placeholder="0"></div>
-            <div class="helper left">채운 햇수만 정수로 입력 (예: 4년 8개월 거주 → 4)</div>
+            <div class="helper left">채운 햇수만 정수로 입력 (예: 4년 8개월 거주 → 4)<span id="resY-2028" hidden>. 2028년 이후 양도하는 주택은 거주기간에 따라 공제율이 달라집니다.</span></div>
           </div>
           <div class="field full" data-show="multi">
             <label class="check"><input type="checkbox" id="adjSale"><span>파는 주택이 현재 조정대상지역에 있음<small>서울 전역과 경기 일부 지역이 해당됩니다. 양도일 기준으로 판단합니다.</small></span></label>
@@ -525,7 +525,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <!-- 상가 -->
       <div class="section" data-asset="shop" hidden>
         <h2>상가·토지 정보</h2>
-        <p class="hint">토지를 파는 경우 비사업용 토지인지 확인하세요. 비사업용 토지는 기본세율에 10%p가 더해집니다.</p>
+        <p class="hint">토지를 파는 경우 비사업용 토지인지 확인하세요. 비사업용 토지는 기본세율에 10%p가 더해지고, 2028년 이후 양도분은 20%p가 더해지며 장기보유 공제도 없습니다.</p>
         <label class="check"><input type="checkbox" id="nonbiz"><span>비사업용 토지에 해당함<small>토지를 사업이나 거주에 쓰지 않고 보유만 한 경우입니다. 대표적으로 직접 농사짓지 않거나 농지 근처에 살지 않는 농지, 소유자가 근처에 살지 않는 임야, 건물 없이 비어 있는 나대지·잡종지, 주택 부속토지 중 기준면적 초과분이 해당합니다. 다만 양도 직전 3년 중 2년, 직전 5년 중 3년, 전체 보유기간의 60% 중 하나라도 사업에 썼다면 사업용으로 봅니다.</small></span></label>
       </div>
 
@@ -557,7 +557,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       </div>
 
       <div class="section">
-        <label class="check"><input type="checkbox" id="useDed" checked><span>기본공제 250만 원 적용<small>같은 해 같은 그룹(부동산·분양권 / 주식)에서 이미 공제받았다면 해제하세요.</small></span></label>
+        <label class="check"><input type="checkbox" id="useDed" checked><span>기본공제 250만 원 적용<small>같은 해 같은 그룹(부동산·분양권 / 주식)에서 이미 공제받았다면 해제하세요. 10년 이상 거주한 1세대 1주택의 추가 공제(2027년 이후 양도분)는 조건에 맞으면 따로 더해집니다.</small></span></label>
         <button type="button" class="btn-reset" id="reset">입력 지우기</button>
       </div>
     </form>
@@ -675,7 +675,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <button type="button" class="all" data-lawsall="cgt">모든 조문 보기</button>
     </section>
     <p>이 계산기는 신고 전 규모를 가늠하기 위한 참고용입니다. 일시적 2주택·상속주택·임대주택 특례, 감면, 부당행위계산, 이월과세 등 개별 사정은 반영하지 않으니 실제 신고 전에는 국세청 홈택스 모의계산이나 세무 전문가를 통해 확인하세요.</p>
-    <p>2026년 12월 22일 공포된 소득세법 개정 내용 중 2027~2028년 다주택 중과 한시 완화를 반영했습니다. 완화 대상 주택의 요건을 정하는 시행령은 아직 공포 전이라 정부안의 2년 이상 보유를 기준으로 계산합니다. 2028년부터 바뀌는 장기보유특별공제(거주기간 중심)와 비사업용 토지 규정, 2027년부터 10년 이상 거주한 1주택자의 기본공제가 2,500만 원으로 늘어나는 내용은 아직 반영하지 않았습니다.</p>
+    <p>2026년 12월 22일 공포된 소득세법 개정 내용(다주택 중과 한시 완화, 10년 이상 거주한 1세대 1주택의 기본공제 2,500만 원, 2028년 이후 거주기간 중심의 주택 공제와 공제한도, 비사업용 토지 세율 인상과 공제 배제)을 양도일에 맞춰 반영했습니다. 세부 요건을 정하는 시행령은 아직 공포 전이라, 중과 완화는 정부안의 2년 이상 보유를, 1세대 1주택 공제는 현행 시행령의 2년 이상 거주를 기준으로 계산합니다. 부득이한 사유로 거주하지 못한 기간, 임대주택, 재건축·재개발 공사기간 등에 대한 거주기간 특례는 반영하지 않습니다.</p>
     </div>
     <div data-foot="acq" hidden>
     <section class="laws" aria-labelledby="laws-acq-h">
@@ -781,6 +781,35 @@ document.querySelectorAll('[data-date]').forEach(el => {
     return [.20, .30];
   }
 
+  // 주택 장기보유 공제율. 소득세법 제95조(2026.12.22. 법률 제22151호): 2028년 보유·거주 병행, 2029년부터 거주기간만 인정
+  // one: 1세대 1주택(2년 이상 거주) 공제율표, 그 밖의 주택은 일반 공제율표. 2028년부터 연간 공제한도(cap) 적용
+  function houseLtd(saleD, hy, resY, one){
+    if(hy < 3) return null;
+    const y = saleD.getFullYear();
+    if(y < 2028){
+      if(one){
+        const hold = Math.min(hy, 10) * .04, res = Math.min(resY, 10) * .04;
+        return {rate: Math.min(.8, hold + res), label: '표2, 보유 ' + pct(hold) + ' + 거주 ' + pct(res)};
+      }
+      return {rate: Math.min(hy, 15) * .02, label: '표1, 보유 ' + Math.min(hy, 15) + '년 × 2%'};
+    }
+    const cap = y === 2028 ? 2e9 : 1e9;
+    const live = Math.min(resY, hy); // 보유기간 중 거주기간만 인정
+    if(one){
+      const n = Math.min(live, 10);
+      if(y === 2028){
+        const hold = Math.min(hy, 10) * .02, res = n * .06;
+        return {rate: hold + res, label: '1세대 1주택, 보유 ' + pct(hold) + ' + 거주 ' + pct(res), cap};
+      }
+      return {rate: n * .08, label: '1세대 1주택, 거주 ' + n + '년 × 8%', cap};
+    }
+    const n = Math.min(live, 15), res = live >= 2 ? n * .02 : 0;
+    const hold = y === 2028 ? Math.min(hy, 15) * .01 : 0;
+    if(!res && !hold) return null;
+    return res >= hold ? {rate: res, label: '거주 ' + n + '년 × 2%', cap} : {rate: hold, label: '보유 ' + Math.min(hy, 15) + '년 × 1%', cap};
+  }
+  const inputRes = () => Math.max(0, parseInt($('resY').value, 10) || 0);
+
   /* ---------- 세율 ---------- */
   const BRACKETS = [
     [14e6, .06, 0], [50e6, .15, 1.26e6], [88e6, .24, 5.76e6], [150e6, .35, 15.44e6],
@@ -810,7 +839,9 @@ document.querySelectorAll('[data-date]').forEach(el => {
     const shortRate = hy < 1 ? .7 : hy < 2 ? .6 : 0;
     const shortTax = base => shortRate ? {tax: base * shortRate, label: pct(shortRate) + ' 단기세율', sub: '보유 ' + (hy < 1 ? '1년 미만' : '2년 미만') + ' 주택'} : null;
     const normalTax = base => shortTax(base) || progressive(base);
-    const table1 = hy >= 3 ? {rate: Math.min(hy, 15) * .02, label: '표1, 보유 ' + Math.min(hy, 15) + '년 × 2%'} : null;
+    const after28 = saleD.getFullYear() >= 2028;
+    const table1 = houseLtd(saleD, hy, inputRes(), false);
+    const noTable1 = hy < 3 ? '보유 3년 미만이라 장기보유특별공제가 없습니다.' : '2029년 이후 양도하는 주택은 2년 이상 거주해야 장기보유특별공제를 받을 수 있습니다. 거주했다면 거주기간을 입력하세요.';
 
     if(count === 1 && isNonres()){
       let taxable = gain, exemptPart = 0;
@@ -825,14 +856,13 @@ document.querySelectorAll('[data-date]').forEach(el => {
       } else {
         notes.push('비거주자는 1세대 1주택 비과세를 받을 수 없어 일반 주택과 같이 과세합니다.');
       }
-      notes.push(table1 ? '비거주자는 거주기간 공제(표2)를 받을 수 없어 장기보유특별공제는 표1(연 2%)을 적용합니다.' : '보유 3년 미만이라 장기보유특별공제가 없습니다.');
+      notes.push(!table1 ? noTable1 : after28 ? '비거주자는 1세대 1주택 공제율을 적용받을 수 없어 일반 주택 공제율로 계산합니다.' : '비거주자는 거주기간 공제(표2)를 받을 수 없어 장기보유특별공제는 표1(연 2%)을 적용합니다.');
       return {taxable, exemptPart, ltd: table1, taxFn: normalTax, notes, group: 'realty'};
     }
 
     if(count === 1){
       const adjAcq = $('adjAcq').checked;
-      const resY = Math.max(0, parseInt($('resY').value, 10) || 0);
-      const resFull = Math.floor(resY);
+      const resY = inputRes();
       const exemptOk = hy >= 2 && (!adjAcq || resY >= 2);
       let taxable = gain, exemptPart = 0, ltd = null;
       if(exemptOk){
@@ -848,13 +878,14 @@ document.querySelectorAll('[data-date]').forEach(el => {
         else notes.push('취득 당시 조정대상지역 주택은 2년 이상 거주해야 비과세됩니다. 거주요건을 채우지 못해 과세됩니다.');
       }
       if(hy >= 3 && resY >= 2 && exemptOk){
-        const hold = Math.min(hy, 10) * .04, res = Math.min(resFull, 10) * .04;
-        ltd = {rate: Math.min(.8, hold + res), label: '표2, 보유 ' + pct(hold) + ' + 거주 ' + pct(res)};
+        ltd = houseLtd(saleD, hy, resY, true);
       } else if(table1){
         ltd = table1;
-        if(exemptOk && hy >= 3) notes.push('거주기간이 2년 미만이라 1주택 우대공제(표2) 대신 일반 공제(표1)를 적용합니다.');
-      }
-      return {taxable, exemptPart, ltd, taxFn: normalTax, notes, group: 'realty'};
+        if(exemptOk && hy >= 3) notes.push(after28 ? '거주기간이 2년 미만이라 1세대 1주택 공제율 대신 일반 주택 공제율을 적용합니다.' : '거주기간이 2년 미만이라 1주택 우대공제(표2) 대신 일반 공제(표1)를 적용합니다.');
+      } else if(after28) notes.push(noTable1);
+      // 소득세법 제103조 제1항 단서: 10년 이상 거주, 양도가액 30억 원 이하 1세대 1주택(2027.1.1. 이후 양도)
+      const longLive = saleD.getFullYear() >= 2027 && exemptOk && Math.min(resY, hy) >= 10 && sale <= 3e9;
+      return {taxable, exemptPart, ltd, longLive, taxFn: normalTax, notes, group: 'realty'};
     }
 
     // 다주택
@@ -884,29 +915,32 @@ document.querySelectorAll('[data-date]').forEach(el => {
       return {taxable: gain, exemptPart: 0, ltd: null, taxFn, notes, group: 'realty'};
     }
     if(!adjSale) notes.push('비조정대상지역 주택이라 다주택 중과 없이 일반세율로 계산합니다.');
-    else if(exclude) notes.push('중과배제 주택으로 일반세율과 장기보유특별공제를 적용합니다.');
+    else if(exclude) notes.push(after28 ? '중과배제 주택으로 일반세율을 적용합니다.' : '중과배제 주택으로 일반세율과 장기보유특별공제를 적용합니다.');
+    if(after28 && !table1) notes.push(noTable1);
     return {taxable: gain, exemptPart: 0, ltd: table1, taxFn: normalTax, notes, group: 'realty'};
   }
 
   function judgeShop(ctx){
-    const {gain, hy} = ctx;
+    const {gain, hy, saleD} = ctx;
     const notes = [];
     if(isNonres()) notes.push(NONRES_NOTE);
     const nb = $('nonbiz').checked;
+    const nb28 = nb && saleD.getFullYear() >= 2028; // 소득세법 제104조 제1항 제8호, 제95조 제4항 개정(2028.1.1. 이후 양도)
     const r = hy < 1 ? .5 : hy < 2 ? .4 : 0;
-    const ltd = hy >= 3 ? {rate: Math.min(hy, 15) * .02, label: '표1, 보유 ' + Math.min(hy, 15) + '년 × 2%'} : null;
+    const ltd = hy >= 3 && !nb28 ? {rate: Math.min(hy, 15) * .02, label: (saleD.getFullYear() < 2028 ? '표1, ' : '') + '보유 ' + Math.min(hy, 15) + '년 × 2%'} : null;
     let taxFn;
     if(nb){
-      notes.push('비사업용 토지라 기본세율에 10%p를 더한 세율(16~55%)이 적용됩니다.');
+      notes.push(nb28 ? '2028년 이후 양도하는 비사업용 토지라 기본세율에 20%p를 더한 세율(26~65%)이 적용됩니다.' : '비사업용 토지라 기본세율에 10%p를 더한 세율(16~55%)이 적용됩니다.');
       if(r) notes.push('보유기간이 2년 미만이라 단기세율(' + pct(r) + ')과 비사업용 토지 세율로 각각 계산해 큰 세액을 적용했습니다.');
       taxFn = base => {
-        const h = progressive(base, .1);
+        const h = progressive(base, nb28 ? .2 : .1);
         h.label = h.label.replace('중과', '비사업용 토지');
         if(!r) return h;
         const st = {tax: base * r, label: pct(r) + ' 단기세율', sub: '비사업용 토지 세율보다 커서 적용'};
         return st.tax > h.tax ? st : h;
       };
-      if(ltd) notes.push('비사업용 토지도 3년 이상 보유하면 장기보유특별공제(표1)를 받을 수 있습니다.');
+      if(nb28) notes.push('2028년 이후 양도하는 비사업용 토지는 보유기간과 관계없이 장기보유특별공제를 받을 수 없습니다.');
+      else if(ltd) notes.push('비사업용 토지도 3년 이상 보유하면 장기보유특별공제(표1)를 받을 수 있습니다.');
       else notes.push('보유 3년 미만이라 장기보유특별공제가 없습니다.');
     } else {
       if(r) notes.push('보유기간 ' + (hy < 1 ? '1년' : '2년') + ' 미만이라 ' + pct(r) + ' 단일세율이 적용됩니다.');
@@ -972,6 +1006,9 @@ document.querySelectorAll('[data-date]').forEach(el => {
     const nr = $('nonres').checked && asset !== 'stock';
     $('nonres-wrap').hidden = asset === 'stock';
     document.querySelectorAll('[data-show="one"]').forEach(e => e.hidden = count !== '1' || nr);
+    const sd = parseDate($('saleD').value), from28 = !!sd && sd.getFullYear() >= 2028;
+    document.querySelectorAll('[data-show="res"]').forEach(e => e.hidden = !from28 && (count !== '1' || nr));
+    $('resY-2028').hidden = !from28;
     document.querySelectorAll('[data-show="emig"]').forEach(e => e.hidden = count !== '1' || !nr);
     document.querySelectorAll('[data-show="multi"]').forEach(e => e.hidden = count === '1');
     $('h1-hint').hidden = count !== '1';
@@ -1053,12 +1090,17 @@ document.querySelectorAll('[data-date]').forEach(el => {
       add('비과세 양도차익', won(j.exemptPart), {minus: true, sub: '12억 원 이하 부분'});
       add('과세 양도차익', won(j.taxable), {key: true, sub: '양도차익 × (양도가액 − 12억) ÷ 양도가액'});
     }
-    const ltdAmt = j.ltd ? Math.floor(j.taxable * j.ltd.rate) : 0;
-    add('장기보유특별공제', won(ltdAmt), {minus: true, sub: j.ltd ? pct(j.ltd.rate) + ' (' + j.ltd.label + ')' : '적용 없음'});
+    const saleY = saleD.getFullYear();
+    const ltdName = saleY < 2028 || j.group === 'stock' ? '장기보유특별공제' : asset === 'house' ? '장기거주 소득공제' : '장기보유 소득공제';
+    const ltdFull = j.ltd ? Math.floor(j.taxable * j.ltd.rate + 1e-3) : 0;
+    const ltdAmt = j.ltd && j.ltd.cap ? Math.min(ltdFull, j.ltd.cap) : ltdFull;
+    const capped = ltdAmt < ltdFull;
+    add(ltdName, won(ltdAmt), {minus: true, sub: j.ltd ? pct(j.ltd.rate) + ' (' + j.ltd.label + ')' + (capped ? ', 한도 ' + korUnit(j.ltd.cap) : '') : '적용 없음'});
     const income = j.taxable - ltdAmt;
     add('양도소득금액', won(income), {key: true});
-    const ded = $('useDed').checked ? Math.min(2.5e6, income) : 0;
-    add('기본공제', won(ded), {minus: true, sub: j.group === 'stock' ? '주식 그룹 연 250만 원' : '부동산 그룹 연 250만 원'});
+    const dedMax = ($('useDed').checked ? 2.5e6 : 0) + (j.longLive ? 22.5e6 : 0);
+    const ded = Math.min(dedMax, income);
+    add('기본공제', won(ded), {minus: true, sub: j.longLive ? '10년 이상 거주 1세대 1주택 ' + ($('useDed').checked ? '연 2,500만 원' : '추가분 2,250만 원') : j.group === 'stock' ? '주식 그룹 연 250만 원' : '부동산 그룹 연 250만 원'});
     const base = Math.max(0, income - ded);
     add('과세표준', won(base), {key: true});
     const t = j.taxFn(base);
@@ -1068,12 +1110,11 @@ document.querySelectorAll('[data-date]').forEach(el => {
     const local = Math.floor(tax * 0.1);
     add('지방소득세', won(local), {sub: '산출세액의 10%'});
 
-    const notes = j.notes.slice();
-    const saleY = saleD.getFullYear();
-    if(asset === 'house' && saleY >= 2028 && j.ltd) notes.push('2028년 이후 양도하는 주택은 장기보유특별공제가 거주기간 중심으로 바뀝니다. 이 계산에는 아직 반영하지 않아 실제 세금과 다를 수 있습니다.');
-    if(asset === 'shop' && saleY >= 2028 && $('nonbiz').checked) notes.push('2028년 이후 양도하는 비사업용 토지는 장기보유특별공제가 없어지고 세율 규정도 바뀝니다. 이 계산에는 아직 반영하지 않아 실제 세금과 다를 수 있습니다.');
-    if(asset === 'house' && saleY >= 2027 && sale <= 3e9 && !isNonres() && form.querySelector('input[name=hcount]:checked').value === '1' && (parseInt($('resY').value, 10) || 0) >= 10)
-      notes.push('10년 이상 거주한 1세대 1주택을 2027년 이후 30억 원 이하로 양도하면 기본공제가 2,500만 원으로 늘어날 수 있습니다. 이 계산은 250만 원으로 했습니다.');
+    const notes = j.notes.map(x => x.replace(/장기보유특별공제/g, ltdName));
+    if(asset === 'house' && saleY === 2028 && j.ltd) notes.push('2028년에 양도하는 주택은 보유기간과 거주기간을 함께 반영한 공제율을 적용합니다. 2029년 이후 양도분은 거주기간만 반영합니다.');
+    if(asset === 'house' && saleY >= 2029 && j.ltd) notes.push('2029년 이후 양도하는 주택은 거주기간만 반영한 공제율을 적용합니다.');
+    if(capped) notes.push(ltdName + '는 연간 한도 ' + korUnit(j.ltd.cap) + '까지만 적용했습니다. 고가주택의 한도 계산 방법 등은 시행령이 공포되면 달라질 수 있습니다.');
+    if(j.longLive) notes.push('10년 이상 거주한 1세대 1주택을 30억 원 이하로 양도해 기본공제 2,500만 원을 적용했습니다. 특수관계인에게 양도하면 적용되지 않고, 부부가 아닌 사람과 공동으로 소유했다면 지분만큼만 공제됩니다.' + ($('useDed').checked ? '' : ' 기본 250만 원은 이미 공제받은 것으로 보고 추가분 2,250만 원만 뺐습니다.'));
     out.innerHTML = rowsHTML(rows) + totalHTML(tax + local) + (notes.length ? notesHTML(notes) : '') +
       '<div class="deadline" style="padding-top:14px">' + deadline(asset, saleD) + '</div>';
   }
@@ -1325,19 +1366,21 @@ document.querySelectorAll('[data-date]').forEach(el => {
     {c: '소득세법 제94조 제1항', l: ['소득세법', '제94조'], s: '과세대상: 토지·건물(제1호), 분양권 등 부동산에 관한 권리(제2호), 주식(제3호)'},
     {c: '소득세법 제97조', l: ['소득세법', '제97조'], s: '필요경비: 취득가액, 자본적 지출, 양도비용'},
     {c: '소득세법 시행령 제162조', l: ['소득세법 시행령', '제162조'], s: '양도·취득 시기: 잔금청산일과 등기접수일 중 빠른 날', when: {a: ['house', 'shop', 'presale']}},
-    {c: '소득세법 제121조 제2항', l: ['소득세법', '제121조'], s: '비거주자 부동산 양도소득: 거주자와 같이 과세하되 1세대 1주택 비과세와 장기보유특별공제 표2는 적용 제외', when: {a: ['house', 'shop', 'presale'], nr: true}},
+    {c: '소득세법 제121조 제2항', l: ['소득세법', '제121조'], s: '비거주자 부동산 양도소득: 거주자와 같이 과세하되 1세대 1주택 비과세와 장기보유특별공제 표2(2028년부터 1세대 1주택 공제율)는 적용 제외', when: {a: ['house', 'shop', 'presale'], nr: true}},
     {c: '소득세법 시행령 제154조 제1항 제2호', l: ['소득세법 시행령', '제154조'], s: '해외이주 또는 해외 취학·근무로 세대 전원 출국 후 2년 안에 양도하는 1주택 비과세', when: {a: ['house'], hc: 'one', nr: true, em: true}},
     {c: '소득세법 제89조 제1항 제3호', l: ['소득세법', '제89조'], s: '1세대 1주택 비과세, 고가주택은 제외', when: {a: ['house'], hc: 'one', nr: false}},
     {c: '소득세법 시행령 제154조 제1항', l: ['소득세법 시행령', '제154조'], s: '비과세 요건: 2년 이상 보유, 취득 당시 조정대상지역이면 2년 이상 거주', when: {a: ['house'], hc: 'one', nr: false}},
     {c: '소득세법 시행령 제156조', l: ['소득세법 시행령', '제156조'], s: '고가주택: 양도가액 12억 원 초과', when: {a: ['house'], hc: 'one', hi: true}},
     {c: '소득세법 시행령 제160조 제1항', l: ['소득세법 시행령', '제160조'], s: '고가주택 양도차익 = 양도차익 × (양도가액 − 12억) ÷ 양도가액', when: {a: ['house'], hc: 'one', hi: true}},
     {c: '소득세법 제95조 제2항', l: ['소득세법', '제95조'], s: '장기보유특별공제: 표1 연 2%(최대 30%), 1세대 1주택 표2 보유·거주 각 연 4%(최대 80%), 중과 주택은 배제', when: {a: ['house', 'shop']}},
+    {c: '소득세법 제95조(2028. 1. 1. 시행)', l: ['소득세법', '제95조'], s: '장기거주 소득공제: 2028년 양도 1세대 1주택 보유 연 2% + 거주 연 6%, 그 밖의 주택 보유 연 1%와 거주 연 2% 중 큰 율. 2029년부터 거주기간만 인정(1세대 1주택 연 8% 최대 80%, 그 밖의 주택 연 2% 최대 30%). 연간 한도 2028년 20억 원, 2029년부터 10억 원', when: {a: ['house']}},
+    {c: '소득세법 제95조(2028. 1. 1. 시행)', l: ['소득세법', '제95조'], s: '장기보유 소득공제: 토지·상가는 보유 연 2%(최대 30%), 비사업용 토지는 배제', when: {a: ['shop']}},
     {c: '소득세법 시행령 제159조의4', l: ['소득세법 시행령', '제159조의4'], s: '표2 적용 대상: 보유기간 중 2년 이상 거주한 1세대 1주택', when: {a: ['house'], hc: 'one', nr: false}},
-    {c: '소득세법 제103조 제1항', l: ['소득세법', '제103조'], s: '양도소득 기본공제: 부동산 등, 주식 그룹별 연 250만 원'},
+    {c: '소득세법 제103조 제1항', l: ['소득세법', '제103조'], s: '양도소득 기본공제: 부동산 등, 주식 그룹별 연 250만 원. 2027년 이후 양도하는 10년 이상 거주, 양도가액 30억 원 이하 1세대 1주택은 연 2,500만 원'},
     {c: '소득세법 제55조 제1항', l: ['소득세법', '제55조'], s: '기본세율: 과세표준 구간별 6~45% 누진세율', when: {a: ['house', 'shop']}},
     {c: '소득세법 제104조의3', l: ['소득세법', '제104조의3'], s: '비사업용 토지의 범위: 재촌·자경하지 않는 농지, 부재지주 임야, 나대지·잡종지 등', when: {a: ['shop'], nb: true}},
     {c: '소득세법 시행령 제168조의6', l: ['소득세법 시행령', '제168조의6'], s: '기간기준: 직전 3년 중 2년, 직전 5년 중 3년, 보유기간 60% 이상 사업에 쓰면 사업용', when: {a: ['shop'], nb: true}},
-    {c: '소득세법 제104조 제1항 제8호', l: ['소득세법', '제104조'], s: '비사업용 토지 세율: 기본세율 + 10%p(16~55%), 2년 미만 보유 시 단기세율과 비교해 큰 세액', when: {a: ['shop'], nb: true}},
+    {c: '소득세법 제104조 제1항 제8호', l: ['소득세법', '제104조'], s: '비사업용 토지 세율: 기본세율 + 10%p(16~55%), 2028년 이후 양도분은 + 20%p(26~65%), 2년 미만 보유 시 단기세율과 비교해 큰 세액', when: {a: ['shop'], nb: true}},
     {c: '소득세법 제104조 제1항 제1~3호', l: ['소득세법', '제104조'], s: '단기세율: 1년 미만 50%(주택·분양권 70%), 2년 미만 40%(주택·분양권 60%), 분양권 2년 이상 60%', when: {a: ['house', 'shop', 'presale']}},
     {c: '소득세법 제104조 제7항', l: ['소득세법', '제104조'], s: '조정대상지역 다주택 중과: 2주택 +20%p, 3주택 이상 +30%p', when: {a: ['house'], hc: 'multi'}},
     {c: '소득세법 제104조 제8항, 부칙(2026. 12. 22.) 제14조', l: ['소득세법', '제104조'], s: '다주택 중과 한시 완화: 2027년 양도 +5%p(3주택 이상 +10%p), 2028년 양도 +10%p(3주택 이상 +15%p), 2026. 5. 10.~12. 31. 양도분은 2027년 이후 신고 시 +5%p(3주택 이상 +10%p)', when: {a: ['house'], hc: 'multi'}},
@@ -1447,7 +1490,7 @@ document.querySelectorAll('[data-date]').forEach(el => {
     const checks = [];
     form.querySelectorAll('input[type=checkbox]').forEach(c => {
       if(!vis(c)) return;
-      if(c.id === 'useDed'){ if(!c.checked) checks.push('기본공제 미적용'); return; }
+      if(c.id === 'useDed'){ if(!c.checked) checks.push('기본공제 250만 원 미적용'); return; }
       if(c.checked){ const sp = c.nextElementSibling; checks.push((sp.firstChild ? sp.firstChild.textContent : sp.textContent).trim()); }
     });
     if(checks.length) items.push(['해당 사항', checks.join(', ')]);
