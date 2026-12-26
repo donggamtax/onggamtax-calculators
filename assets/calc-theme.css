@@ -91,6 +91,7 @@ input[type=text]:hover,select:hover{border-color:#B9C5CC;}
 
 /* 계산서 아래 상담 버튼, 맨 아래 이용 안내 */
 .dg-ask{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:16px 22px 20px;border-top:1px solid var(--rule-soft);}
+@media (min-width:901px){.dg-ask{position:sticky;bottom:0;z-index:2;background:var(--sheet);box-shadow:0 -10px 20px -16px rgba(24,35,43,.35);}}
 .dg-ask p{grid-column:1/-1;margin:0;font-size:14.5px;font-weight:700;}
 .dg-ask a{display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:8px 10px;border-radius:10px;font-size:15px;font-weight:700;text-decoration:none;color:var(--brand);background:#fff;border:1px solid var(--rule);white-space:nowrap;font-variant-numeric:tabular-nums;}
 .dg-ask a.k{background:#FEE500;border-color:#FEE500;color:#191919;}
