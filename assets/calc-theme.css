@@ -85,3 +85,16 @@ input[type=text]:hover,select:hover{border-color:#B9C5CC;}
 .dg-ft .in{max-width:1120px;margin:0 auto;padding:28px 20px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;}
 .dg-ft img{height:20px;width:auto;}
 .dg-ft a{color:var(--brand);font-weight:600;text-decoration:none;}
+.dg-ft .tx{flex:1 1 420px;line-height:1.75;}
+.dg-ft .lk{display:flex;flex-wrap:wrap;gap:4px 18px;}
+.dg-ft .pv{color:var(--ink);font-weight:800;}
+
+/* 계산서 아래 상담 버튼, 맨 아래 이용 안내 */
+.dg-ask{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:16px 22px 20px;border-top:1px solid var(--rule-soft);}
+.dg-ask p{grid-column:1/-1;margin:0;font-size:14.5px;font-weight:700;}
+.dg-ask a{display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:8px 10px;border-radius:10px;font-size:15px;font-weight:700;text-decoration:none;color:var(--brand);background:#fff;border:1px solid var(--rule);white-space:nowrap;font-variant-numeric:tabular-nums;}
+.dg-ask a.k{background:#FEE500;border-color:#FEE500;color:#191919;}
+.dg-ask svg{width:17px;height:17px;flex:none;}
+@media (max-width:400px){.dg-ask{grid-template-columns:1fr;}}
+.wrap > .disclaimer{max-width:none;margin:28px 0 0;}
+.wrap > .disclaimer.pre{margin:0 0 28px;}
