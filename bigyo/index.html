@@ -754,7 +754,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       row('순이익', P, P, '대표 급여 주기 전') +
       row('대표 급여', null, S) +
       row('종합소득세', a.tax, null, '사업소득') +
-      row('법인세', null, c.tax) +
+      row('법인세 과세표준', null, c.base, '순이익 − 대표 급여 − 회사 부담 보험료 ' + n0(er)) +
+      row('법인세', null, c.tax, (c.rate > (o.small ? .2 : .1) ? '최고 구간 ' : '') + '세율 ' + pct(c.rate) + ' + 지방소득세 ' + (c.rate * 100 / 10).toFixed(1).replace('.0', '') + '%') +
       row('대표 근로소득세', null, w.tax) +
       row('세금 소계', A.tax, C.tax, '', 'mid') +
       row('국민연금', A.ins.all.np, C.ins.all.np, '법인은 회사 + 대표') +
