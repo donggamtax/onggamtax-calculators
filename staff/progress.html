@@ -111,7 +111,7 @@ function api(action,data){
 }
 var $=function(s){return document.querySelector(s)};
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
-var S={lists:[],clients:[],people:[],cur:null,rows:{},own:"전체",stf:"전체",svf:"전체",err:"",msg:"",adding:false,confirmDel:false};
+var S={lists:[],clients:[],people:[],cur:null,rows:{},own:"전체",stf:"전체",svf:"전체",fyf:"전체",err:"",msg:"",adding:false,confirmDel:false};
 var G={a:null,f:null,drag:false,moved:false};
 var KIND={vat:"부가세",corp:"법인세",inc:"종합소득세",tax:"소득세/법인세 예측",biz:"사업장 현황신고",cal:"달력 발송대장"};
 var DEF_COLS=[["done","완료","check"],["fyn","신고여부","text"],["prio","우선순위","sel"],["type","구분","auto"],["svc","기장/신고","auto"],["name","상호","auto"],["owner","담당자","auto"],["diff","난도","sel"],["work","작업일","date"],["file","신고일","date"],["appr","결재완료","date"],["deliv","전달일","date"],["note","특이사항","text"],["mail","메일발송","date"],["fee","수수료","num"],["paid","입금여부","date"],["tinv","세금계산서","date"]].map(function(c){return {k:c[0],l:c[1],t:c[2]}});
@@ -128,6 +128,9 @@ function sinkSimp(l){l=l||curList();return !!l&&l.kind==="vat"&&+l.ki===1}
 function isSunk(d){return sinkSimp()&&!!(d&&d.simp)}
 /* 신고여부: 'ㅇ'(o, ○)만 신고할 개수로 센다. 리스트에 신고여부를 하나도 안 적었으면 예전처럼 전부 센다 */
 function fynYes(v){return /^(ㅇ|o|O|○|◯)$/.test(String(v||"").trim())}
+function fynNo(v){return /^[xX×✕✗ⅹ]$/.test(String(v||"").trim())}
+/* 신고여부 ㅇ/x 필터: 부가세·종합소득세 신고리스트에만 둔다 */
+function hasFynFilter(){var l=curList();return !!l&&(l.kind==="vat"||l.kind==="inc")}
 function fynUsed(ds){return ds.some(function(d){return d&&String(d.fyn||"").trim()!==""})}
 function counted(rows){
   if(sinkSimp())rows=rows.filter(function(r){return !r.d.simp});
@@ -473,6 +476,7 @@ function drawList(){
   h+='<div class="panel"><div class="row">'+owners.map(function(o){return '<button class="chip" data-own="'+esc(o)+'" aria-pressed="'+(S.own===o)+'">'+esc(o)+'</button>'}).join("")+
      '<span class="sub">|</span>'+["전체","미완료","완료"].map(function(o){return '<button class="chip" data-stf="'+o+'" aria-pressed="'+(S.stf===o)+'">'+o+'</button>'}).join("")+
      (cols().some(function(c){return c.k==="svc"})?'<span class="sub">|</span>'+[["전체","기장+신고"],["기장","기장만"],["신고","신고만"]].map(function(o){return '<button class="chip" data-svf="'+o[0]+'" aria-pressed="'+(S.svf===o[0])+'">'+o[1]+'</button>'}).join(""):'')+
+     (hasFynFilter()?'<span class="sub">|</span>'+[["전체","신고여부 전체"],["ㅇ","신고 ㅇ"],["x","신고 x"]].map(function(o){return '<button class="chip" data-fyf="'+o[0]+'" aria-pressed="'+(S.fyf===o[0])+'">'+o[1]+'</button>'}).join(""):'')+
      '<span class="sub">'+shown.length+'곳'+(sinkSimp()&&shown.some(function(r){return r.d.simp})?'(간이 '+shown.filter(function(r){return r.d.simp}).length+'곳은 신고 대상 아님)':'')+(isAdmin()?(isVat()?' · 당기수수료 합계 '+feeSum(shown,"fee")+'원 · 전기수수료 합계 '+feeSum(shown,"pfee")+'원':' · 수수료 합계 '+feeSum(shown,"fee")+'원'):'')+'</span></div>';
   h+='<div class="scroll"><table class="tb" style="width:'+tableW()+'px"><colgroup>'+cols().map(function(c){return '<col style="width:'+cw(c)+'px">'}).join("")+'<col style="width:66px"></colgroup><thead><tr>'+cols().map(function(c){var on=S.sort&&S.sort.k===c.k,b='<button class="srt" data-sort="'+c.k+'" title="누를 때마다 오름차순/내림차순">'+esc(c.l)+'<span>'+(on?(S.sort.dir>0?" ▲":" ▼"):"")+'</span></button>';var rz='<span class="rz" data-rz="'+c.k+'" title="끌어서 너비 조절"></span>';return c.k==="done"?'<th><label class="alld" title="보이는 업체 전체 체크/해제"><input type="checkbox" id="alldone"'+(shown.length&&shown.every(function(r){return r.d.done})?" checked":"")+' aria-label="전체 완료 체크"></label>'+b+rz+'</th>':'<th>'+b+rz+'</th>'}).join("")+'<th></th></tr></thead><tbody>'+
     (shown.length?shown.map(function(r){return '<tr data-id="'+r.c.id+'" class="'+rowCls(r.d)+'"'+(isSunk(r.d)?' title="간이과세자: 1기 확정 신고 대상이 아니어서 맨 아래에 흐리게 둡니다"':'')+'>'+cols().map(function(c,ci){return cell(r,c).replace("<td",'<td data-ci="'+ci+'" tabindex="-1"')}).join("")+'<td><button class="btn ghost sm" data-rm="'+r.c.id+'" title="이 신고리스트에서 빼기">빼기</button></td></tr>'}).join(""):'<tr><td colspan="'+(cols().length+1)+'" class="sub" style="padding:16px">해당하는 업체가 없습니다. 아래의 "엑셀에서 붙여넣기"로 업체를 넣어 주세요.</td></tr>')+
@@ -493,7 +497,7 @@ function say(t,bad){S.msg=t;var e=$("#st");if(e){e.textContent=t;e.className="st
 function refreshCounts(){var l=curList();if(!l)return;var m=S.rows[l.id]||{},ids=Object.keys(m).filter(function(i){return !(sinkSimp(l)&&m[i].simp)});if(fynUsed(ids.map(function(i){return m[i]})))ids=ids.filter(function(i){return fynYes(m[i].fyn)});l.n=ids.length;l.work=ids.filter(function(i){return m[i].work}).length;l.appr=ids.filter(function(i){return okA(m[i])}).length;l.deliv=ids.filter(function(i){return m[i].deliv}).length;l.ship=ids.filter(function(i){return m[i].ship}).length;l.cnt=ids.reduce(function(a,i){return a+(Number(m[i].cnt)||0)},0)}
 
 function openList(id){
-  S.cur=id;S.nedit=false;S.ndraft=null;S.own="전체";S.stf="전체";S.svf="전체";S.sort=null;S.xform=false;S.cw=null;G.a=G.f=null;S.err="";S.msg="";S.confirmDel=false;
+  S.cur=id;S.nedit=false;S.ndraft=null;S.own="전체";S.stf="전체";S.svf="전체";S.fyf="전체";S.sort=null;S.xform=false;S.cw=null;G.a=G.f=null;S.err="";S.msg="";S.confirmDel=false;
   $("#view").innerHTML='<p class="sub">불러오는 중입니다…</p>';
   loadRows(id).then(draw,function(e){S.err=e.message;draw()});
 }
@@ -527,6 +531,8 @@ function shownRows(){
   var rows=joined().filter(function(r){
     if(S.own!=="전체"&&(r.c.owner||"(미지정)")!==S.own)return false;
     if(S.svf!=="전체"&&svcOf(r)!==S.svf)return false;
+    if(S.fyf==="ㅇ"&&!fynYes(r.d.fyn))return false;
+    if(S.fyf==="x"&&!fynNo(r.d.fyn))return false;
     if(S.stf==="미완료")return !isDone(r.d);
     if(S.stf==="완료")return isDone(r.d);
     return true;
@@ -893,6 +899,7 @@ document.addEventListener("click",function(e){
   if((b=t.closest("[data-own]"))){S.own=b.dataset.own;return draw()}
   if((b=t.closest("[data-stf]"))){S.stf=b.dataset.stf;return draw()}
   if((b=t.closest("[data-svf]"))){S.svf=b.dataset.svf;return draw()}
+  if((b=t.closest("[data-fyf]"))){S.fyf=b.dataset.fyf;return draw()}
   if((b=t.closest("[data-rm]"))){
     if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="한 번 더";return}
     var id=b.dataset.rm;b.disabled=true;
