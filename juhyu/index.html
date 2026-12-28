@@ -567,6 +567,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       el.value = v.slice(0, 6);
     });
   });
+  // 2027년 1월 1일부터는 2027년 최저임금을 기본으로 고름
+  if(new Date() >= new Date(2027, 0, 1)) form.querySelectorAll('input[name=year]').forEach(r => { r.defaultChecked = r.checked = r.value === '2027'; });
   const year = () => form.querySelector('input[name=year]:checked').value;
   const mode = () => form.querySelector('input[name=mode]:checked').value;
   $('fillMin').addEventListener('click', () => { setMoney($('wage'), String(MIN[year()])); render(); });
