@@ -650,7 +650,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
           <div class="field full"><label class="check"><input type="checkbox" id="q-adj"><span>조정대상지역에 있음<small>서울 전역과 경기 일부 지역이 해당됩니다.</small></span></label></div>
           <div class="field full"><label class="check"><input type="checkbox" id="q-big"><span>전용면적 85㎡ 초과<small>85㎡ 이하 주택은 농어촌특별세가 비과세됩니다.</small></span></label></div>
           <div class="field full" data-qshow="temp"><label class="check"><input type="checkbox" id="q-temp"><span>일시적 2주택에 해당함<small>종전 주택을 3년(2026년 10월 1일부터는 종전·신규 주택이 모두 조정대상지역이면 2년) 안에 처분하는 조건으로 1주택 세율이 적용됩니다.</small></span></label></div>
-          <div class="field full" data-qshow="buy"><label class="check"><input type="checkbox" id="q-cheap"><span>공시가격 1억 원 이하 주택<small>정비구역 등을 제외하면 다주택 중과에서 빠집니다.</small></span></label></div>
+          <div class="field full" data-qshow="buy"><label class="check"><input type="checkbox" id="q-cheap"><span>공시가격 1억 원(수도권 밖은 2억 원) 이하 주택<small>정비구역 등을 제외하면 다주택 중과에서 빠집니다.</small></span></label></div>
           <div class="field full" data-qshow="buy"><label class="check"><input type="checkbox" id="q-corp"><span>법인 명의로 취득<small>법인의 주택 유상취득은 주택 수와 관계없이 12%입니다.</small></span></label></div>
           <div class="field full" data-qshow="first"><label class="check"><input type="checkbox" id="q-first"><span>생애최초 주택 구입 감면<small>본인과 배우자 모두 주택 소유 이력이 없고, 본인이 살 목적으로 사는 12억 원 이하 주택이어야 합니다.</small></span></label></div>
           <div class="field full" data-qshow="first300"><label class="check"><input type="checkbox" id="q-first300"><span>소형 비아파트 또는 인구감소지역 주택<small>감면 한도가 200만 원에서 300만 원으로 늘어납니다.</small></span></label></div>
@@ -780,6 +780,8 @@ document.querySelectorAll('[data-date]').forEach(el => {
   /* ---------- 날짜 ---------- */
   const parseDate = v => window.parseYMD(v);
   function monthsBetween(a, b){
+    // 보유기간은 취득일을 넣어 셈(초일 산입). 양도일 다음 날까지의 개월 수와 같음
+    b = new Date(b.getFullYear(), b.getMonth(), b.getDate() + 1);
     let m = (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth());
     if(b.getDate() < a.getDate()) m--;
     return Math.max(0, m);
@@ -1301,7 +1303,7 @@ document.querySelectorAll('[data-date]').forEach(el => {
         eduAmt = Math.floor(tax * .1); eduLabel = '취득세의 10%';
         farmAmt = big ? Math.floor(1e-3 + price * .002) : 0; farmLabel = big ? '0.2%' : '85㎡ 이하 비과세';
         if(temp) notes.push('일시적 2주택으로 1주택 세율을 적용했습니다. 종전 주택을 3년(종전·신규 주택이 모두 조정대상지역이면 2년, 2026년 10월 1일 시행) 안에 팔지 않으면 중과세율과의 차액이 추징됩니다.');
-        if(cheap && count >= 2) notes.push('공시가격 1억 원 이하 주택이라 다주택 중과에서 제외했습니다.');
+        if(cheap && count >= 2) notes.push('공시가격 1억 원(수도권 밖은 2억 원) 이하 주택이라 다주택 중과에서 제외했습니다.');
         if(!adj && count === 2) notes.push('비조정대상지역 2주택은 중과 없이 표준세율이 적용됩니다.');
         // 생애최초 감면
         if($('q-first').checked && count === 1){
@@ -1415,7 +1417,7 @@ document.querySelectorAll('[data-date]').forEach(el => {
     {c: '지방세법 제11조 제1항 제8호', l: ['지방세법', '제11조'], s: '주택 유상취득: 6억 원 이하 1%, 6억~9억 원 (가액 × 2 ÷ 3억 − 3)%, 9억 원 초과 3%', when: {k: ['house', 'presale'], h: ['buy']}},
     {c: '지방세법 제13조의2', l: ['지방세법', '제13조의2'], s: '법인·다주택 중과(8%, 12%)와 조정대상지역 3억 원 이상 주택 증여 중과(12%)', when: {k: ['house', 'presale'], h: ['buy', 'gift']}},
     {c: '지방세법 제13조의3', l: ['지방세법', '제13조의3'], s: '주택 수 판단: 조합원입주권, 분양권, 주거용 오피스텔 포함', when: {k: ['house', 'presale'], h: ['buy']}},
-    {c: '지방세법 시행령 제28조의2', l: ['지방세법 시행령', '제28조의2'], s: '중과 제외 주택: 시가표준액 1억 원 이하 주택 등', when: {k: ['house', 'presale'], h: ['buy']}},
+    {c: '지방세법 시행령 제28조의2', l: ['지방세법 시행령', '제28조의2'], s: '중과 제외 주택: 시가표준액 1억 원(수도권 밖 2억 원) 이하 주택 등', when: {k: ['house', 'presale'], h: ['buy']}},
     {c: '지방세법 시행령 제28조의5', l: ['지방세법 시행령', '제28조의5'], s: '일시적 2주택: 종전 주택 3년(2026.10.1.부터 종전·신규 모두 조정대상지역이면 2년) 내 처분 시 1주택 세율', when: {k: ['house', 'presale'], h: ['buy']}},
     {c: '지방세법 시행령 제28조의6', l: ['지방세법 시행령', '제28조의6'], s: '증여 중과 제외: 1세대 1주택자의 배우자·직계존비속 증여 등', when: {k: ['house', 'presale'], h: ['gift']}},
     {c: '지방세특례제한법 제36조의3', l: ['지방세특례제한법', '제36조의3'], s: '생애최초 주택 구입 감면: 12억 원 이하, 200만 원 한도(소형 비아파트 등 300만 원)', when: {k: ['house', 'presale'], h: ['buy']}},
