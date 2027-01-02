@@ -428,7 +428,12 @@ $("#dlg").addEventListener("click",e=>{if(e.target.id==="dlg")closeHist()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#dlg").hidden)closeHist()});
 {const box=$("#common");if(store.get("auto.common")==="1")box.open=true;box.addEventListener("toggle",()=>{store.set("auto.common",box.open?"1":"0");if(box.open)box.querySelectorAll("textarea").forEach(autosize)})}
 /* 다른 직원이 고친 내용·작업 상태를 1분마다 다시 받아 온다 (화면을 보고 있고, 고치는 중이 아닐 때만) */
-setInterval(()=>{if(document.visibilityState==="visible"&&!busy&&!timers.size&&!document.activeElement.matches("textarea,input[type=text]"))load(true)},60000);
+/* 다른 메뉴를 보고 있으면(iframe이 숨겨져 있으면) 받지 않는다. 그동안에도 계속 부르면 다른 저장까지 느려진다 */
+const shown=()=>document.visibilityState==="visible"&&!(window.frameElement&&window.frameElement.hidden);
+let lastLoad=Date.now();
+window.staffShown=()=>{if(Date.now()-lastLoad>60000)tick()}; // 이 메뉴로 돌아오면 index.html이 부른다: 오래됐으면 바로 새로 받는다
+function tick(){if(shown()&&!busy&&!timers.size&&!document.activeElement.matches("textarea,input[type=text]")){lastLoad=Date.now();load(true)}}
+setInterval(tick,60000);
 window.staffPending=()=>!!(timers.size||busy); // 로그아웃할 때 index.html이 저장이 끝났는지 물어본다
 window.addEventListener("beforeunload",e=>{if(timers.size||busy){e.preventDefault();e.returnValue=""}});
 load();

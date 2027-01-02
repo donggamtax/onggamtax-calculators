@@ -57,7 +57,9 @@ function route(req) {
       throw fail("비밀번호가 맞지 않습니다.", 401);
     }
     const who = found[0];
-    return { token: signToken(p.SESSION_SECRET, who), hours: TOKEN_HOURS, user: who, people: PEOPLE };
+    const res = { token: signToken(p.SESSION_SECRET, who), hours: TOKEN_HOURS, user: who, people: PEOPLE };
+    if (req.boot) { try { res.boot = clientsLoad({ light: 1 }, who); } catch (e) {} } // 로그인하자마자 업체 목록이 보이게 함께 보낸다
+    return res;
   }
   if (action === "guide.list") return guideList(req, p); // 고객용 비밀 링크: 로그인 없이 키만 맞으면 공개 글만 내려준다
   if (action === "vat.info") return vatInfo(p); // 홈페이지 부가세 신고 접수(로그인 없음). Vat.gs
@@ -131,8 +133,9 @@ function findRow(sh, id) {
 }
 function withLock(fn) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
-  try { return fn(); } finally { lock.releaseLock(); }
+  try { lock.waitLock(15000); } catch (e) { throw fail("다른 저장이 끝나기를 기다리다 멈췄습니다. 잠시 후 다시 해 주세요.", 500); }
+  // 잠금을 풀기 전에 시트에 실제로 적히게 한다. 그러지 않으면 바로 다음 저장이 옛 내용을 읽고 덮어쓸 수 있다
+  try { return fn(); } finally { try { SpreadsheetApp.flush(); } finally { lock.releaseLock(); } }
 }
 
 
@@ -353,6 +356,27 @@ function prUpsert(listId, clientId, patch) {
   sh.getRange(row, 3, 1, 2).setValues([[JSON.stringify(d), now]]);
   return d;
 }
+// 여러 업체를 한꺼번에 고칠 때: 시트를 한 번 읽어 모두 고친 뒤 한 번에 적는다(업체마다 읽고 적으면 그동안 다른 사람의 저장이 모두 기다린다)
+function prBulk(listId) {
+  const sh = prSheet(), last = sh.getLastRow(), now = new Date().toISOString(), at = {}, add = [];
+  const rows = last < 2 ? [] : sh.getRange(2, 1, last - 1, 4).getValues();
+  let lo = -1, hi = -1;
+  rows.forEach((r, i) => { if (String(r[0]) === listId && at[Number(r[1])] === undefined) at[Number(r[1])] = { r: r, i: i }; });
+  return {
+    put: (cid, patch) => {
+      let t = at[cid];
+      if (!t) { t = at[cid] = { r: [listId, cid, "{}", now], i: -1 }; add.push(t.r); }
+      let d = {}; try { d = JSON.parse(String(t.r[2] || "{}")); } catch (e) {}
+      Object.keys(patch).forEach(k => { if (patch[k] === "") delete d[k]; else d[k] = patch[k]; });
+      t.r[2] = JSON.stringify(d); t.r[3] = now;
+      if (t.i >= 0) { if (lo < 0 || t.i < lo) lo = t.i; if (t.i > hi) hi = t.i; }
+    },
+    save: () => {
+      if (lo >= 0) sh.getRange(lo + 2, 3, hi - lo + 1, 2).setValues(rows.slice(lo, hi + 1).map(r => [r[2], r[3]]));
+      if (add.length) sh.getRange(sh.getLastRow() + 1, 1, add.length, 4).setValues(add);
+    },
+  };
+}
 function prCheckList(id) { if (!plRows().some(l => l.id === id)) throw fail("없는 신고리스트입니다. 새로고침해 주세요.", 404); }
 function progressSave(req, who) {
   const id = String(req.list || ""), cid = Math.round(Number(req.clientId));
@@ -408,7 +432,8 @@ function progressImport(req, who) {
   return withLock(() => {
     prCheckList(id);
     let n = 0;
-    items.forEach(it => { const cid = Math.round(Number(it && it.clientId)); if (cid !== 0 && cid === cid) { prUpsert(id, cid, prHide(prClean(it.data), who)); n++; } });
+    const bulk = prBulk(id);
+    items.forEach(it => { const cid = Math.round(Number(it && it.clientId)); if (cid !== 0 && cid === cid) { bulk.put(cid, prHide(prClean(it.data), who)); n++; } });
     if (extra.length) {
       const ex = prExtras(id), fees = prPrevFees(String(req.from || ""), id).byName;
       extra.forEach(it => {
@@ -420,9 +445,10 @@ function progressImport(req, who) {
         if (fees[key]) d.pfee = fees[key];
         if (it.type != null) d.xt = prClean({ xt: it.type }).xt;
         if (it.owner) d.xo = String(it.owner).trim().slice(0, 40);
-        prUpsert(id, cid, d); n++;
+        bulk.put(cid, d); n++;
       });
     }
+    bulk.save();
     return { saved: n };
   });
 }
@@ -889,10 +915,28 @@ function groupLabel(g) {
   return ({ vat: "부가세", inc: "소득세", corp: "법인세", tax: "세금예측" }[k[0]] || "기타") + (k[1] ? "(" + k[1] + ")" : "");
 }
 
-// 업체 목록·양식은 자주 읽고 드물게 바뀌므로 6시간 캐시한다. 업체/양식을 바꾸는 저장은 clCacheClear()로 비운다.
-const CL_CACHE_KEY = "cl_light_v1";
-const CL_LITE_KEY = "cl_lite_v1";
-function clCacheClear() { try { CacheService.getScriptCache().removeAll([CL_CACHE_KEY, CL_LITE_KEY]); } catch (e) {} }
+// 업체 목록·양식은 자주 읽고 드물게 바뀌므로 캐시한다. 업체/양식을 바꾸는 저장은 clCacheClear()로 비운다.
+// 캐시 한 칸은 100KB까지라 압축해서 넣는다(업체가 300곳을 넘으면 그대로는 들어가지 않는다).
+// CL_VER_KEY: 업체가 바뀔 때마다 새 값. 시트를 읽는 사이에 누가 고쳤으면 그때 읽은 것은 쓰지 않는다.
+const CL_CACHE_KEY = "cl_light_v2", CL_LITE_KEY = "cl_lite_v2", CL_VER_KEY = "cl_ver";
+const CL_LIGHT_SEC = 600, CL_LITE_SEC = 21600; // 시트에서 직접 고친 내용도 업체별 기장에는 10분 안에 보이게 한다
+function clCacheClear() {
+  try { SpreadsheetApp.flush(); const c = CacheService.getScriptCache(); c.put(CL_VER_KEY, String(Date.now()) + Math.random(), 21600); c.removeAll([CL_CACHE_KEY, CL_LITE_KEY]); } catch (e) {}
+}
+function clCached(key, sec, make) {
+  const c = CacheService.getScriptCache();
+  let ver = null;
+  try {
+    const got = c.getAll([key, CL_VER_KEY]); ver = String(got[CL_VER_KEY] || "");
+    if (got[key]) {
+      const o = JSON.parse(Utilities.ungzip(Utilities.newBlob(Utilities.base64Decode(got[key]), "application/x-gzip")).getDataAsString("UTF-8"));
+      if (o.ver === ver) return o.d;
+    }
+  } catch (e) {}
+  const d = make();
+  if (ver !== null) { try { c.put(key, Utilities.base64Encode(Utilities.gzip(Utilities.newBlob(JSON.stringify({ ver: ver, d: d }), "application/json")).getBytes()), sec); } catch (e) {} }
+  return d;
+}
 // 대표세무사 결재 체크는 스크립트 속성 APPROVERS(쉼표나 줄바꿈으로 이름 구분)에 적힌 사람만 바꿀 수 있다. 비어 있으면 제한하지 않는다.
 function canApprove(who) {
   const l = String(props().APPROVERS || "").split(/[,\n]/).map(s => s.trim()).filter(Boolean);
@@ -925,27 +969,16 @@ function clClientRows() {
   return rows;
 }
 function clientsLoadLite(who) {
-  let res = null;
-  try { const hit = CacheService.getScriptCache().get(CL_LITE_KEY); if (hit) res = JSON.parse(hit); } catch (e) {}
-  if (!res) {
-    const all = clClientRows();
-    res = { clients: all.map(r => {
-      const c = clRowToItem(r);
-      return { id: c.id, name: c.name, type: c.type, owner: c.owner, svc: c.svc, status: c.status, periods: { tf: c.periods && c.periods.tf ? 1 : 0 } };
-    }) };
-    try { CacheService.getScriptCache().put(CL_LITE_KEY, JSON.stringify(res), 21600); } catch (e) {}
-  }
+  const res = clCached(CL_LITE_KEY, CL_LITE_SEC, () => ({ clients: clClientRows().map(r => {
+    const c = clRowToItem(r);
+    return { id: c.id, name: c.name, type: c.type, owner: c.owner, svc: c.svc, status: c.status, periods: { tf: c.periods && c.periods.tf ? 1 : 0 } };
+  }) }));
   res.people = PEOPLE; res.approver = canApprove(who);
   return res;
 }
 function clientsLoad(req, who) {
   if (req && req.lite) return clientsLoadLite(who);
-  const light = !!(req && req.light);
-  if (light) {
-    try { const hit = CacheService.getScriptCache().get(CL_CACHE_KEY); if (hit) { const r = JSON.parse(hit); r.people = PEOPLE; r.approver = canApprove(who); return r; } } catch (e) {}
-  }
-  const res = clientsLoadRaw(req);
-  if (light) { try { const j = JSON.stringify(res); if (j.length < 90000) CacheService.getScriptCache().put(CL_CACHE_KEY, j, 21600); } catch (e) {} }
+  const res = req && req.light ? clCached(CL_CACHE_KEY, CL_LIGHT_SEC, () => clientsLoadRaw(req)) : clientsLoadRaw(req);
   res.people = PEOPLE;
   res.approver = canApprove(who);
   return res;
@@ -1010,6 +1043,8 @@ function clDataRowsFor(cd, idSet) {
     const r = runs[runs.length - 1];
     if (r && r[1] === i + 1) r[1] = i + 2; else runs.push([i + 2, i + 2]);
   });
+  // 여러 군데 흩어져 있으면 그 구간을 한 번에 읽고 골라낸다(한 군데씩 읽으면 그만큼 시트를 여러 번 오간다)
+  if (runs.length > 4) return cd.getRange(runs[0][0], 1, runs[runs.length - 1][1] - runs[0][0] + 1, CD_COLS.length).getValues().filter(r => idSet[Number(r[0])]);
   let rows = [];
   runs.forEach(r => { rows = rows.concat(cd.getRange(r[0], 1, r[1] - r[0] + 1, CD_COLS.length).getValues()); });
   return rows;

@@ -98,7 +98,12 @@ var API=(window.STAFF_API||"").replace(/\/$/,""),token=null;
 try{token=localStorage.getItem("staff.token")}catch(e){}
 function goLogin(){try{sessionStorage.removeItem("staff.clients.light");localStorage.removeItem("progress.boot.v1")}catch(e){}(window.top||window).location.href="index.html"}
 if(!token||Number(String(token).split(".")[0])<Date.now())goLogin();
+var WR=0; /* 저장 요청을 보내거나 끝날 때마다 늘어난다: 뒤에서 받은 내용이 그 사이 고친 것을 덮지 않게 한다 */
 function api(action,data){
+  if(/^progress\.(save|import|add|remove|cols|notes|sync)$/.test(action)){WR++;var up=function(){WR++},pr=api0(action,data);pr.then(up,up);return pr}
+  return api0(action,data);
+}
+function api0(action,data){
   if(!API)return Promise.reject(new Error("서버 주소가 설정되지 않았습니다."));
   var tries=/^(clients\.load|progress\.(lists|get|save))$/.test(action)?3:1,n=0;
   function go(){
@@ -204,8 +209,9 @@ function loadAll(){
   });
 }
 function loadRows(id){
-  return api("progress.get",{list:id}).then(function(r){var m={};(r.rows||[]).forEach(function(x){m[x.clientId]=x.data||{}});S.rows[id]=m});
+  return api("progress.get",{list:id}).then(function(r){S.rows[id]=toRows(r)});
 }
+function toRows(r){var m={};(r.rows||[]).forEach(function(x){m[x.clientId]=x.data||{}});return m}
 /* 날짜는 저장은 2026-01-01, 화면은 2026-1-1 로 보이고 입력한다 */
 function fmtD(iso){if(iso==="반려")return"반려";var m=String(iso||"").match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);return m?(+m[2])+"/"+(+m[3]):""}
 function fullD(iso){if(iso==="반려")return"반려";var m=String(iso||"").match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);return m?m[1]+"-"+(+m[2])+"-"+(+m[3]):""}
@@ -271,11 +277,12 @@ function copyFrom(src,dst,withCfg){
 }
 function copyMsg(r){return (r.from?r.from+"에서 ":"")+r.n+"곳을 불러왔습니다."+(r.skip.length?" 거래가 끝난 "+r.skip.length+"곳("+r.skip.slice(0,5).join(", ")+(r.skip.length>5?" 등":"")+")은 뺐습니다.":"")}
 function newForm(){
-  var y=new Date().getFullYear();
+  /* 부가세는 지금 신고할 차례인 기가 처음부터 골라져 있게 한다(1월은 지난해 2기 확정) */
+  var nw=new Date(),mo=nw.getMonth()+1,y=nw.getFullYear()-(mo===1?1:0),k2=mo===1||mo>=8,fix=mo===1||(mo>=5&&mo<=7)||mo>=11;
   return '<div class="row" style="padding:8px;border:1px solid var(--line);border-radius:8px">'+
     '<label>종류 <select id="nk"><option value="vat">부가세</option><option value="corp">법인세</option><option value="inc">종합소득세</option><option value="tax">소득세/법인세 예측</option><option value="biz">사업장 현황신고</option><option value="cal">달력 발송대장</option></select></label>'+
     '<label>연도 <input id="ny" type="number" value="'+y+'" min="2000" max="2100" style="width:84px"></label>'+
-    '<span id="nvat"><label>기 <select id="nki"><option>1</option><option selected>2</option></select></label> <label>구분 <select id="nsub"><option>예정</option><option>확정</option></select></label></span>'+
+    '<span id="nvat"><label>기 <select id="nki"><option'+(k2?"":" selected")+'>1</option><option'+(k2?" selected":"")+'>2</option></select></label> <label>구분 <select id="nsub"><option'+(fix?"":" selected")+'>예정</option><option'+(fix?" selected":"")+'>확정</option></select></label></span>'+
     '<span id="ncp" style="display:none"><label>업체 불러오기 <select id="ncs"></select></label></span>'+
     '<span id="nbz" style="display:none"><label><input type="checkbox" id="nbzc" checked> 면세사업자 모두 불러오기</label></span>'+
     '<button class="btn" id="mk">만들기</button><button class="btn ghost" id="mkno">취소</button>'+
@@ -517,10 +524,29 @@ function draw(){S.cur?drawList():drawLists()}
 function say(t,bad){S.msg=t;var e=$("#st");if(e){e.textContent=t;e.className="st"+(bad?" bad":"")}}
 function refreshCounts(){var l=curList();if(!l)return;var m=S.rows[l.id]||{},ids=Object.keys(m).filter(function(i){return !(sinkSimp(l)&&m[i].simp)});if(fynUsed(ids.map(function(i){return m[i]})))ids=ids.filter(function(i){return fynYes(m[i].fyn)});l.n=ids.length;l.work=ids.filter(function(i){return m[i].work}).length;l.appr=ids.filter(function(i){return okA(m[i])}).length;l.deliv=ids.filter(function(i){return m[i].deliv}).length;l.ship=ids.filter(function(i){return m[i].ship}).length;l.cnt=ids.reduce(function(a,i){return a+(Number(m[i].cnt)||0)},0)}
 
+/* 지난번에 연 신고리스트는 진도체크를 열 때 미리 받아 둔다 */
+var LASTK="progress.last",PF={};
+function prefetchLast(){var id=null;try{id=localStorage.getItem(LASTK)}catch(e){}if(id&&!PF[id]){var w=WR;PF[id]=api("progress.get",{list:id}).then(function(r){return w===WR?toRows(r):null});PF[id].catch(function(){})}}
+/* 한 번 본 리스트는 그 내용을 바로 보여 주고, 최신 내용은 뒤에서 받아 바뀐 것이 있을 때만 다시 그린다 */
+function refreshList(id){
+  var w=WR,before=JSON.stringify(S.rows[id]);
+  api("progress.get",{list:id}).then(function(r){
+    if(S.cur!==id)return;
+    var a=document.activeElement,typing=a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=="checkbox";
+    if(w!==WR||typing||S.nedit||S.edit||G.drag){setTimeout(function(){if(S.cur===id)refreshList(id)},15000);return}
+    var m=toRows(r);if(JSON.stringify(m)===before)return;
+    var st=$(".scroll"),y=st?st.scrollTop:0,x=st?st.scrollLeft:0;
+    S.rows[id]=m;refreshCounts();draw();st=$(".scroll");if(st){st.scrollTop=y;st.scrollLeft=x}
+  }).catch(function(){});
+}
 function openList(id){
+  try{localStorage.setItem(LASTK,id)}catch(e){}
   S.cur=id;S.nedit=false;S.ndraft=null;S.own="전체";S.stf="전체";S.svf="전체";S.fyf="전체";S.sort=null;S.xform=false;S.cw=null;G.a=G.f=null;S.err="";S.msg="";S.confirmDel=false;
+  if(S.rows[id]){draw();refreshList(id);return}
   $("#view").innerHTML='<p class="sub">불러오는 중입니다…</p>';
-  loadRows(id).then(draw,function(e){S.err=e.message;draw()});
+  var pf=PF[id];delete PF[id];
+  var show=function(){if(S.cur===id)draw()},fail=function(e){if(S.cur===id){S.err=e.message;draw()}};
+  (pf?pf.then(function(m){if(!m)return loadRows(id);S.rows[id]=m;},function(){return loadRows(id)}):loadRows(id)).then(show,fail);
 }
 function save(id,field,value,el){
   var m=S.rows[S.cur]||(S.rows[S.cur]={}),old=(m[id]||{})[field]||"",patch={};patch[field]=value;
@@ -993,6 +1019,7 @@ document.addEventListener("keydown",function(e){if(e.target.id==="ntx"&&e.key===
 (function(){
   var c=bootGet(),shown=false;
   if(c){try{applyAll(c.a,c.b);shown=true;draw()}catch(e){shown=false}}
+  prefetchLast();
   loadAll().then(function(){if(!shown||(!S.cur&&!S.adding))draw()},function(e){if(!shown)$("#view").innerHTML='<p class="err">'+esc(e.message)+'</p>'});
 })();
 })();

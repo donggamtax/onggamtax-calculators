@@ -187,7 +187,7 @@ function clearSession(){
   Object.keys(boards).forEach(k => delete boards[k]);
   $("#board").innerHTML = ""; PEOPLE = []; guideKey = null; leaveUrl = null; leaveSheet = "";
   try{ sessionStorage.removeItem("staff.clients.light"); }catch{}
-  store.set("progress.boot.v1", null);
+  store.set("progress.boot.v1", null); store.set("staff.eat.v1", null);
 }
 function logout(){ token = null; store.set("staff.token", null); clearSession(); showApp(false); }
 // 열어 둔 화면에 아직 저장되지 않은 내용이 있는지. 각 화면이 staffPending(남았는지)·staffFlush(지금 저장)를 내놓는다
@@ -220,7 +220,10 @@ $("#loginForm").addEventListener("submit", async e => {
   e.preventDefault();
   const btn = $("#loginBtn"), err = $("#loginErr"); btn.disabled = true; err.hidden = true;
   try{
-    const r = await api("login", { password: $("#pw").value });
+    const t0 = new URLSearchParams(location.search).get("tab") || store.get("staff.tab") || "clients";
+    const r = await api("login", { password: $("#pw").value, boot: t0 === "clients" ? 1 : undefined });
+    // 로그인 답에 함께 온 업체 목록을 넘겨 두면 업체별 기장이 기다리지 않고 바로 보인다(최신 내용은 뒤에서 다시 받는다)
+    if(r.boot) try{ sessionStorage.setItem("staff.clients.light", JSON.stringify({ ...r.boot, data: [] })); }catch{}
     token = r.token; store.set("staff.token", token); store.set("staff.who", r.user || ""); PEOPLE = r.people || []; $("#pw").value = ""; showApp(true);
   }catch(x){ err.textContent = x.message; err.hidden = false; }
   finally{ btn.disabled = false; }
@@ -256,27 +259,28 @@ function showTab(tab){
   ef.hidden = tab !== "eat";
   if(tab === "eat"){
     $("#boardView").hidden = true;
-    if(!ef.getAttribute("src")) ef.src = "eat.html?v=20270102b";
+    if(!ef.getAttribute("src")) ef.src = "eat.html?v=20270102c";
     return;
   }
   if(tab === "auto"){
     $("#boardView").hidden = true;
-    if(!af.getAttribute("src")) af.src = "auto.html?v=20261225a";
+    if(!af.getAttribute("src")) af.src = "auto.html?v=20270102a";
+    else try{ af.contentWindow.staffShown(); }catch{}
     return;
   }
   if(tab === "wh"){
     $("#boardView").hidden = true;
-    if(!wf.getAttribute("src")) wf.src = "withholding.html?v=20261130a";
+    if(!wf.getAttribute("src")) wf.src = "withholding.html?v=20270102a";
     return;
   }
   if(tab === "progress"){
     $("#boardView").hidden = true;
-    if(!pf.getAttribute("src")) pf.src = "progress.html?v=20261225a";
+    if(!pf.getAttribute("src")) pf.src = "progress.html?v=20270102a";
     return;
   }
   if(tab === "clients"){
     $("#boardView").hidden = true;
-    if(!fr.getAttribute("src")) fr.src = "clients.html?embed=1&v=20261225a";
+    if(!fr.getAttribute("src")) fr.src = "clients.html?embed=1&v=20270102a";
     return;
   }
   $("#boardView").hidden = false;
@@ -429,7 +433,7 @@ const LV_COLS = ["이름","연차기간 시작","연차기간 끝","발생연차
 function leaveTable(st){
   if(!st || !st.configured) return `<p class="hint">연차 현황 시트가 아직 연결되지 않았습니다. 관리자가 Apps Script 스크립트 속성에 LEAVE_SHEET_ID를 넣으면 여기에 표시됩니다.</p>`;
   const ix = LV_COLS.map(c => st.head.indexOf(c)), cols = LV_COLS.filter((c,i) => ix[i] >= 0), idx = ix.filter(i => i >= 0);
-  const live = st.rows.filter(r => { const j = st.head.indexOf("재직"); return j < 0 || r[j] !== "퇴직"; });
+  const live = st.rows.filter(r => { const j = st.head.indexOf("재직"); return j < 0 || !/^퇴(직|사)/.test(String(r[j]).trim()); });
   const num = c => /잔여/.test(c);
   return `<p class="hint">기준일 ${esc(st.asof || "-")} · 휴가대장 시트의 '연차현황' 탭 그대로입니다(승인 대기·예정 휴가 포함, 반려 제외).</p>
     <div style="overflow-x:auto"><table class="lvt"><thead><tr>${cols.map(c => `<th>${esc(c.replace("(올해)",""))}</th>`).join("")}</tr></thead>

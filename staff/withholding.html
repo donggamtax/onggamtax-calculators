@@ -168,7 +168,7 @@ function pct(a,b){return b?Math.round(a*100/b)+"%":"-"}
 /* ── 데이터 ── */
 function loadMonths(){return api("wh.months").then(r=>{S.months=(r.months||[]).sort((a,b)=>a.id<b.id?1:-1);S.canDelete=!!r.canDelete;S.skins=r.skins||{}})}
 function loadPeople(){return api("config").then(r=>{S.people=r.people||[]}).catch(()=>{})}
-function loadMonth(id){return api("wh.get",{month:id}).then(r=>{S.month=r.month;S.rows=(r.rows||[]).map(x=>({id:x.id,o:x.o,d:x.data||{}}))})}
+function loadMonth(id,pre){return (pre||api("wh.get",{month:id})).then(r=>{S.month=r.month;S.rows=(r.rows||[]).map(x=>({id:x.id,o:x.o,d:x.data||{}}))})}
 function cols(){return (S.month&&S.month.cols)||[]}
 function rowById(id){return S.rows.find(r=>r.id===id)}
 /* 담당자 순서: 표에 보이는 묶음 순서, 업체가 없는 직원은 뒤에 */
@@ -537,11 +537,11 @@ function exportXlsx(){
 }
 
 /* ── 열기 ── */
-function openMonth(id){
+function openMonth(id,pre){
   S.cur=id;S.month=null;S.rows=[];HIST.length=0;REDO.length=0;SEL=null;S.edit=false;S.nedit=false;S.ndraft=null;S.delAsk=false;S.rmAsk=null;S.err="";S.msg="";S.stf="전체";S.q="";
   store.set("wh.cur",id);
   $("#view").innerHTML='<p class="sub">불러오는 중입니다…</p>';
-  loadMonth(id).then(draw,e=>{S.err=e.message;S.cur=null;draw()});
+  loadMonth(id,pre).then(draw,e=>{S.err=e.message;S.cur=null;draw()});
 }
 function backToList(){S.cur=null;S.month=null;store.set("wh.cur",null);S.msg="";draw();loadMonths().then(()=>{if(!S.cur)draw()}).catch(()=>{})}
 
@@ -761,9 +761,10 @@ document.addEventListener("keydown",e=>{
 });
 
 /* 시작: 지난번에 보던 달이 있으면 바로 연다 */
+/* 그 달의 내용은 달 목록과 동시에 받는다(차례로 받으면 두 배로 기다린다) */
+const last=store.get("wh.cur"),pre=last?api("wh.get",{month:last}):null;if(pre)pre.catch(()=>{});
 Promise.all([loadMonths(),loadPeople()]).then(()=>{
-  const last=store.get("wh.cur");
-  if(last&&S.months.some(m=>m.id===last))openMonth(last);else draw();
+  if(last&&S.months.some(m=>m.id===last))openMonth(last,pre);else draw();
 },e=>{$("#view").innerHTML='<p class="err">'+esc(e.message)+'</p>'});
 })();
 </script>

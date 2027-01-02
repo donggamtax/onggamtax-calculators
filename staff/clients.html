@@ -626,6 +626,8 @@ function paperVat(id){
   h+='</table>'+signBox(P)+'<div class="sub" data-signnote style="text-align:right;margin-top:4px"></div></div>';
   return h.replace(/ placeholder="[^"]*"/g,"");
 }
+/* 회차 이름의 연도와 그 앞 연도("2026년" → 26년, 25년) */
+function yrPair(name){var y=yearOf(name);return [y,y-1].map(function(n){return String(n).slice(-2)+"년"})}
 /* ③ 종합소득세 신고 체크리스트 */
 function paperInc(id){
   var D=d(state.sel);
@@ -634,7 +636,7 @@ function paperInc(id){
   var h='<div class="paper" data-pid="'+id+'"><h2 class="ttl">'+esc(name)+' 종합소득세 신고 체크리스트</h2>'+
    '<table class="ht"><tr><th>일련번호</th><th>기장/신고</th><th>이름</th><th style="width:20%">거래처명</th><th>작성일</th><th>담당자</th><th>신고유형</th></tr><tr><td>'+inp(P+"no")+'</td><td>'+sel(P+"mode",["기장","신고"])+'</td><td>'+inp(P+"nm")+'</td><td>'+inp(P+"co","",CLIENTS.filter(function(x){return x.id===state.sel})[0].name)+'</td><td>'+inp(P+"date")+'</td><td>'+sel(P+"owner",PEOPLE)+'</td><td>'+inp(P+"kind")+'</td></tr></table>'+
    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px" class="two">'+
-   ["25년","24년"].map(function(y,i){return '<table class="ht"><tr><th>'+y+' 소득</th><th>'+y+' 부가율</th><th>'+y+' 조정료</th></tr><tr><td>'+nm(P+"i"+i)+'</td><td>'+inp(P+"r"+i)+'</td><td>'+nm(P+"f"+i)+'</td></tr></table>'}).join("")+'</div>'+
+   yrPair(name).map(function(y,i){return '<table class="ht"><tr><th>'+y+' 소득</th><th>'+y+' 부가율</th><th>'+y+' 조정료</th></tr><tr><td>'+nm(P+"i"+i)+'</td><td>'+inp(P+"r"+i)+'</td><td>'+nm(P+"f"+i)+'</td></tr></table>'}).join("")+'</div>'+
    '<div class="sub" style="text-align:right;margin-bottom:8px">*세금의 경우 기납부세액 포함. 소득의 경우 근로소득 등 모든 소득 포함</div>'+
    '<div class="count" data-prog="'+P+'" data-ids="'+ids.join(",")+'" style="text-align:right">'+n+' / '+total+' 체크</div>'+
    '<div class="box"><div class="bt" style="text-align:left;padding-left:8px">-memo-</div>'+ta(P+"memo")+'</div>'+
@@ -654,7 +656,7 @@ function paperCorp(id){
   var h='<div class="paper" data-pid="'+id+'"><div class="sub" style="margin-bottom:6px">*미래의 내가 보고 참고할 수 있도록 상세히 작성을 부탁드립니다.</div><h2 class="ttl">'+esc(name)+' 법인세 신고 체크리스트</h2>'+
    '<table class="ht"><tr><th style="width:42%">법인명</th><th>작성일</th><th>담당자</th></tr><tr><td>'+inp(P+"co","",CLIENTS.filter(function(x){return x.id===state.sel})[0].name)+'</td><td>'+inp(P+"date")+'</td><td>'+sel(P+"owner",PEOPLE)+'</td></tr></table>'+
    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px" class="two">'+
-   ["25년","24년"].map(function(y,i){return '<table class="ht"><tr><th>'+y+' 매출</th><th>'+y+' 법인세</th><th>'+y+' 조정료</th></tr><tr><td>'+nm(P+"s"+i)+'</td><td>'+nm(P+"t"+i)+'</td><td>'+nm(P+"f"+i)+'</td></tr></table>'}).join("")+'</div>'+
+   yrPair(name).map(function(y,i){return '<table class="ht"><tr><th>'+y+' 매출</th><th>'+y+' 법인세</th><th>'+y+' 조정료</th></tr><tr><td>'+nm(P+"s"+i)+'</td><td>'+nm(P+"t"+i)+'</td><td>'+nm(P+"f"+i)+'</td></tr></table>'}).join("")+'</div>'+
    '<div class="count" data-prog="'+P+'" data-ids="'+ids.join(",")+'" style="text-align:right">'+n+' / '+total+' 체크</div>'+
    '<table class="ht"><tr><th style="width:62px">구분</th><th>체크리스트</th><th style="width:46px">체크</th><th style="width:28%">비고</th></tr>';
   TPL.corp.forEach(function(g){
@@ -675,7 +677,7 @@ var DED_NAMES=["통합고용세액공제","창업감면","중소기업특별세�
 function calcTax(base,tbl){if(!(base>0))return 0;for(var i=0;i<tbl.length;i++){if(base<=tbl[i][0])return base*tbl[i][1]-tbl[i][2]}return 0}
 function nvk(P,k){var x=val(P+k);if(x===""||x==null)return null;if(String(x).trim()==="-")return 0;var n=Number(String(x).replace(/,/g,""));return isNaN(n)?null:n}
 function fmtI(n){return (Math.round(n)||0).toLocaleString("en-US")}
-function yearOf(name){var m=String(name).match(/\d{4}/);return m?+m[0]:2026}
+function yearOf(name){var m=String(name).match(/\d{4}/);return m?+m[0]:new Date().getFullYear()-1}
 /* 세액공제·감면 한 줄의 성격: 직접 바꾼 값(dk 종류, dm 최저한세 대상, dg 농특세 대상)이 없으면 항목명으로 정한 기본값 */
 function dedItem(P,i,isSME){
   var nm=val(P+"dn"+i,DED_NAMES[i]||""),df=TaxEngine.defaults(nm,isSME),f=function(s,def){var v=val(P+s+i);return v===""?def:v==="1"};
@@ -1315,7 +1317,11 @@ function api(action,data){
     return go();
   });
 }
-function defaultPeriods(){return {vps:[{id:"v1",name:"2026년 2기 예정"},{id:"v2",name:"2026년 1기 확정"}],ips:[{id:"i1",name:"2025년"}],cps:[{id:"c1",name:"2025년"}],tps:[{id:"t1",name:"2026년"}]}}
+/* 새 업체의 기본 회차: 오늘 날짜에서 신고할 차례인 기와 그 앞 확정. 소득세·법인세는 지난해, 예측은 올해 */
+function defaultPeriods(now){
+  var n=now||new Date(),m=n.getMonth()+1,y=n.getFullYear(),a=m===1?[y-1,2,"확정"]:m<=4?[y,1,"예정"]:m<=7?[y,1,"확정"]:m<=10?[y,2,"예정"]:[y,2,"확정"],b=a[1]===2?[a[0],1]:[a[0]-1,2];
+  return {vps:[{id:"v1",name:a[0]+"년 "+a[1]+"기 "+a[2]},{id:"v2",name:b[0]+"년 "+b[1]+"기 확정"}],ips:[{id:"i1",name:(y-1)+"년"}],cps:[{id:"c1",name:(y-1)+"년"}],tps:[{id:"t1",name:y+"년"}]};
+}
 function buildData(c,rows){
   var D={v:{},edits:[]},def=defaultPeriods(),per=(c&&c.periods)||{};
   ["vps","ips","cps","tps"].forEach(function(k){D[k]=Array.isArray(per[k])?per[k]:def[k]});
@@ -1352,6 +1358,7 @@ function diffClient(id){
   if(Object.keys(ps).length)item.patch=ps;
   return ch?{item:item,snap:cur}:null;
 }
+var failN={};
 function setSt(t,cls){var e=document.getElementById("syncst");if(e){e.textContent=t;e.className="syncst "+(cls||"")}}
 function touch(){if(!state.sel||!state.data[state.sel]||state.data[state.sel].lazy)return;pending[state.sel]=1;clearTimeout(timer);timer=setTimeout(flush,1500)}
 function flush(){
@@ -1360,12 +1367,16 @@ function flush(){
   var batch=[];
   Object.keys(pending).forEach(function(id){var df=diffClient(id);if(df)batch.push(df);else delete pending[id]});
   if(!batch.length){setSt("저장됨","ok");return Promise.resolve()}
-  batch=batch.slice(0,20);busy=true;setSt("저장 중…");
+  /* 저장에 실패한 업체가 있으면 한 곳씩 보낸다: 한 곳의 문제로 다른 업체까지 저장되지 않는 일을 막는다 */
+  batch.sort(function(a,b){return (failN[a.item.id]||0)-(failN[b.item.id]||0)});
+  batch=batch.slice(0,batch.some(function(b){return failN[b.item.id]})?1:20);busy=true;setSt("저장 중…");
   return api("clients.save",{items:batch.map(function(b){return b.item})}).then(function(r){
-    batch.forEach(function(b){saved[b.item.id]=b.snap;var c=clientById(b.item.id);if(c){c.by=r.by||ME;c.at=r.at;if(r.hist&&r.hist[b.item.id])c.hist=r.hist[b.item.id]}if(r.merged&&r.merged[b.item.id])applyMerged(b.item.id,b.snap,r.merged[b.item.id])});
+    batch.forEach(function(b){delete failN[b.item.id];saved[b.item.id]=b.snap;var c=clientById(b.item.id);if(c){c.by=r.by||ME;c.at=r.at;if(r.hist&&r.hist[b.item.id])c.hist=r.hist[b.item.id]}if(r.merged&&r.merged[b.item.id])applyMerged(b.item.id,b.snap,r.merged[b.item.id])});
     busy=false;setSt("저장됨 · "+hhmm(r.at),"ok");showLast();
     if(again||Object.keys(pending).length){again=false;timer=setTimeout(flush,300)}
-  }).catch(function(e){busy=false;setSt("저장하지 못했습니다: "+e.message+" — 다시 시도합니다","bad");timer=setTimeout(flush,6000)});
+  }).catch(function(e){
+    var many=batch.length>1,c0=clientById(batch[0].item.id);batch.forEach(function(b){failN[b.item.id]=(failN[b.item.id]||0)+1});
+    busy=false;setSt("저장하지 못했습니다"+(many||!c0?"":"("+c0.name+")")+": "+e.message+" 다시 시도합니다","bad");timer=setTimeout(flush,many?1000:6000)});
 }
 /* 저장할 때 서버가 합친 결과를 화면에 반영한다. 저장하는 사이에 내가 또 고친 칸은 내 값을 그대로 둔다 */
 function applyMerged(id,sent,groups){
@@ -1455,6 +1466,12 @@ function applyGet(id,r,lz){
 }
 /* 화면이 열린 뒤 뒤에서 내 담당 업체 자료만 30곳씩 미리 받아 둔다: 자주 여는 업체는 기다리지 않고,
    나머지 업체는 열 때 받는다(모든 직원이 전체 업체를 한꺼번에 받으면 서버가 붐벼 저장까지 느려진다) */
+/* 목록에서 업체 위에 마우스를 잠깐 올리면 그 업체 자료를 미리 받는다: 누를 때 기다리는 시간이 줄어든다 */
+var hovT=null;
+document.addEventListener("mouseover",function(e){
+  var b=e.target.closest&&e.target.closest("#cl [data-id]");clearTimeout(hovT);if(!b)return;
+  var id=+b.dataset.id;hovT=setTimeout(function(){var D=state.data[id];if(D&&D.lazy&&inflight<2)refreshClient(id)},150);
+});
 var bgOn=false,skip={};
 function bgPrefetch(){
   if(bgOn)return;bgOn=true;
@@ -1678,7 +1695,7 @@ function exportBook(){
   })})});
   sheets.push(["부가세",[vh].concat(vrows)]);
   // 4. 소득세
-  var irows=[],ih=BH.concat(["귀속연도","일련번호","기장/신고","이름","거래처명","작성일","담당자","신고유형","25년 소득","25년 부가율","25년 조정료","24년 소득","24년 부가율","24년 조정료"]);
+  var irows=[],ih=BH.concat(["귀속연도","일련번호","기장/신고","이름","거래처명","작성일","담당자","신고유형","당해 소득","당해 부가율","당해 조정료","직전 소득","직전 부가율","직전 조정료"]);
   TPL.inc.forEach(function(g){g.rows.forEach(function(r){ih.push(r.t,r.t+" 비고")})});
   ih.push("메모","결재 작성자","결재 대표세무사");
   CLIENTS.forEach(function(c){var D=state.data[c.id];if(!D)return;D.ips.forEach(function(p){inClient(c.id,function(){
@@ -1688,7 +1705,7 @@ function exportBook(){
   })})});
   sheets.push(["소득세",[ih].concat(irows)]);
   // 5. 법인세
-  var crows=[],ch=BH.concat(["사업연도","법인명","작성일","담당자","25년 매출","25년 법인세","25년 조정료","24년 매출","24년 법인세","24년 조정료"]);
+  var crows=[],ch=BH.concat(["사업연도","법인명","작성일","담당자","당해 매출","당해 법인세","당해 조정료","직전 매출","직전 법인세","직전 조정료"]);
   TPL.corp.forEach(function(g){g.rows.forEach(function(r){ch.push(r.t,r.t+" 비고")})});
   ch.push("MEMO, 특이사항 및 확인사항","결재 작성자","중간결재","결재 대표세무사");
   CLIENTS.forEach(function(c){var D=state.data[c.id];if(!D)return;D.cps.forEach(function(p){inClient(c.id,function(){

@@ -147,10 +147,15 @@ let db=DEMO?DEMO.items:[],me=DEMO?DEMO.people[0]:"",busy=false,ready=!!DEMO,key=
 try{if(DEMO){const o=JSON.parse(localStorage.getItem(KEY));if(o&&Array.isArray(o.db))db=o.db}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({db}));return true}catch(e){return false}};
 const src=p=>!p||p.startsWith("data:")?p:"https://drive.google.com/thumbnail?id="+encodeURIComponent(p)+"&sz=w1000";
-async function call(action,data){let j;
+let seq=0;
+// 지난번에 받은 목록을 이 브라우저에 두었다가 먼저 보여 준다. 로그아웃하면 지운다
+const BKEY="staff.eat.v1",WHO=(()=>{try{return localStorage.getItem("staff.who")||""}catch(e){return ""}})();
+const bootPut=j=>{try{localStorage.setItem(BKEY,JSON.stringify({who:WHO,people:j.people,me:j.me,items:j.items}))}catch(e){}};
+const bootGet=()=>{try{const o=JSON.parse(localStorage.getItem(BKEY));return o&&WHO&&o.who===WHO&&Array.isArray(o.items)&&Array.isArray(o.people)?o:null}catch(e){return null}};
+async function call(action,data){let j;const n=++seq;
  try{const c=new AbortController(),t=setTimeout(()=>c.abort(),45000);const q=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action,token,...data}),signal:c.signal});j=await q.json();clearTimeout(t)}
  catch(e){throw Error("서버에 연결하지 못했습니다. 인터넷을 확인하고 다시 해 주세요.")}
- if(j.status===401)throw Error("로그인을 확인하지 못했습니다. 로그아웃한 뒤 다시 로그인해 주세요.");if(j.error)throw Error(j.error);db=j.items;PEOPLE=j.people;me=j.me;ready=true;cols()}
+ if(j.status===401)throw Error("로그인을 확인하지 못했습니다. 로그아웃한 뒤 다시 로그인해 주세요.");if(j.error)throw Error(j.error);bootPut(j);if(n!==seq&&action==="eat.list")return;db=j.items;PEOPLE=j.people;me=j.me;ready=true;cols()}
 const avg=x=>{const a=Object.values(x.rates).map(v=>v.s);return a.length?a.reduce((p,c)=>p+c,0)/a.length:null};
 const stars=n=>`<span class="st" aria-hidden="true">★★★★★<i style="width:${n*20}%">★★★★★</i></span>`;
 let COLS=[];
@@ -232,7 +237,9 @@ $("head").onclick=e=>{const b=e.target.closest("[data-k]");if(!b)return;const k=
 $("rows").onclick=e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;if(d.rate)openRate(d.rate);else if(d.edit)openShop(d.edit);else if(d.big){const x=find(d.big),m=$("big").querySelector("img");m.src=src(x.photo);m.alt=x.name+" 사진";$("big").showModal()}};
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
 document.querySelectorAll("dialog").forEach(d=>d.addEventListener("cancel",e=>{if(busy)e.preventDefault()}));
-async function load(){$("add").disabled=true;$("count").textContent="불러오는 중입니다.";$("rows").innerHTML="";
+async function load(){const o=ready?null:bootGet();
+ if(o){db=o.items;PEOPLE=o.people;me=o.me;ready=true;cols();draw();try{await call("eat.list");draw()}catch(e){$("count").textContent+=" 최신 내용은 받지 못했습니다: "+e.message}return}
+ $("add").disabled=true;$("count").textContent="불러오는 중입니다.";$("rows").innerHTML="";
  try{await call("eat.list");draw();$("add").disabled=false}
  catch(e){$("count").textContent=e.message+" ";const b=document.createElement("button");b.className="link";b.type="button";b.textContent="다시 불러오기";b.onclick=load;$("count").append(b)}}
 cols();$("demo").hidden=!DEMO;window.staffPending=()=>busy;
