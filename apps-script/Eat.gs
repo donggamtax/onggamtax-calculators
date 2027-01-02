@@ -1,0 +1,139 @@
+// ── 식당리스트 (taxdg.com/eat/) ─────────────────────────────────────────────
+// 로그인 없이 주소를 아는 사람은 누구나 보고 적을 수 있다(대표님 결정). 대신 아래 장치를 둔다.
+//  - 삭제는 시트에서 지우지 않고 '삭제' 칸에 표시만 한다. 그 칸을 비우면 되살아난다.
+//  - 바꾼 내용은 '식당기록' 탭에 이전 값과 함께 남는다.
+//  - 한 시간에 바꿀 수 있는 횟수와 하루에 올릴 수 있는 사진 수에 한도가 있다.
+// 직원 명단은 스크립트 속성 STAFF_USERS의 이름을 그대로 쓴다. 명단에서 빠진 직원의 별점은 시트에는 남고 화면과 평균에서는 빠진다.
+
+const EAT_SHEET = "식당", EAT_HEAD = ["id", "식당", "음식종류", "가격대", "사진ID", "등록일시", "수정일시", "삭제"];
+const EAT_RSHEET = "식당별점", EAT_RHEAD = ["식당id", "직원", "별점", "평", "수정일시"];
+const EAT_LSHEET = "식당기록", EAT_LHEAD = ["일시", "내용", "고른 이름", "식당", "이전 값", "새 값"];
+const EAT_KINDS = ["한식", "고기", "중식", "일식", "양식", "분식", "아시안", "카페", "기타"];
+const EAT_PRICES = ["1만원 이하", "1만~2만원", "2만~3만원", "3만원 이상"];
+const EAT_SHORT_NAMES = false; // true: 성을 빼고 보여 준다, false: 전체 이름
+const EAT_MAX = 500, EAT_HOUR = 200, EAT_PHOTO_DAY = 40;
+
+function eatRoute(action, req) {
+  switch (action) {
+    case "eat.list": return eatList();
+    case "eat.rate": return eatRate(req);
+    case "eat.save": return eatSave(req);
+    case "eat.delete": return eatDelete(req);
+  }
+  throw fail("없는 요청입니다.", 404);
+}
+
+// 화면에 보일 이름 → 명단의 이름. 성을 뺐을 때 겹치는 사람은 전체 이름으로 보인다.
+function eatNames() {
+  const short = n => EAT_SHORT_NAMES && /^[가-힣]{3}$/.test(n) ? n.slice(1) : n, cnt = {}, map = {};
+  PEOPLE.forEach(n => { cnt[short(n)] = (cnt[short(n)] || 0) + 1; });
+  PEOPLE.forEach(n => { map[cnt[short(n)] > 1 ? n : short(n)] = n; });
+  return map;
+}
+function eatCell(v) { return /^[=+\-@']/.test(v) ? "'" + v : v; }
+function eatText(v) { return String(v == null ? "" : v).replace(/^'(?=[=+\-@'])/, ""); }
+function eatIn(v, n) { return String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, n); }
+function eatRows(name, head) {
+  const sh = progSheet(name, head), last = sh.getLastRow();
+  return last < 2 ? [] : sh.getRange(2, 1, last - 1, head.length).getValues();
+}
+// "1/2" 같은 글자가 날짜로 바뀌지 않게 글자 서식으로 적는다
+function eatPut(name, head, row, vals) {
+  const sh = progSheet(name, head);
+  sh.getRange(row || sh.getLastRow() + 1, 1, 1, head.length).setNumberFormat("@").setValues([vals.map(v => eatCell(String(v)))]);
+}
+function eatLog(what, who, shop, before, after) {
+  eatPut(EAT_LSHEET, EAT_LHEAD, 0, [Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd HH:mm:ss"), what, who, shop, before, after]);
+}
+function eatLimit(key, max, sec, msg) {
+  const c = CacheService.getScriptCache(), n = Number(c.get(key) || 0);
+  if (n >= max) throw fail(msg, 429);
+  c.put(key, String(n + 1), sec);
+}
+function eatCount() {
+  eatLimit("eat_h_" + Utilities.formatDate(new Date(), TZ, "yyyyMMddHH"), EAT_HOUR, 3700, "잠시 저장이 너무 많습니다. 조금 뒤에 다시 해 주세요.");
+}
+
+function eatList() {
+  const names = eatNames(), disp = {}, rates = {};
+  Object.keys(names).forEach(d => { disp[names[d]] = d; });
+  eatRows(EAT_RSHEET, EAT_RHEAD).forEach(r => {
+    const id = String(r[0]), d = disp[eatText(r[1])], s = Number(r[2]);
+    if (d && s >= 0.5 && s <= 5) (rates[id] = rates[id] || {})[d] = { s: s, t: eatText(r[3]) };
+  });
+  return {
+    people: Object.keys(names),
+    items: eatRows(EAT_SHEET, EAT_HEAD).filter(r => r[0] && !String(r[7])).map(r => ({
+      id: String(r[0]), name: eatText(r[1]), kind: String(r[2]), price: Math.max(0, EAT_PRICES.indexOf(String(r[3]))),
+      photo: String(r[4] || ""), rates: rates[String(r[0])] || {},
+    })),
+  };
+}
+function eatFind(id) {
+  const rows = eatRows(EAT_SHEET, EAT_HEAD);
+  for (let i = 0; i < rows.length; i++) if (String(rows[i][0]) === String(id || "") && !String(rows[i][7])) return { row: i + 2, v: rows[i] };
+  throw fail("이미 지워진 식당입니다. 새로고침해 주세요.", 404);
+}
+
+// s가 0이면 그 사람의 별점과 평을 지운다
+function eatRate(req) {
+  const names = eatNames(), d = String(req.who || "");
+  if (!Object.prototype.hasOwnProperty.call(names, d)) throw fail("이름을 먼저 골라 주세요.");
+  const who = names[d], s = Number(req.s), t = eatIn(req.t, 60);
+  if (!(s >= 0 && s <= 5 && s * 2 === Math.floor(s * 2))) throw fail("별점이 올바르지 않습니다.");
+  return withLock(() => {
+    const shop = eatFind(req.id), rows = eatRows(EAT_RSHEET, EAT_RHEAD);
+    eatCount();
+    let at = 0, before = "";
+    rows.forEach((r, i) => { if (String(r[0]) === String(req.id) && eatText(r[1]) === who) { at = i + 2; before = Number(r[2]) ? r[2] + " " + eatText(r[3]) : ""; } });
+    if (s || at) {
+      eatPut(EAT_RSHEET, EAT_RHEAD, at, [String(req.id), who, s || "", s ? t : "", new Date().toISOString()]);
+      eatLog(s ? "별점" : "별점 지움", who, eatText(shop.v[1]), before, s ? s + " " + t : "");
+    }
+    return eatList();
+  });
+}
+
+// photo: 보내지 않으면 그대로, ""이면 빼기, data:image/jpeg;base64,… 이면 새 사진
+function eatSave(req) {
+  const name = eatIn(req.name, 40), kind = String(req.kind || ""), price = EAT_PRICES[Number(req.price)];
+  if (!name) throw fail("식당 이름을 적어 주세요.");
+  if (EAT_KINDS.indexOf(kind) < 0 || !price) throw fail("음식 종류와 가격대를 골라 주세요.");
+  const key = s => s.replace(/\s/g, "");
+  return withLock(() => {
+    const cur = req.id ? eatFind(req.id) : null, live = eatRows(EAT_SHEET, EAT_HEAD).filter(r => r[0] && !String(r[7]));
+    if (live.some(r => (!cur || String(r[0]) !== String(req.id)) && key(eatText(r[1])) === key(name))) throw fail("이미 목록에 있는 식당입니다.");
+    if (!cur && live.length >= EAT_MAX) throw fail("식당이 너무 많습니다.");
+    eatCount();
+    const photo = req.photo === undefined ? (cur ? String(cur.v[4] || "") : "") : req.photo ? eatPhoto(req.photo) : "";
+    const now = new Date().toISOString(), id = cur ? String(req.id) : "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    eatPut(EAT_SHEET, EAT_HEAD, cur ? cur.row : 0, [id, name, kind, price, photo, cur ? iso(cur.v[5]) : now, cur ? now : "", ""]);
+    eatLog(cur ? "식당 고침" : "식당 추가", "", name, cur ? cur.v.slice(1, 5).map(eatText).join(" / ") : "", [name, kind, price, photo].join(" / "));
+    return eatList();
+  });
+}
+function eatDelete(req) {
+  return withLock(() => {
+    const cur = eatFind(req.id);
+    eatCount();
+    progSheet(EAT_SHEET, EAT_HEAD).getRange(cur.row, 8).setValue("삭제 " + Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd HH:mm"));
+    eatLog("식당 삭제", "", eatText(cur.v[1]), "", "되살리려면 '식당' 탭의 삭제 칸을 비우세요");
+    return eatList();
+  });
+}
+
+// 사진은 드라이브의 '동감_식당사진' 폴더에 링크 공유로 저장한다(화면을 로그인 없이 보기 때문). 빼거나 바꿔도 폴더에는 남는다.
+function eatPhoto(data) {
+  const m = String(data).match(/^data:image\/jpeg;base64,([A-Za-z0-9+\/=]+)$/);
+  if (!m || m[1].length > 1400000) throw fail("사진을 저장할 수 없습니다. 다른 사진으로 해 주세요.");
+  const bytes = Utilities.base64Decode(m[1]);
+  if ((bytes[0] & 255) !== 255 || (bytes[1] & 255) !== 216) throw fail("사진 파일이 올바르지 않습니다.");
+  eatLimit("eat_p_" + todayKst(), EAT_PHOTO_DAY, 21600, "오늘은 사진을 더 올릴 수 없습니다. 사진 없이 저장해 주세요.");
+  const sp = PropertiesService.getScriptProperties(), id = sp.getProperty("EAT_FOLDER");
+  let f = null;
+  if (id) { try { f = DriveApp.getFolderById(id); } catch (e) {} }
+  if (!f) { f = DriveApp.createFolder("동감_식당사진"); sp.setProperty("EAT_FOLDER", f.getId()); }
+  const file = f.createFile(Utilities.newBlob(bytes, "image/jpeg", "eat-" + Date.now() + ".jpg"));
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return file.getId();
+}

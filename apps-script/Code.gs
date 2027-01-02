@@ -62,6 +62,7 @@ function route(req) {
   if (action === "guide.list") return guideList(req, p); // 고객용 비밀 링크: 로그인 없이 키만 맞으면 공개 글만 내려준다
   if (action === "vat.info") return vatInfo(p); // 홈페이지 부가세 신고 접수(로그인 없음). Vat.gs
   if (action === "vat.submit") return vatSubmit(req, p);
+  if (action.indexOf("eat.") === 0) return eatRoute(action, req); // 식당리스트(로그인 없음). Eat.gs
   const session = checkToken(req.token, p.SESSION_SECRET);
   if (!session) throw fail("다시 로그인해 주세요.", 401);
   const who = session.user;
