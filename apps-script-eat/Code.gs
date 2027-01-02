@@ -11,7 +11,6 @@ const EAT_SHEET = "식당", EAT_HEAD = ["id", "식당", "음식종류", "가격�
 const EAT_RSHEET = "식당별점", EAT_RHEAD = ["식당id", "직원", "별점", "평", "수정일시"];
 const EAT_LSHEET = "식당기록", EAT_LHEAD = ["일시", "내용", "직원", "식당", "이전 값", "새 값"];
 const EAT_KINDS = ["한식", "고기", "중식", "일식", "양식", "분식", "아시안", "카페", "기타"];
-const EAT_PRICES = ["1만원 이하", "1만~2만원", "2만~3만원", "3만원 이상"];
 const EAT_PSHEET = "직원", EAT_PHEAD = ["이름"];
 const TZ = "Asia/Seoul";
 const EAT_MAX = 500, EAT_HOUR = 200, EAT_PHOTO_DAY = 40;
@@ -118,10 +117,15 @@ function eatList(who) {
   return {
     people: people, me: who,
     items: eatRows(EAT_SHEET, EAT_HEAD).filter(r => r[0] && !String(r[8])).map(r => ({
-      id: String(r[0]), name: eatText(r[1]), kind: String(r[2]), price: Math.max(0, EAT_PRICES.indexOf(String(r[3]))),
+      id: String(r[0]), name: eatText(r[1]), kind: String(r[2]), price: eatPrice(r[3]),
       photo: String(r[4] || ""), client: !!String(r[5]), rates: rates[String(r[0])] || {},
     })),
   };
+}
+// 가격대는 만원 단위 숫자(1.1 = 11,000원). 비었거나 숫자가 아니면 null
+function eatPrice(v) {
+  const s = String(v == null ? "" : v).trim(), n = Number(s);
+  return s && n > 0 && n <= 100 ? Math.round(n * 100) / 100 : null;
 }
 function eatFind(id) {
   const rows = eatRows(EAT_SHEET, EAT_HEAD);
@@ -148,9 +152,10 @@ function eatRate(req, who) {
 
 // photo: 보내지 않으면 그대로, ""이면 빼기, data:image/jpeg;base64,… 이면 새 사진
 function eatSave(req, who) {
-  const name = eatIn(req.name, 40), kind = String(req.kind || ""), price = EAT_PRICES[Number(req.price)];
+  const name = eatIn(req.name, 40), kind = String(req.kind || ""), price = eatPrice(req.price);
   if (!name) throw fail("식당 이름을 적어 주세요.");
-  if (EAT_KINDS.indexOf(kind) < 0 || !price) throw fail("음식 종류와 가격대를 골라 주세요.");
+  if (kind && EAT_KINDS.indexOf(kind) < 0) throw fail("음식 종류가 올바르지 않습니다.");
+  if (price === null && String(req.price == null ? "" : req.price).trim()) throw fail("가격은 1.1처럼 만원 단위 숫자로 적어 주세요.");
   const key = s => s.replace(/\s/g, "");
   return withLock(() => {
     const cur = req.id ? eatFind(req.id) : null, live = eatRows(EAT_SHEET, EAT_HEAD).filter(r => r[0] && !String(r[8]));
@@ -160,8 +165,8 @@ function eatSave(req, who) {
     const photo = req.photo === undefined ? (cur ? String(cur.v[4] || "") : "") : req.photo ? eatPhoto(req.photo) : "";
     const client = (req.client === undefined ? cur && String(cur.v[5]) : req.client) ? "O" : "";
     const now = new Date().toISOString(), id = cur ? String(req.id) : "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    eatPut(EAT_SHEET, EAT_HEAD, cur ? cur.row : 0, [id, name, kind, price, photo, client, cur ? String(cur.v[6]) : now, cur ? now : "", ""]);
-    eatLog(cur ? "식당 고침" : "식당 추가", who, name, cur ? cur.v.slice(1, 6).map(eatText).join(" / ") : "", [name, kind, price, photo, client].join(" / "));
+    eatPut(EAT_SHEET, EAT_HEAD, cur ? cur.row : 0, [id, name, kind, price === null ? "" : price, photo, client, cur ? String(cur.v[6]) : now, cur ? now : "", ""]);
+    eatLog(cur ? "식당 고침" : "식당 추가", who, name, cur ? cur.v.slice(1, 6).map(eatText).join(" / ") : "", [name, kind, price === null ? "" : price, photo, client].join(" / "));
     return eatList(who);
   });
 }
