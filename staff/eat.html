@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>식당리스트 | 동감 세무회계</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{color-scheme:light;--paper:#F6F8F9;--sheet:#fff;--ink:#18232B;--muted:#5D6A73;--rule:#D9E0E4;--soft:#EAEEF1;--brand:#3D5F70;--deep:#2C4756;--tint:#EAF1F4;--star:#E29A00;--off:#D3DADE;--red:#B23A2E}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:light;background:var(--paper);color:var(--ink);font:16px/1.5 "Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.in{max-width:1240px;margin:0 auto;padding:0 20px}
+.me{display:flex;align-items:center;gap:8px;font-size:15px;white-space:nowrap}
+.demo{background:#FFF6DF;font-size:14px}.demo .in{padding-block:9px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}.demo span{flex:1 1 300px}
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px;padding-block:20px 16px}
+h1{font-size:28px;line-height:1.15;letter-spacing:-.03em;margin:0 0 6px}
+.top p{margin:0;color:var(--muted)}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--rule);background:#fff;font-weight:600}
+.btn:disabled{opacity:.55;cursor:default}.btn:hover{border-color:var(--brand)}
+.btn.main{background:var(--brand);border-color:var(--brand);color:#fff}.btn.main:hover{background:var(--deep)}
+.btn.del{color:var(--red);margin-right:auto}
+select,input[type=text],input[type=search],textarea{min-height:44px;font-size:16px;border:1px solid var(--rule);border-radius:10px;background:#fff;padding:8px 12px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;padding-bottom:16px}
+.bar input{flex:1 1 200px}
+table{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--rule);border-radius:14px}
+.scroll{overflow-x:auto;margin-bottom:40px}
+th{text-align:left;font-size:14px;font-weight:600;background:var(--tint);border-bottom:1px solid var(--rule);padding:0;white-space:nowrap}
+th:first-child{border-top-left-radius:13px}th:last-child{border-top-right-radius:13px}
+th button{width:100%;min-height:46px;border:0;background:none;text-align:left;padding:0 9px;font-weight:600}
+th button:hover{color:var(--brand);text-decoration:underline}
+th[aria-sort=ascending],th[aria-sort=descending]{background:var(--brand);color:#fff}
+th[aria-sort=ascending] button:hover,th[aria-sort=descending] button:hover{color:#fff}
+td{padding:14px 9px;border-bottom:1px solid var(--soft);vertical-align:top;font-size:15px}
+tr:last-child td{border-bottom:0}
+.avg{width:84px;min-width:84px;white-space:nowrap}.avg b{display:block;font-size:30px;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.avg small,.none{color:var(--muted);font-size:13px}
+td:first-child,th:first-child button{padding-left:14px}
+.avg small{display:block;margin-top:5px}
+.shop{display:flex;gap:12px;align-items:flex-start}
+.shop>button{border:0;background:none;padding:0;flex:none;border-radius:8px}
+.shop img{width:64px;height:64px;object-fit:cover;border-radius:8px;display:block}
+.nm{font-weight:700;font-size:17px;line-height:1.35}
+.cl{color:#2F6FB3;margin-right:3px}
+dialog label.chk{display:flex;align-items:center;gap:10px;min-height:44px;margin:12px 0 0;cursor:pointer}.chk input{width:22px;height:22px;accent-color:var(--brand)}
+.link{border:0;background:none;padding:4px 0;color:var(--muted);font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.link:hover{color:var(--brand)}
+.kind,.price{white-space:nowrap}
+.st{position:relative;display:inline-block;color:var(--off);letter-spacing:0;line-height:1;font-size:17px;white-space:nowrap;font-family:Arial,sans-serif}
+.st i{position:absolute;inset:0 auto 0 0;overflow:hidden;color:var(--star);font-style:normal}
+.n{font-weight:700;margin-left:5px;font-variant-numeric:tabular-nums}
+.say{margin:5px 0 0;line-height:1.45}
+.mine{display:block;width:100%;text-align:left;border:1px dashed #A9BBC5;border-radius:10px;background:#FAFCFD;padding:8px 6px;margin:-9px -7px;min-height:44px}
+.mine:hover{border-color:var(--brand);background:var(--tint)}
+.mine .add{color:var(--brand);font-weight:600}
+.shop-c{min-width:185px}.rate{width:14%;min-width:147px}
+.who{display:none}
+.empty{text-align:center;color:var(--muted);padding:40px 14px}
+dialog{border:0;border-radius:16px;padding:24px;width:min(460px,calc(100vw - 32px));color:var(--ink);box-shadow:0 24px 70px -20px rgba(24,35,43,.5)}
+dialog::backdrop{background:rgba(24,35,43,.5)}
+dialog h2{margin:0 0 16px;font-size:22px;line-height:1.3;letter-spacing:-.02em}
+dialog label{display:block;font-weight:600;font-size:15px;margin:14px 0 6px}
+dialog input[type=text],dialog select,dialog textarea{width:100%}
+.opt{font-weight:400;color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.act{display:flex;justify-content:flex-end;gap:8px;margin-top:22px;flex-wrap:wrap}
+.err{color:var(--red);font-size:14px;margin:10px 0 0;min-height:21px}
+.pick{position:relative;display:inline-block;font-size:54px}
+.pick .st{font-size:inherit;display:block}
+.pick div{position:absolute;inset:0;display:flex}
+.pick button{flex:1;border:0;background:none;padding:0;border-radius:4px}
+.pv{display:grid;gap:6px;justify-items:start}
+.pv output{font-size:20px;font-weight:700}
+.ph{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.ph img{width:84px;height:84px;object-fit:cover;border-radius:10px}
+.ph input{max-width:100%;font-size:15px}
+#big{width:auto;max-width:min(900px,calc(100vw - 32px));padding:12px}#big img{display:block;max-width:100%;max-height:75vh;border-radius:8px;margin-bottom:12px}
+[hidden]{display:none!important}
+@media(max-width:860px){
+ .scroll{overflow:visible}table,tbody{display:block;border:0;background:none}thead{display:none}
+ .avg{min-width:0}td:first-child{padding-left:0} tbody tr{display:grid;grid-template-columns:84px 1fr auto;background:#fff;border:1px solid var(--rule);border-radius:14px;margin-bottom:14px;padding:16px;column-gap:10px}
+ td{border:0;padding:0}.avg{width:auto;grid-row:1/3}.shop-c{grid-column:2/4}.kind,.price{margin-top:6px;color:var(--muted);font-size:14px}.kind{grid-column:2}
+ .shop-c{min-width:0}.rate{width:auto;min-width:0;grid-column:1/-1;display:grid;grid-template-columns:74px 1fr;gap:10px;padding-top:11px;margin-top:11px;border-top:1px solid var(--soft)}
+ .who{display:block;font-weight:600;font-size:14px}.mine{margin:-4px 0;padding-inline:10px}.empty{grid-column:1/-1;padding:24px 0}
+ .top .btn{width:100%}.bar select{flex:1 1 130px}.bar input{flex-basis:100%}
+}
+@media(max-width:400px){.pick{font-size:46px}.in{padding-inline:14px}}
+</style>
+</head>
+<body>
+<div class="demo" id="demo" hidden><div class="in"><span>시안입니다. 식당·별점·평은 모두 예시이고, 입력한 내용은 지금 쓰는 브라우저에만 저장됩니다. 실제 화면에서는 로그인한 직원으로 자동으로 정해집니다.</span><label class="me" for="me">나는 <select id="me"></select></label></div></div>
+<main class="in">
+  <div class="top">
+    <div><h1>식당리스트</h1><p id="count"></p></div>
+    <button class="btn main" id="add" type="button">식당 추가</button>
+  </div>
+  <div class="bar">
+    <input type="search" id="q" placeholder="식당 이름이나 평 검색" aria-label="검색">
+    <select id="fk" aria-label="음식 종류"></select>
+    <select id="fp" aria-label="가격대"></select>
+    <select id="sort" aria-label="정렬"></select>
+  </div>
+  <div class="scroll"><table><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table></div>
+</main>
+
+<dialog id="rd" aria-labelledby="rt"><form id="rf">
+  <h2 id="rt"></h2>
+  <div class="pv"><div class="pick" id="pick"></div><output id="pn"></output></div>
+  <label for="say">간단한 평 <span class="opt">(안 적어도 됩니다, 60자까지)</span></label>
+  <textarea id="say" rows="2" maxlength="60"></textarea>
+  <p class="err" id="re" role="alert"></p>
+  <div class="act"><button class="btn del" type="button" id="rdel">내 별점 지우기</button><button class="btn" type="button" data-close>취소</button><button class="btn main">저장</button></div>
+</form></dialog>
+
+<dialog id="sd" aria-labelledby="stt"><form id="sf">
+  <h2 id="stt"></h2>
+  <label for="name">식당 이름</label><input type="text" id="name" maxlength="40" autocomplete="off">
+  <div class="two"><div><label for="kind">음식 종류</label><select id="kind"></select></div><div><label for="price">가격대 <span class="opt">(1인)</span></label><select id="price"></select></div></div>
+  <label class="chk" for="client"><input type="checkbox" id="client">거래처 <span class="opt">(이름 앞에 별표 표시)</span></label>
+  <label for="photo">사진 <span class="opt">(없어도 됩니다)</span></label>
+  <div class="ph"><img id="pimg" alt="고른 사진" hidden><input type="file" id="photo" accept="image/*"><button class="link" type="button" id="pdel" hidden>사진 빼기</button></div>
+  <p class="err" id="se" role="alert"></p>
+  <div class="act"><button class="btn del" type="button" id="sdel">식당 삭제</button><button class="btn" type="button" data-close>취소</button><button class="btn main">저장</button></div>
+</form></dialog>
+<dialog id="big" aria-label="사진 크게 보기"><img alt=""><button class="btn" type="button" data-close>닫기</button></dialog>
+
+<script src="config.js?v=20270102a"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const KINDS=["한식","고기","중식","일식","양식","분식","아시안","카페","기타"];
+const PRICES=["1만원 이하","1만~2만원","2만~3만원","3만원 이상"];
+// 저장은 식당리스트 전용 구글 시트(apps-script-eat/Code.gs). 로그인은 직원 전용 페이지의 접속 토큰을 그대로 쓴다. EAT_DEMO는 시안에서만 넣는 예시 자료
+const DEMO=window.EAT_DEMO,API=DEMO?"":window.EAT_API||"";
+let PEOPLE=DEMO?DEMO.people:[],token="";
+const KEY="dg-eat-draft-3";
+const goLogin=()=>{(window.top||window).location.href="index.html"};
+if(!DEMO){try{token=localStorage.getItem("staff.token")||""}catch(e){}if(!(Number(token.split(".")[0])>Date.now()))goLogin()}
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+let db=DEMO?DEMO.items:[],me=DEMO?DEMO.people[0]:"",busy=false,ready=!!DEMO,key="avg",dir=-1,cur=null,star=0,photo="";
+try{if(DEMO){const o=JSON.parse(localStorage.getItem(KEY));if(o&&Array.isArray(o.db))db=o.db}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({db}));return true}catch(e){return false}};
+const src=p=>!p||p.startsWith("data:")?p:"https://drive.google.com/thumbnail?id="+encodeURIComponent(p)+"&sz=w1000";
+async function call(action,data){let j;
+ try{const c=new AbortController(),t=setTimeout(()=>c.abort(),45000);const q=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action,token,...data}),signal:c.signal});j=await q.json();clearTimeout(t)}
+ catch(e){throw Error("서버에 연결하지 못했습니다. 인터넷을 확인하고 다시 해 주세요.")}
+ if(j.status===401)throw Error("로그인을 확인하지 못했습니다. 로그아웃한 뒤 다시 로그인해 주세요.");if(j.error)throw Error(j.error);db=j.items;PEOPLE=j.people;me=j.me;ready=true;cols()}
+const avg=x=>{const a=Object.values(x.rates).map(v=>v.s);return a.length?a.reduce((p,c)=>p+c,0)/a.length:null};
+const stars=n=>`<span class="st" aria-hidden="true">★★★★★<i style="width:${n*20}%">★★★★★</i></span>`;
+let COLS=[];
+const firstDir=k=>k==="avg"||k.startsWith("p:")?-1:1;
+const val=(x,k)=>k==="avg"?avg(x):k.startsWith("p:")?x.rates[k.slice(2)]?.s??null:x[k];
+const opts=(a,f)=>a.map((t,i)=>`<option value="${f?f(t,i):i}">${esc(t)}</option>`).join("");
+
+$("fk").innerHTML='<option value="">모든 종류</option>'+opts(KINDS,t=>t);
+$("fp").innerHTML='<option value="">모든 가격대</option>'+opts(PRICES);
+$("kind").innerHTML=opts(KINDS,t=>t);$("price").innerHTML=opts(PRICES);
+function cols(){
+ if(ready&&!PEOPLE.includes(me))me="";
+ COLS=[["avg","평균"],["name","식당"],["kind","종류"],["price","가격대"],...PEOPLE.map(p=>["p:"+p,p])];
+ if(!COLS.some(c=>c[0]===key)){key="avg";dir=-1}
+ $("me").innerHTML='<option value="">이름 선택</option>'+PEOPLE.map(p=>`<option>${esc(p)}</option>`).join("");$("me").value=me;
+ $("sort").innerHTML=[["avg","평균"],...PEOPLE.map(p=>["p:"+p,p])].map(([k,t])=>`<option value="${esc(k)}|-1">${esc(t)} 별점 높은 순</option><option value="${esc(k)}|1">${esc(t)} 별점 낮은 순</option>`).join("")+'<option value="price|1">가격 낮은 순</option><option value="price|-1">가격 높은 순</option><option value="name|1">이름 가나다순</option><option value="name|-1">이름 역순</option><option value="kind|1">음식 종류순</option><option value="kind|-1">음식 종류 역순</option>';
+}
+
+function draw(){
+ const q=$("q").value.trim().toLowerCase(),fk=$("fk").value,fp=$("fp").value;
+ $("sort").value=key+"|"+dir;
+ $("head").innerHTML=COLS.map(([k,t])=>`<th scope="col" aria-sort="${k!==key?"none":dir>0?"ascending":"descending"}"><button type="button" data-k="${esc(k)}">${esc(t)}${k!==key?"":dir>0?" ▲":" ▼"}</button></th>`).join("");
+ const list=db.filter(x=>(!fk||x.kind===fk)&&(fp===""||x.price===+fp)&&(!q||[x.name,...Object.values(x.rates).map(v=>v.t)].join(" ").toLowerCase().includes(q)));
+ const cmp=(a,b,k,d)=>{const m=val(a,k),n=val(b,k);if(m===null||n===null)return(m===null)-(n===null);return d*(typeof m==="string"?m.localeCompare(n,"ko"):m-n)};
+ list.sort((a,b)=>cmp(a,b,key,dir)||cmp(a,b,"avg",-1)||a.name.localeCompare(b.name,"ko"));
+ $("count").textContent=(list.length===db.length?`식당 ${db.length}곳`:`식당 ${db.length}곳 중 ${list.length}곳`)+(me?". 점선 칸을 누르면 내 별점과 평을 적을 수 있습니다.":". 내 이름을 고르면 별점을 줄 수 있습니다.");
+ $("rows").innerHTML=list.map(x=>{const a=avg(x),c=Object.keys(x.rates).length;return `<tr>
+ <td class="avg">${a===null?'<span class="none">아직 없음</span>':`<b>${a.toFixed(1)}</b><small>${c}명 평가</small>`}</td>
+ <td class="shop-c"><div class="shop">${x.photo?`<button type="button" data-big="${esc(x.id)}" aria-label="${esc(x.name)} 사진 크게 보기"><img src="${esc(src(x.photo))}" alt="" loading="lazy"></button>`:""}<div><div class="nm">${x.client?'<span class="cl" role="img" aria-label="거래처" title="거래처">★</span>':""}${esc(x.name)}</div><button class="link" type="button" data-edit="${esc(x.id)}" aria-label="${esc(x.name)} 고치기">고치기</button></div></div></td>
+ <td class="kind">${esc(x.kind)}</td><td class="price">${PRICES[x.price]??""}</td>
+ ${PEOPLE.map(p=>{const v=x.rates[p],body=v?`${stars(v.s)}<span class="n">${v.s.toFixed(1)}</span>${v.t?`<p class="say">${esc(v.t)}</p>`:""}`:"";
+  return `<td class="rate"><span class="who">${esc(p)}</span>${p===me?`<button type="button" class="mine" data-rate="${esc(x.id)}">${body||'<span class="add">별점 주기</span>'}</button>`:`<div>${body||'<span class="none">아직 없음</span>'}</div>`}</td>`}).join("")}</tr>`}).join("")||`<tr><td class="empty" colspan="${COLS.length}">${db.length?"조건에 맞는 식당이 없습니다.":"아직 식당이 없습니다. 식당 추가를 눌러 첫 식당을 넣어 주세요."}</td></tr>`;
+}
+const find=id=>db.find(x=>x.id===id);
+function setStar(n){star=n;$("pick").querySelector("i").style.width=n*20+"%";$("pn").textContent=n?n.toFixed(1)+"점":"별점 선택"}
+$("pick").innerHTML=stars(0)+"<div>"+Array.from({length:10},(_,i)=>`<button type="button" data-s="${(i+1)/2}" aria-label="${(i+1)/2}점"></button>`).join("")+"</div>";
+$("pick").onclick=e=>{const b=e.target.closest("[data-s]");if(b){setStar(+b.dataset.s);$("re").textContent=""}};
+function openRate(id){cur=id;const x=find(id),v=x.rates[me];$("rt").textContent=`${x.name}, ${me}의 별점`;$("say").value=v?.t||"";$("re").textContent="";$("rdel").hidden=!v;setStar(v?.s||0);$("rd").showModal()}
+function setPhoto(p){photo=p;$("pimg").hidden=$("pdel").hidden=!p;if(p)$("pimg").src=src(p);else $("pimg").removeAttribute("src")}
+let asked=false;
+function openShop(id){cur=id;asked=false;const x=id?find(id):{name:"",kind:KINDS[0],price:0,photo:""};$("stt").textContent=id?"식당 고치기":"식당 추가";$("name").value=x.name;$("kind").value=x.kind;$("price").value=x.price;$("client").checked=!!x.client;$("photo").value="";$("se").textContent="";$("sdel").hidden=!id;$("sdel").textContent="식당 삭제";setPhoto(x.photo);$("sd").showModal()}
+async function commit(next,action,data,errEl,dlg){if(busy)return;errEl.textContent="";
+ if(API){busy=true;const b=dlg.querySelectorAll(".act button"),m=dlg.querySelector(".main");b.forEach(x=>x.disabled=true);m.textContent="저장 중";
+  try{await call(action,data);dlg.close();draw()}catch(e){errEl.textContent=e.message}finally{busy=false;b.forEach(x=>x.disabled=false);m.textContent="저장"}return}
+ const old=db;db=next;if(!save()){db=old;errEl.textContent="이 브라우저에 저장할 수 없습니다. 사진을 빼거나 다른 브라우저로 열어 주세요.";return}dlg.close();draw()}
+
+$("rf").onsubmit=e=>{e.preventDefault();if(!star){$("re").textContent="별점을 먼저 골라 주세요.";return}
+ commit(db.map(x=>x.id===cur?{...x,rates:{...x.rates,[me]:{s:star,t:$("say").value.trim()}}}:x),"eat.rate",{id:cur,s:star,t:$("say").value.trim()},$("re"),$("rd"))};
+$("rdel").onclick=()=>commit(db.map(x=>{if(x.id!==cur)return x;const rates={...x.rates};delete rates[me];return{...x,rates}}),"eat.rate",{id:cur,s:0},$("re"),$("rd"));
+$("sf").onsubmit=e=>{e.preventDefault();const name=$("name").value.trim();
+ if(!name){$("se").textContent="식당 이름을 적어 주세요.";$("name").focus();return}
+ if(db.some(x=>x.id!==cur&&x.name.replace(/\s/g,"")===name.replace(/\s/g,""))){$("se").textContent="이미 목록에 있는 식당입니다.";return}
+ const d={name,kind:$("kind").value,price:+$("price").value,client:$("client").checked,photo};
+ commit(cur?db.map(x=>x.id===cur?{...x,...d}:x):[...db,{id:"s"+Date.now().toString(36),rates:{},...d}],"eat.save",{id:cur||"",name,kind:d.kind,price:d.price,client:d.client,...(photo===(cur?find(cur)?.photo:"")?{}:{photo})},$("se"),$("sd"))};
+$("sdel").onclick=()=>{if(!asked){asked=true;$("sdel").textContent="정말 삭제";$("se").textContent="모든 직원의 별점과 평도 함께 지워집니다.";return}commit(db.filter(x=>x.id!==cur),"eat.delete",{id:cur},$("se"),$("sd"))};
+$("pdel").onclick=()=>{$("photo").value="";setPhoto("")};
+$("photo").onchange=async e=>{const f=e.target.files[0];if(!f)return;$("se").textContent="";const u=URL.createObjectURL(f);
+ try{const im=new Image();im.src=u;await im.decode();const k=Math.min(1,900/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement("canvas");c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);setPhoto(c.toDataURL("image/jpeg",.78))}
+ catch(err){$("se").textContent="이 사진은 열 수 없습니다. JPG나 PNG로 골라 주세요.";e.target.value=""}finally{URL.revokeObjectURL(u)}};
+$("add").onclick=()=>openShop(null);
+$("me").onchange=e=>{me=e.target.value;draw()};
+$("sort").onchange=e=>{const[k,d]=e.target.value.split("|");key=k;dir=+d;draw()};
+for(const i of["q","fk","fp"])$(i).oninput=draw;
+$("head").onclick=e=>{const b=e.target.closest("[data-k]");if(!b)return;const k=b.dataset.k;dir=k===key?-dir:firstDir(k);key=k;draw();$("head").querySelector(`[data-k="${k}"]`).focus()};
+$("rows").onclick=e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;if(d.rate)openRate(d.rate);else if(d.edit)openShop(d.edit);else if(d.big){const x=find(d.big),m=$("big").querySelector("img");m.src=src(x.photo);m.alt=x.name+" 사진";$("big").showModal()}};
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
+document.querySelectorAll("dialog").forEach(d=>d.addEventListener("cancel",e=>{if(busy)e.preventDefault()}));
+async function load(){$("add").disabled=true;$("count").textContent="불러오는 중입니다.";$("rows").innerHTML="";
+ try{await call("eat.list");draw();$("add").disabled=false}
+ catch(e){$("count").textContent=e.message+" ";const b=document.createElement("button");b.className="link";b.type="button";b.textContent="다시 불러오기";b.onclick=load;$("count").append(b)}}
+cols();$("demo").hidden=!DEMO;window.staffPending=()=>busy;
+if(DEMO)draw();else if(API)load();else{$("add").disabled=true;$("count").textContent="저장할 구글 시트가 아직 연결되지 않았습니다."}
+const hot=window.claude?.hot;
+const back=d=>{if(!d||!DEMO)return;$("q").value=d.q||"";$("fk").value=d.fk||"";$("fp").value=d.fp||"";if(d.key){key=d.key;dir=d.dir}draw();
+ if(d.rd&&find(d.cur)){openRate(d.cur);$("say").value=d.say;setStar(d.star)}else if(d.sd&&(!d.cur||find(d.cur))){openShop(d.cur);$("name").value=d.name;$("kind").value=d.kind;$("price").value=d.price;$("client").checked=!!d.client;setPhoto(d.photo)}};
+hot?.snapshot?.(()=>({q:$("q").value,fk:$("fk").value,fp:$("fp").value,key,dir,cur,star,rd:$("rd").open,sd:$("sd").open,say:$("say").value,name:$("name").value,kind:$("kind").value,price:$("price").value,client:$("client").checked,photo}));
+hot?.ready?hot.ready(back):back(hot?.data);
+}
+</script>
+</body>
+</html>

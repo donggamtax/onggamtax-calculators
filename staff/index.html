@@ -56,6 +56,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 #whFrame[hidden]{display:none}
 #autoFrame{display:block;width:100%;height:calc(100vh - 130px);min-height:560px;border:0;background:transparent}
 #autoFrame[hidden]{display:none}
+#eatFrame{display:block;width:100%;height:calc(100vh - 130px);min-height:560px;border:0;background:transparent}
+#eatFrame[hidden]{display:none}
 .err{color:var(--stamp);font-size:14px;font-weight:600}
 
 /* 본문 */
@@ -144,11 +146,13 @@ button,input,select,textarea{font:inherit;color:inherit}
   <button type="button" role="tab" data-tab="notice" aria-selected="false">공지·매뉴얼</button>
   <button type="button" role="tab" data-tab="leave" aria-selected="false">휴가 신청</button>
   <button type="button" role="tab" data-tab="vat" aria-selected="false">부가세 접수</button>
+  <button type="button" role="tab" data-tab="eat" aria-selected="false">식당리스트</button>
 </nav>
 
 <div class="cols one" id="boardView" hidden><div class="main" id="board"></div></div>
 <iframe id="clientsFrame" title="업체별 기장" allow="clipboard-write" hidden></iframe>
 <iframe id="whFrame" title="원천세" hidden></iframe>
+<iframe id="eatFrame" title="식당리스트" hidden></iframe>
 <iframe id="progressFrame" title="진도체크" hidden></iframe>
 <iframe id="autoFrame" title="자동분개" hidden></iframe>
 
@@ -175,8 +179,8 @@ async function api(action, data = {}){
 }
 
 // ── 로그인 ──
-function showApp(on){ $("#loginView").hidden = on; $("#tabs").hidden = !on; $("#logout").hidden = !on; $("#pwBtn").hidden = !on; $("#who").hidden = !on; if(on){ if(!PEOPLE.length) api("config").then(cf => { PEOPLE = cf.people || []; }).catch(() => {}); $("#who").textContent = store.get("staff.who") ? store.get("staff.who") + " 님" : ""; showTab(new URLSearchParams(location.search).get("tab") || store.get("staff.tab") || "clients"); } else { $("#boardView").hidden = true; $("#clientsFrame").hidden = true; $("#progressFrame").hidden = true; $("#whFrame").hidden = true; $("#autoFrame").hidden = true; } }
-const FRAMES = ["#clientsFrame", "#whFrame", "#progressFrame", "#autoFrame"];
+function showApp(on){ $("#loginView").hidden = on; $("#tabs").hidden = !on; $("#logout").hidden = !on; $("#pwBtn").hidden = !on; $("#who").hidden = !on; if(on){ if(!PEOPLE.length) api("config").then(cf => { PEOPLE = cf.people || []; }).catch(() => {}); $("#who").textContent = store.get("staff.who") ? store.get("staff.who") + " 님" : ""; showTab(new URLSearchParams(location.search).get("tab") || store.get("staff.tab") || "clients"); } else { $("#boardView").hidden = true; $("#clientsFrame").hidden = true; $("#progressFrame").hidden = true; $("#whFrame").hidden = true; $("#autoFrame").hidden = true; $("#eatFrame").hidden = true; } }
+const FRAMES = ["#clientsFrame", "#whFrame", "#progressFrame", "#autoFrame", "#eatFrame"];
 // 로그아웃하면 열어 둔 화면(iframe)을 새것으로 바꾼다. 그대로 두면 그 안에 앞사람의 로그인과 결재 권한이 남아 다음 사람이 앞사람 이름으로 저장하게 된다
 function clearSession(){
   FRAMES.forEach(s => { const f = $(s); if(!f.getAttribute("src")) return; const n = f.cloneNode(false); n.removeAttribute("src"); n.hidden = true; f.replaceWith(n); });
@@ -236,7 +240,7 @@ const boards = {}; // board → { items, q, cat, editing, open }
 const HIDDEN_TABS = ["tpl", "guide"]; // 숨겨 둔 메뉴. 주소(?tab=)나 마지막으로 본 탭으로도 열리지 않게 한다
 function showTab(tab){
   if(HIDDEN_TABS.includes(tab)) tab = "clients";
-  if(!BOARD_UI[tab] && tab !== "leave" && tab !== "vat" && tab !== "clients" && tab !== "progress" && tab !== "wh" && tab !== "auto") tab = "clients";
+  if(!BOARD_UI[tab] && tab !== "leave" && tab !== "vat" && tab !== "clients" && tab !== "progress" && tab !== "wh" && tab !== "auto" && tab !== "eat") tab = "clients";
   store.set("staff.tab", tab);
   document.querySelectorAll("#tabs [data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
   // 업체별 기장은 같은 화면 안에서 열고(처음 한 번만 불러옴), 다른 메뉴로 갔다 와도 입력 중이던 화면이 그대로 남는다
@@ -248,6 +252,13 @@ function showTab(tab){
   wf.hidden = tab !== "wh";
   const af = $("#autoFrame");
   af.hidden = tab !== "auto";
+  const ef = $("#eatFrame");
+  ef.hidden = tab !== "eat";
+  if(tab === "eat"){
+    $("#boardView").hidden = true;
+    if(!ef.getAttribute("src")) ef.src = "eat.html?v=20270102a";
+    return;
+  }
   if(tab === "auto"){
     $("#boardView").hidden = true;
     if(!af.getAttribute("src")) af.src = "auto.html?v=20261225a";
