@@ -1,7 +1,7 @@
 // 동감 세무회계 식당리스트 서버 (구글 Apps Script)
 // ── 식당리스트 (taxdg.com/staff/) ─────────────────────────────────────────────
 // 직원 전용 페이지(taxdg.com/staff/)의 '식당리스트' 메뉴가 쓴다. 직원 전용 로그인에서 받은 접속 토큰을 여기서도 확인하므로 로그인한 직원만 보고 적을 수 있다.
-// 그러려면 스크립트 속성 SESSION_SECRET에 직원 전용 스크립트와 똑같은 값을 넣어야 한다. 이 파일에는 비밀 값을 적지 않는다.
+// 확인은 기존 직원 전용 스크립트에 토큰을 보내 물어보는 방식이라, 비밀 값을 옮겨 적을 필요가 없다.
 //  - 삭제는 시트에서 지우지 않고 '삭제' 칸에 표시만 한다. 그 칸을 비우면 되살아난다.
 //  - 바꾼 내용은 '식당기록' 탭에 이전 값과 함께 남는다.
 //  - 한 시간에 바꿀 수 있는 횟수와 하루에 올릴 수 있는 사진 수에 한도가 있다.
@@ -48,17 +48,25 @@ function eatSheet(name, head) {
   return sh;
 }
 
-function eatHmac(secret, msg) {
-  return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(msg, secret, Utilities.Charset.UTF_8)).replace(/=+$/, "");
-}
-// 직원 전용 스크립트의 signToken과 같은 모양: 만료시각.직원이름(URL 인코딩).서명. 맞으면 이름, 아니면 ""
+// 직원 전용 웹 앱 주소(staff/config.js의 STAFF_API와 같은 값)
+const STAFF_URL = "https://script.google.com/macros/s/AKfycbwdn6FikYvbfJa82OQpGl18Q3dFzsw9qo96qkyzip37mnlLD3JqGsE40_mhygP9eHfjJw/exec";
+// 토큰 모양은 만료시각.직원이름(URL 인코딩).서명. 서명은 기존 스크립트만 확인할 수 있으므로 그쪽이 받아 준 토큰의 이름만 믿는다.
+// 한 번 확인한 토큰은 10분 동안 다시 묻지 않는다(퇴사자로 빠진 사람도 늦어도 10분 안에 막힌다).
 function eatWho(token) {
-  const secret = PropertiesService.getScriptProperties().getProperty("SESSION_SECRET"), a = String(token || "").split(".");
-  if (!secret) throw fail("식당리스트 스크립트 속성에 SESSION_SECRET이 아직 없습니다.", 503);
-  if (a.length !== 3 || !(Number(a[0]) > Date.now())) return "";
-  const x = eatHmac("cmp", a[2]), y = eatHmac("cmp", eatHmac(secret, a[0] + "." + a[1]));
-  if (x !== y) return "";
-  try { return decodeURIComponent(a[1]); } catch (e) { return ""; }
+  const a = String(token || "").split(".");
+  if (a.length !== 3 || a.join(".").length > 400 || !(Number(a[0]) > Date.now())) return "";
+  let name = "";
+  try { name = decodeURIComponent(a[1]); } catch (e) { return ""; }
+  const c = CacheService.getScriptCache(), key = "eat_t_" + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, a.join("."), Utilities.Charset.UTF_8));
+  if (c.get(key) === "1") return name;
+  let r = null;
+  try {
+    r = JSON.parse(UrlFetchApp.fetch(STAFF_URL, { method: "post", contentType: "text/plain;charset=utf-8", payload: JSON.stringify({ action: "config", token: a.join(".") }), muteHttpExceptions: true }).getContentText());
+  } catch (e) { console.error("login check: " + e); throw fail("로그인을 확인하지 못했습니다. 잠시 후 다시 해 주세요.", 503); }
+  if (r && r.status === 401) return "";
+  if (!r || r.error || !Array.isArray(r.people)) throw fail("로그인을 확인하지 못했습니다. 잠시 후 다시 해 주세요.", 503);
+  c.put(key, "1", 600);
+  return name;
 }
 
 function eatRoute(action, req) {
