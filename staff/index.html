@@ -264,7 +264,7 @@ function showTab(tab){
   }
   if(tab === "auto"){
     $("#boardView").hidden = true;
-    if(!af.getAttribute("src")) af.src = "auto.html?v=20270102a";
+    if(!af.getAttribute("src")) af.src = "auto.html?v=20270102b";
     else try{ af.contentWindow.staffShown(); }catch{}
     return;
   }
@@ -280,7 +280,7 @@ function showTab(tab){
   }
   if(tab === "clients"){
     $("#boardView").hidden = true;
-    if(!fr.getAttribute("src")) fr.src = "clients.html?embed=1&v=20270102a";
+    if(!fr.getAttribute("src")) fr.src = "clients.html?embed=1&v=20270102b";
     return;
   }
   $("#boardView").hidden = false;
@@ -479,11 +479,17 @@ async function drawVat(){
     <textarea id="vatEvent" class="field" rows="3" maxlength="1000" style="width:100%;font:inherit">${esc(r.event)}</textarea>
     <div class="row" style="margin-top:10px"><button class="btn" id="vatSave" type="button">문구 저장</button> <span class="hint" id="vatMsg"></span></div>
     <h2 style="font-size:16px;margin:24px 0 6px">들어온 접수 (최근순, 전체 ${r.total}건)</h2>
-    ${r.sheetUrl ? `<p class="hint"><a href="${esc(r.sheetUrl)}" target="_blank" rel="noopener noreferrer">구글 시트에서 열기</a> · 처리 여부는 시트의 '처리' 칸에 적으세요.</p>` : ""}
+    ${r.sheetUrl ? `<p class="hint"><a href="${esc(r.sheetUrl)}" target="_blank" rel="noopener noreferrer">구글 시트에서 열기</a> · ${r.nums ? "'처리' 칸은 여기서 바로 적을 수 있고, 적은 뒤 다른 곳을 누르면 시트에 저장됩니다." : "처리 여부는 시트의 '처리' 칸에 적으세요."}</p>` : ""}
     ${r.rows.length ? `<div style="overflow-x:auto"><table class="lvt"><thead><tr>${cols.map(i => `<th>${esc(r.head[i])}</th>`).join("")}<th>${esc(r.head[8])}</th></tr></thead>
-      <tbody>${r.rows.map(row => `<tr>${cols.map(i => `<td${i===7?' style="white-space:pre-wrap;text-align:left;min-width:180px"':''}>${esc(row[i])}</td>`).join("")}<td>${esc(row[8])}</td></tr>`).join("")}</tbody></table></div>`
+      <tbody>${r.rows.map((row, n) => `<tr>${cols.map(i => `<td${i===7?' style="white-space:pre-wrap;text-align:left;min-width:180px"':''}>${esc(row[i])}</td>`).join("")}<td style="min-width:150px">${r.nums ? `<input class="field" data-vst="${n}" list="vatSt" maxlength="100" value="${esc(row[8])}" aria-label="${esc(row[2])} 처리 상태" style="width:100%;font:inherit;padding:4px 8px"><span class="hint" role="status"></span>` : esc(row[8])}</td></tr>`).join("")}</tbody></table></div><datalist id="vatSt"><option>확인</option><option>연락 완료</option><option>신고 완료</option></datalist>`
       : `<p class="hint">아직 들어온 접수가 없습니다.</p>`}
   </section>`;
+  el.querySelectorAll("[data-vst]").forEach(i => i.addEventListener("change", async () => {
+    const n = +i.dataset.vst, row = r.rows[n], m = i.nextElementSibling; i.disabled = true; m.textContent = "저장 중…";
+    try{ const x = await api("vat.status", { row: r.nums[n], when: row[0], biz: row[3], base: row[8], text: i.value }); row[8] = i.value = x.text; m.textContent = "저장했습니다."; }
+    catch(x){ m.textContent = x.message; }
+    finally{ i.disabled = false; }
+  }));
   $("#vatSave").addEventListener("click", async () => {
     const b = $("#vatSave"), m = $("#vatMsg"); b.disabled = true; m.textContent = "저장 중…";
     try{ await api("vat.settings", { promo: $("#vatPromo").value, event: $("#vatEvent").value }); m.textContent = "저장했습니다. 홈페이지에 바로 반영됩니다."; }

@@ -73,6 +73,7 @@ function route(req) {
     case "config": return staffConfig(p);
     case "vat.admin": return vatAdmin(p);
     case "vat.settings": return vatSettings(req);
+    case "vat.status": return vatStatus(req, who);
     case "password.change": return passwordChange(req, who, p);
     case "board.list": return boardList(req);
     case "board.save": return boardSave(req, who);
@@ -1235,10 +1236,19 @@ function clientsSave(req, who) {
         if (!GROUP_RE.test(g)) throw fail("저장할 수 없는 항목입니다.");
         const key = id + "|" + g, row = where[key], patch = it.patch && it.patch[g];
         let val = it.groups[g];
-        // 부가세 회차: 화면이 보낸 '고친 칸'만 지금 시트에 있는 내용에 합친다(다른 사람이 그 사이 저장한 결재·의견이 지워지지 않게)
-        if (patch && typeof patch === "object" && /^vat\|/.test(g)) {
+        // 화면이 보낸 '고친 칸'만 지금 시트에 있는 내용에 합친다(다른 사람이 그 사이 저장한 내용이 지워지지 않게)
+        if (patch && typeof patch === "object") {
           val = {}; try { val = JSON.parse(String(oldJsonOf(key) || "{}")); } catch (e) { throw fail("저장된 자료를 읽지 못했습니다. 새로고침해 주세요."); }
+          const before = Object.assign({}, val);
           Object.keys(patch).forEach(k => { const v = String(patch[k] == null ? "" : patch[k]); if (v === "") delete val[k]; else val[k] = v; });
+          // 세금예측의 줄 목록(쉼표로 이은 번호): 두 사람이 각각 더한 줄·뺀 줄을 모두 살린다
+          const ls = it.lists && it.lists[g] || {};
+          Object.keys(ls).forEach(k => {
+            const sp = v => String(v == null ? "" : v).split(",").filter(Boolean), old = sp(ls[k][0]), mine = sp(ls[k][1]), now = before[k] === undefined ? old : sp(before[k]);
+            const all = now.filter(x => old.indexOf(x) < 0 || mine.indexOf(x) >= 0).concat(mine.filter(x => old.indexOf(x) < 0 && now.indexOf(x) < 0));
+            val[k] = all.join(",") || (/\|dl$/.test(k) ? "," : ""); // 공제 줄은 비우면 기본 네 줄로 돌아가므로 "없음"을 쉼표로 적는다
+            if (val[k] === "") delete val[k];
+          });
           (merged[id] = merged[id] || {})[g] = val;
         }
         if (val === null || (val && !Object.keys(val).length)) { if (row) del.push(row); delete where[key]; changed.push(groupLabel(g) + " 삭제"); return; }

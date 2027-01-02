@@ -11,6 +11,7 @@ function autoRoute(action, req, who) {
     case "auto.history": return autoHistory(req);
     case "auto.jobAdd": return autoJobAdd(req, who);
     case "auto.jobRemove": return autoJobRemove(req, who);
+    case "auto.jobReset": return autoJobReset(req, who);
     case "auto.jobNext": return autoJobNext(req, who);
     case "auto.jobGet": return autoJobGet(req);
     case "auto.jobDone": return autoJobDone(req, who);
@@ -33,6 +34,8 @@ const AUTO_TASKS = ["전표", "인건비", "통장분개"];
 const AUTO_EMP = ["근로", "사업", "일용", "없음"];
 const AUTO_JOB_ST = ["대기", "진행중", "완료", "실패"];
 const AUTO_TEXT_MAX = 20000;
+const AUTO_STUCK_MS = 3600e3; // 진행중이 된 지 1시간이 넘으면 멈춘 것으로 본다
+function autoStuck(j) { const t = new Date(j.doneAt).getTime(); return j.status === "진행중" && !(Date.now() - t < AUTO_STUCK_MS); }
 
 function autoS(v, n) { return String(v == null ? "" : v).slice(0, n); }
 function autoNewId(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
@@ -205,7 +208,7 @@ function autoFireClaude() {
   try {
     const token = PropertiesService.getScriptProperties().getProperty("CLAUDE_ROUTINE_TOKEN");
     if (!token) return;
-    if (autoJobRows().some(j => j.status === "진행중" && Date.now() - new Date(j.doneAt).getTime() < 3600e3)) return; // 1시간 넘게 진행중이면 멈춘 것으로 본다
+    if (autoJobRows().some(j => j.status === "진행중" && !autoStuck(j))) return;
     const cache = CacheService.getScriptCache();
     if (cache.get("claudeFired")) return;
     const res = UrlFetchApp.fetch("https://api.anthropic.com/v1/claude_code/routines/" + CLAUDE_ROUTINE_ID + "/fire", {
@@ -217,15 +220,33 @@ function autoFireClaude() {
     else console.warn("Claude 실행 실패 " + res.getResponseCode() + " " + res.getContentText().slice(0, 300));
   } catch (e) { console.warn("Claude 실행 오류 " + e); }
 }
-// 대기 중인 작업 취소, 끝난 작업(완료·실패) 목록에서 지우기
+// 멈춘 작업(1시간 넘게 진행중)을 다시 대기로 돌린다
+function autoJobReset(req, who) {
+  const id = autoS(req.id, 40);
+  const out = withLock(() => {
+    const j = autoJobRows().filter(x => x.id === id)[0];
+    if (!j) throw fail("없는 작업입니다. 새로고침해 주세요.", 404);
+    if (!autoStuck(j)) throw fail("시작한 지 1시간이 지난 진행중 작업만 다시 요청할 수 있습니다.");
+    const sh = clSheet(AJ_SHEET, AJ_COLS);
+    sh.getRange(j.row, 5, 1, 1).setValues([["대기"]]);
+    sh.getRange(j.row, 8, 1, 3).setValues([["", "", ""]]);
+    autoLog([[new Date().toISOString(), who, "작업", id, j.name, "멈춘 작업 다시 요청", "", j.tasks.join("·")]]);
+    j.status = "대기"; j.doneBy = ""; j.doneAt = ""; j.message = "";
+    return { job: autoJobOut(j) };
+  });
+  autoFireClaude();
+  return out;
+}
+// 대기 중인 작업 취소, 끝난 작업(완료·실패)과 멈춘 작업을 목록에서 지우기
 function autoJobRemove(req, who) {
   const id = autoS(req.id, 40);
   return withLock(() => {
     const j = autoJobRows().filter(x => x.id === id)[0];
     if (!j) return { ok: true };
-    if (j.status === "진행중") throw fail("진행 중인 작업은 지울 수 없습니다.");
+    if (j.status === "진행중" && !autoStuck(j)) throw fail("진행 중인 작업은 시작한 지 1시간이 지나야 지울 수 있습니다.");
     clSheet(AJ_SHEET, AJ_COLS).deleteRow(j.row);
     if (j.status === "대기") autoLog([[new Date().toISOString(), who, "작업", id, j.name, "요청 취소", j.tasks.join("·"), ""]]);
+    if (j.status === "진행중") autoLog([[new Date().toISOString(), who, "작업", id, j.name, "멈춘 작업 삭제", j.tasks.join("·"), ""]]);
     return { ok: true };
   });
 }

@@ -94,9 +94,22 @@ function vatAdmin(p) {
   const rows = n ? sh.getRange(last - n + 1, 1, n, VAT_HEAD.length).getDisplayValues().reverse() : [];
   return {
     promo: String(p.VAT_PROMO || ""), event: String(p.VAT_EVENT || ""), period: vatPeriod(new Date()),
-    head: VAT_HEAD, rows: rows, total: Math.max(last - 1, 0),
+    head: VAT_HEAD, rows: rows, nums: rows.map((r, i) => last - i), total: Math.max(last - 1, 0),
     sheetUrl: ss ? ss.getUrl() + "#gid=" + sh.getSheetId() : "",
   };
+}
+// 직원: 접수 한 건의 '처리' 칸 고치기. 그 사이 시트에서 줄이 바뀌었으면 다른 손님의 칸에 적지 않도록 접수일시·사업자번호를 맞춰 본다
+function vatStatus(req, who) {
+  const row = Math.round(Number(req.row)), text = String(req.text == null ? "" : req.text).replace(/\s+/g, " ").trim().slice(0, 100);
+  return withLock(() => {
+    const sh = progSheet(VAT_SHEET, VAT_HEAD);
+    const cur = row >= 2 && row <= sh.getLastRow() ? sh.getRange(row, 1, 1, VAT_HEAD.length).getDisplayValues()[0] : null;
+    if (!cur || cur[0] !== String(req.when) || cur[3] !== String(req.biz)) throw fail("접수 목록이 바뀌었습니다. 이 메뉴를 다시 열어 주세요.", 409);
+    if (cur[8] !== String(req.base == null ? "" : req.base)) throw fail("다른 사람이 먼저 '" + (cur[8] || "빈칸") + "'(으)로 고쳤습니다. 이 메뉴를 다시 열어 확인해 주세요.", 409);
+    sh.getRange(row, 9).setValue(vatCell(text));
+    clLog(who, "", cur[2], "부가세 접수 처리: " + (cur[8] || "빈칸") + " → " + (text || "빈칸"));
+    return { text: text };
+  });
 }
 function vatSettings(req) {
   const promo = String(req.promo == null ? "" : req.promo).replace(/\r/g, "").trim().slice(0, 3000);

@@ -991,7 +991,7 @@ document.addEventListener("click",function(e){
   else if((t=e.target.closest("[data-dfx]"))){DFX[t.dataset.dfx]=!DFX[t.dataset.dfx];drawDetail()}
   else if((t=e.target.closest("[data-txadd],[data-txdel],[data-txshow]"))){var holder=t.closest(".paper[data-taxp]");if(holder){var TP=holder.dataset.taxp,V=D.v,LK={d:["dl","0,1,2,3"],b:["bl",""],x:["xl",""]};
     var gl=function(key,def){return (V[key]!==undefined?V[key]:def).split(",").filter(Boolean)};
-    if(t.dataset.txadd){var cf=LK[t.dataset.txadd],ls=gl(TP+cf[0],cf[1]),nx=ls.reduce(function(m,x){return Math.max(m,+x+1)},0);ls.push(String(nx));V[TP+cf[0]]=ls.join(",")}
+    if(t.dataset.txadd){var cf=LK[t.dataset.txadd],ls=gl(TP+cf[0],cf[1]),nx=ls.reduce(function(m,x){return Math.max(m,+x+1)},0)+Math.floor(Math.random()*900);/* 두 사람이 동시에 줄을 더해도 번호가 겹치지 않게 */ls.push(String(nx));V[TP+cf[0]]=ls.join(",")}
     else if(t.dataset.txshow){var sh=t.dataset.txshow;V[TP+"hid"]=gl(TP+"hid","").filter(function(x){return x!==sh}).join(",");if(OPT_ROWS.indexOf(sh)>=0){var ol=gl(TP+"opt","");if(ol.indexOf(sh)<0)ol.push(sh);V[TP+"opt"]=ol.join(",")}}
     else{var pp=t.dataset.txdel.split(":");
       if(pp[0]==="r"){if(OPT_ROWS.indexOf(pp[1])>=0)V[TP+"opt"]=gl(TP+"opt","").filter(function(x){return x!==pp[1]}).join(",");else{var hl=gl(TP+"hid","");if(hl.indexOf(pp[1])<0)hl.push(pp[1]);V[TP+"hid"]=hl.join(",")}}
@@ -1348,14 +1348,17 @@ function diffClient(id){
   Object.keys(cur.groups).forEach(function(g){if(cur.groups[g]!==old.groups[g]){gs[g]=cg[g];ch=true}});
   Object.keys(old.groups).forEach(function(g){if(!(g in cur.groups)){gs[g]=null;ch=true}});
   if(Object.keys(gs).length)item.groups=gs;
-  /* 부가세 회차는 고친 칸만 따로 알려 준다: 서버가 다른 사람이 그 사이 적은 내용(대표 결재·의견 등)에 합친다. 회차를 지운 경우는 통째로 지운다 */
-  var ps={};Object.keys(gs).forEach(function(g){
-    if(g.indexOf("vat|")!==0||!state.data[id].vps.some(function(p){return "vat|"+p.id===g}))return;
+  /* 고친 칸만 따로 알려 준다: 서버가 다른 사람이 그 사이 적은 내용에 합친다. 회차·연도를 지운 경우는 통째로 지운다.
+     세금예측의 줄 목록은 고치기 전후를 함께 보내 두 사람이 더한 줄을 모두 살린다 */
+  var ps={},lst={},D0=state.data[id];Object.keys(gs).forEach(function(g){
+    var gp=g.split("|");if(gp.length>1&&!D0[{vat:"vps",inc:"ips",corp:"cps",tax:"tps"}[gp[0]]].some(function(p){return p.id===gp[1]}))return;
     var a=old.groups[g]?JSON.parse(old.groups[g]):{},b=cg[g]||{},p={};
     Object.keys(b).forEach(function(k){if(b[k]!==a[k])p[k]=b[k]});Object.keys(a).forEach(function(k){if(!(k in b))p[k]=""});
+    if(gp[0]==="tax")Object.keys(p).forEach(function(k){var lk=k.slice(g.length+1);if(!/^(dl|bl|xl|hid|opt)$/.test(lk))return;
+      var df=lk==="dl"?"0,1,2,3":"";(lst[g]=lst[g]||{})[k]=[a[k]||df,D0.v[k]!==undefined?D0.v[k]:df]});
     ps[g]=p;
   });
-  if(Object.keys(ps).length)item.patch=ps;
+  if(Object.keys(ps).length)item.patch=ps;if(Object.keys(lst).length)item.lists=lst;
   return ch?{item:item,snap:cur}:null;
 }
 var failN={};
@@ -1393,13 +1396,20 @@ function applyMerged(id,sent,groups){
     if(Object.keys(s).length)saved[id].groups[g]=JSON.stringify(s);else delete saved[id].groups[g];
   });
   if(!ch.length||state.sel!==+id)return;
-  var act=document.activeElement;
+  var act=document.activeElement,left={};ch.forEach(function(k){left[k]=1});
   if(!(act&&/^(INPUT|TEXTAREA|SELECT)$/.test(act.tagName)&&act.type!=="checkbox")){drawDetail();return}
   document.querySelectorAll("#detail [data-k],#detail [data-ck]").forEach(function(el){ /* 글을 쓰는 중이면 그 칸은 두고 바뀐 칸만 고친다 */
-    if(el===act)return;var k=el.dataset.ck||el.dataset.k;if(ch.indexOf(k)<0)return;
-    if(el.dataset.ck)el.checked=!!D.v[k];else el.value=D.v[k]||"";
+    if(el===act)return;var k=el.dataset.ck||el.dataset.k;if(ch.indexOf(k)<0)return;delete left[k];
+    if(el.dataset.ck)el.checked=!!D.v[k];else el.value=el.classList.contains("num")?dNum(D.v[k]||""):D.v[k]||"";
   });
-  refreshProg();refreshVat();
+  refreshProg();refreshVat();refreshTax();
+  if(Object.keys(left).length)redrawAfter(act,id); /* 줄이 늘었거나 마감된 것처럼 칸만 고쳐서는 안 되는 변화는 입력을 마친 뒤 다시 그린다 */
+}
+function redrawAfter(act,id){
+  act.addEventListener("focusout",function(){setTimeout(function(){
+    if(state.sel!==+id)return;var n=document.activeElement;
+    if(n&&/^(INPUT|TEXTAREA|SELECT)$/.test(n.tagName)&&n.closest("#detail"))redrawAfter(n,id);else drawDetail();
+  },400)},{once:true});
 }
 function hhmm(iso){var t=new Date(iso);return isNaN(t)?"":String(t.getMonth()+1)+"."+t.getDate()+" "+("0"+t.getHours()).slice(-2)+":"+("0"+t.getMinutes()).slice(-2)}
 function lastOf(c){return c&&c.at?((c.by?c.by+" · ":"")+hhmm(c.at)):""}
@@ -1466,12 +1476,6 @@ function applyGet(id,r,lz){
 }
 /* 화면이 열린 뒤 뒤에서 내 담당 업체 자료만 30곳씩 미리 받아 둔다: 자주 여는 업체는 기다리지 않고,
    나머지 업체는 열 때 받는다(모든 직원이 전체 업체를 한꺼번에 받으면 서버가 붐벼 저장까지 느려진다) */
-/* 목록에서 업체 위에 마우스를 잠깐 올리면 그 업체 자료를 미리 받는다: 누를 때 기다리는 시간이 줄어든다 */
-var hovT=null;
-document.addEventListener("mouseover",function(e){
-  var b=e.target.closest&&e.target.closest("#cl [data-id]");clearTimeout(hovT);if(!b)return;
-  var id=+b.dataset.id;hovT=setTimeout(function(){var D=state.data[id];if(D&&D.lazy&&inflight<2)refreshClient(id)},150);
-});
 var bgOn=false,skip={};
 function bgPrefetch(){
   if(bgOn)return;bgOn=true;

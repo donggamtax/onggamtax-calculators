@@ -373,6 +373,8 @@ async function requestJobs(ids,btn){
   try{const r=await saving(api("auto.jobAdd",{items}));items.forEach(x=>delete S.picks[x.clientId]);S.jobs=(r.jobs||[]).concat(S.jobs);
     if(r.added<items.length)status("이미 대기 중인 작업은 빼고 요청했습니다.","ok");render();renderQueue()}catch(e){}
 }
+/* 시작한 지 1시간이 넘은 진행중 작업은 멈춘 것으로 본다(서버와 같은 기준) */
+const stuck=j=>j.status==="진행중"&&!(Date.now()-new Date(j.doneAt).getTime()<36e5);
 function renderQueue(){
   const box=$("#queue"),cls={"대기":"wait","진행중":"run","완료":"done","실패":"fail"};
   const jobs=[...S.jobs].sort((a,b)=>(b.at||"").localeCompare(a.at||"")).slice(0,40);
@@ -380,7 +382,13 @@ function renderQueue(){
   box.replaceChildren(...jobs.map(j=>{
     const right=el("div",{class:"row",style:"margin:0"});
     if(j.status==="대기"||j.status==="완료"||j.status==="실패")right.append(el("button",{type:"button",class:"lnk",text:j.status==="대기"?"요청 취소":"목록에서 지우기",onclick:()=>saving(api("auto.jobRemove",{id:j.id})).then(()=>{S.jobs=S.jobs.filter(x=>x.id!==j.id);renderQueue();render()}).catch(()=>{})}));
-    return el("div",{class:"job"},el("div",{class:"w"},el("span",{class:"chip "+(cls[j.status]||""),text:j.status}),el("strong",{text:j.name}),el("span",{text:j.tasks.join(" · ")}),
+    if(stuck(j)){
+      const ask=(t,f)=>()=>{if(confirm(j.name+" "+j.tasks.join(" · ")+"\n\n"+t))f()};
+      right.append(
+        el("button",{type:"button",class:"lnk",text:"다시 요청",onclick:ask("위하고에 이미 입력된 내용이 있으면 두 번 들어갈 수 있습니다. 위하고를 먼저 확인하셨나요?",()=>saving(api("auto.jobReset",{id:j.id})).then(r=>{Object.assign(j,r.job);renderQueue();render()}).catch(()=>{}))}),
+        el("button",{type:"button",class:"lnk",text:"목록에서 지우기",onclick:ask("멈춘 작업을 목록에서 지울까요? 위하고에 이미 입력된 내용은 지워지지 않습니다.",()=>saving(api("auto.jobRemove",{id:j.id})).then(()=>{S.jobs=S.jobs.filter(x=>x.id!==j.id);renderQueue();render()}).catch(()=>{}))}));
+    }
+    return el("div",{class:"job"},el("div",{class:"w"},el("span",{class:"chip "+(cls[j.status]||""),text:stuck(j)?"진행중 (1시간 넘음)":j.status}),el("strong",{text:j.name}),el("span",{text:j.tasks.join(" · ")}),
       el("span",{class:"sub",text:[fmtTime(j.at),j.by].filter(Boolean).join(" · ")+(j.doneAt&&j.status!=="대기"?" → "+[j.doneBy,fmtTime(j.doneAt)].filter(Boolean).join(" · "):"")}),j.message?el("span",{class:"sub",text:j.message}):null),right)}));
 }
 
