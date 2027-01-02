@@ -1,14 +1,15 @@
 // 동감 세무회계 식당리스트 서버 (구글 Apps Script)
-// ── 식당리스트 (taxdg.com/eat/) ─────────────────────────────────────────────
-// 로그인 없이 주소를 아는 사람은 누구나 보고 적을 수 있다(대표님 결정). 대신 아래 장치를 둔다.
+// ── 식당리스트 (taxdg.com/staff/) ─────────────────────────────────────────────
+// 직원 전용 페이지(taxdg.com/staff/)의 '식당리스트' 메뉴가 쓴다. 직원 전용 로그인에서 받은 접속 토큰을 여기서도 확인하므로 로그인한 직원만 보고 적을 수 있다.
+// 그러려면 스크립트 속성 SESSION_SECRET에 직원 전용 스크립트와 똑같은 값을 넣어야 한다. 이 파일에는 비밀 값을 적지 않는다.
 //  - 삭제는 시트에서 지우지 않고 '삭제' 칸에 표시만 한다. 그 칸을 비우면 되살아난다.
 //  - 바꾼 내용은 '식당기록' 탭에 이전 값과 함께 남는다.
 //  - 한 시간에 바꿀 수 있는 횟수와 하루에 올릴 수 있는 사진 수에 한도가 있다.
-// 직원 전용 페이지의 스크립트·시트와는 완전히 따로 쓴다. 새 구글 시트에 붙여 넣는 독립 스크립트이며 설치 방법은 README.md.
+// 직원 전용 페이지의 기존 스크립트·시트와는 따로 쓴다. 새 구글 시트에 붙여 넣는 독립 스크립트이며 설치 방법은 README.md.
 // 직원 명단은 이 시트의 '직원' 탭 A열에 적는다(한 칸에 한 명, 적은 순서대로 보인다). 명단에서 빠진 직원의 별점은 시트에는 남고 화면과 평균에서는 빠진다.
 const EAT_SHEET = "식당", EAT_HEAD = ["id", "식당", "음식종류", "가격대", "사진ID", "거래처", "등록일시", "수정일시", "삭제"];
 const EAT_RSHEET = "식당별점", EAT_RHEAD = ["식당id", "직원", "별점", "평", "수정일시"];
-const EAT_LSHEET = "식당기록", EAT_LHEAD = ["일시", "내용", "고른 이름", "식당", "이전 값", "새 값"];
+const EAT_LSHEET = "식당기록", EAT_LHEAD = ["일시", "내용", "직원", "식당", "이전 값", "새 값"];
 const EAT_KINDS = ["한식", "고기", "중식", "일식", "양식", "분식", "아시안", "카페", "기타"];
 const EAT_PRICES = ["1만원 이하", "1만~2만원", "2만~3만원", "3만원 이상"];
 const EAT_PSHEET = "직원", EAT_PHEAD = ["이름"];
@@ -47,12 +48,28 @@ function eatSheet(name, head) {
   return sh;
 }
 
+function eatHmac(secret, msg) {
+  return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(msg, secret, Utilities.Charset.UTF_8)).replace(/=+$/, "");
+}
+// 직원 전용 스크립트의 signToken과 같은 모양: 만료시각.직원이름(URL 인코딩).서명. 맞으면 이름, 아니면 ""
+function eatWho(token) {
+  const secret = PropertiesService.getScriptProperties().getProperty("SESSION_SECRET"), a = String(token || "").split(".");
+  if (!secret) throw fail("식당리스트 스크립트 속성에 SESSION_SECRET이 아직 없습니다.", 503);
+  if (a.length !== 3 || !(Number(a[0]) > Date.now())) return "";
+  const x = eatHmac("cmp", a[2]), y = eatHmac("cmp", eatHmac(secret, a[0] + "." + a[1]));
+  if (x !== y) return "";
+  try { return decodeURIComponent(a[1]); } catch (e) { return ""; }
+}
+
 function eatRoute(action, req) {
+  const who = eatWho(req.token);
+  if (!who) throw fail("다시 로그인해 주세요.", 401);
+  if (eatPeople().indexOf(who) < 0) throw fail("식당리스트 시트의 '직원' 탭에 " + who + " 이름이 없습니다. 탭에 이름을 적은 뒤 새로고침해 주세요.", 403);
   switch (action) {
-    case "eat.list": return eatList();
-    case "eat.rate": return eatRate(req);
-    case "eat.save": return eatSave(req);
-    case "eat.delete": return eatDelete(req);
+    case "eat.list": return eatList(who);
+    case "eat.rate": return eatRate(req, who);
+    case "eat.save": return eatSave(req, who);
+    case "eat.delete": return eatDelete(req, who);
   }
   throw fail("없는 요청입니다.", 404);
 }
@@ -84,14 +101,14 @@ function eatCount() {
   eatLimit("eat_h_" + Utilities.formatDate(new Date(), TZ, "yyyyMMddHH"), EAT_HOUR, 3700, "잠시 저장이 너무 많습니다. 조금 뒤에 다시 해 주세요.");
 }
 
-function eatList() {
+function eatList(who) {
   const people = eatPeople(), rates = {};
   eatRows(EAT_RSHEET, EAT_RHEAD).forEach(r => {
     const id = String(r[0]), who = eatText(r[1]), s = Number(r[2]);
     if (people.indexOf(who) >= 0 && s >= 0.5 && s <= 5) (rates[id] = rates[id] || {})[who] = { s: s, t: eatText(r[3]) };
   });
   return {
-    people: people,
+    people: people, me: who,
     items: eatRows(EAT_SHEET, EAT_HEAD).filter(r => r[0] && !String(r[8])).map(r => ({
       id: String(r[0]), name: eatText(r[1]), kind: String(r[2]), price: Math.max(0, EAT_PRICES.indexOf(String(r[3]))),
       photo: String(r[4] || ""), client: !!String(r[5]), rates: rates[String(r[0])] || {},
@@ -105,9 +122,7 @@ function eatFind(id) {
 }
 
 // s가 0이면 그 사람의 별점과 평을 지운다
-function eatRate(req) {
-  const who = String(req.who || "");
-  if (eatPeople().indexOf(who) < 0) throw fail("이름을 먼저 골라 주세요.");
+function eatRate(req, who) {
   const s = Number(req.s), t = eatIn(req.t, 60);
   if (!(s >= 0 && s <= 5 && s * 2 === Math.floor(s * 2))) throw fail("별점이 올바르지 않습니다.");
   return withLock(() => {
@@ -119,12 +134,12 @@ function eatRate(req) {
       eatPut(EAT_RSHEET, EAT_RHEAD, at, [String(req.id), who, s || "", s ? t : "", new Date().toISOString()]);
       eatLog(s ? "별점" : "별점 지움", who, eatText(shop.v[1]), before, s ? s + " " + t : "");
     }
-    return eatList();
+    return eatList(who);
   });
 }
 
 // photo: 보내지 않으면 그대로, ""이면 빼기, data:image/jpeg;base64,… 이면 새 사진
-function eatSave(req) {
+function eatSave(req, who) {
   const name = eatIn(req.name, 40), kind = String(req.kind || ""), price = EAT_PRICES[Number(req.price)];
   if (!name) throw fail("식당 이름을 적어 주세요.");
   if (EAT_KINDS.indexOf(kind) < 0 || !price) throw fail("음식 종류와 가격대를 골라 주세요.");
@@ -138,21 +153,21 @@ function eatSave(req) {
     const client = (req.client === undefined ? cur && String(cur.v[5]) : req.client) ? "O" : "";
     const now = new Date().toISOString(), id = cur ? String(req.id) : "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     eatPut(EAT_SHEET, EAT_HEAD, cur ? cur.row : 0, [id, name, kind, price, photo, client, cur ? String(cur.v[6]) : now, cur ? now : "", ""]);
-    eatLog(cur ? "식당 고침" : "식당 추가", "", name, cur ? cur.v.slice(1, 6).map(eatText).join(" / ") : "", [name, kind, price, photo, client].join(" / "));
-    return eatList();
+    eatLog(cur ? "식당 고침" : "식당 추가", who, name, cur ? cur.v.slice(1, 6).map(eatText).join(" / ") : "", [name, kind, price, photo, client].join(" / "));
+    return eatList(who);
   });
 }
-function eatDelete(req) {
+function eatDelete(req, who) {
   return withLock(() => {
     const cur = eatFind(req.id);
     eatCount();
     eatSheet(EAT_SHEET, EAT_HEAD).getRange(cur.row, 9).setValue("삭제 " + Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd HH:mm"));
-    eatLog("식당 삭제", "", eatText(cur.v[1]), "", "되살리려면 '식당' 탭의 삭제 칸을 비우세요");
-    return eatList();
+    eatLog("식당 삭제", who, eatText(cur.v[1]), "", "되살리려면 '식당' 탭의 삭제 칸을 비우세요");
+    return eatList(who);
   });
 }
 
-// 사진은 드라이브의 '동감_식당사진' 폴더에 링크 공유로 저장한다(화면을 로그인 없이 보기 때문). 빼거나 바꿔도 폴더에는 남는다.
+// 사진은 드라이브의 '동감_식당사진' 폴더에 링크 공유로 저장한다(화면에서 바로 보이도록). 빼거나 바꿔도 폴더에는 남는다.
 function eatPhoto(data) {
   const m = String(data).match(/^data:image\/jpeg;base64,([A-Za-z0-9+\/=]+)$/);
   if (!m || m[1].length > 1400000) throw fail("사진을 저장할 수 없습니다. 다른 사진으로 해 주세요.");
