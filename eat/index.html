@@ -47,6 +47,8 @@ tr:last-child td{border-bottom:0}
 .shop>button{border:0;background:none;padding:0;flex:none;border-radius:8px}
 .shop img{width:64px;height:64px;object-fit:cover;border-radius:8px;display:block}
 .nm{font-weight:700;font-size:17px;line-height:1.35}
+.cl{color:#2F6FB3;margin-right:3px}
+dialog label.chk{display:flex;align-items:center;gap:10px;min-height:44px;margin:12px 0 0;cursor:pointer}.chk input{width:22px;height:22px;accent-color:var(--brand)}
 .link{border:0;background:none;padding:4px 0;color:var(--muted);font-size:13px;text-decoration:underline;text-underline-offset:3px}
 .link:hover{color:var(--brand)}
 .kind,.price{white-space:nowrap}
@@ -123,6 +125,7 @@ dialog input[type=text],dialog select,dialog textarea{width:100%}
   <h2 id="stt"></h2>
   <label for="name">식당 이름</label><input type="text" id="name" maxlength="40" autocomplete="off">
   <div class="two"><div><label for="kind">음식 종류</label><select id="kind"></select></div><div><label for="price">가격대 <span class="opt">(1인)</span></label><select id="price"></select></div></div>
+  <label class="chk" for="client"><input type="checkbox" id="client">거래처 <span class="opt">(이름 앞에 별표 표시)</span></label>
   <label for="photo">사진 <span class="opt">(없어도 됩니다)</span></label>
   <div class="ph"><img id="pimg" alt="고른 사진" hidden><input type="file" id="photo" accept="image/*"><button class="link" type="button" id="pdel" hidden>사진 빼기</button></div>
   <p class="err" id="se" role="alert"></p>
@@ -130,25 +133,24 @@ dialog input[type=text],dialog select,dialog textarea{width:100%}
 </form></dialog>
 <dialog id="big" aria-label="사진 크게 보기"><img alt=""><button class="btn" type="button" data-close>닫기</button></dialog>
 
-<script src="../staff/config.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
 const KINDS=["한식","고기","중식","일식","양식","분식","아시안","카페","기타"];
 const PRICES=["1만원 이하","1만~2만원","2만~3만원","3만원 이상"];
-// 서버 주소가 있으면 구글 시트(apps-script/Eat.gs)에 저장하고, 없으면 예시 자료로 이 브라우저에만 저장한다
-const API=window.STAFF_API||"";
+// 서버 주소가 있으면 구글 시트(apps-script-eat/Code.gs)에 저장하고, 없으면 예시 자료로 이 브라우저에만 저장한다
+const API="";
 let PEOPLE=API?[]:["직원1","직원2","직원3","직원4"];
 const KEY="dg-eat-draft-2",MEKEY="dg-eat-me";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const pic="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><rect width="400" height="400" fill="#e9c9a0"/><circle cx="200" cy="205" r="140" fill="#3b3430"/><circle cx="200" cy="205" r="118" fill="#c8482c"/><g fill="#fff6e6"><rect x="130" y="150" width="58" height="48" rx="8"/><rect x="215" y="215" width="62" height="50" rx="8"/><rect x="140" y="235" width="50" height="44" rx="8"/></g><g fill="#5d9a45"><circle cx="235" cy="160" r="13"/><circle cx="205" cy="200" r="10"/><circle cx="262" cy="185" r="10"/></g></svg>');
 const r=(s,t)=>({s,t});
 const SAMPLE=[
- {id:"a",name:"예시 김치찌개집",kind:"한식",price:0,photo:pic,rates:{직원1:r(4.5,"국물이 진하고 밥이 잘 나온다"),직원2:r(4,"점심엔 줄이 길다"),직원3:r(5,"계란말이 꼭 시킬 것")}},
+ {id:"a",name:"예시 김치찌개집",client:true,kind:"한식",price:0,photo:pic,rates:{직원1:r(4.5,"국물이 진하고 밥이 잘 나온다"),직원2:r(4,"점심엔 줄이 길다"),직원3:r(5,"계란말이 꼭 시킬 것")}},
  {id:"b",name:"예시 돈가스",kind:"일식",price:1,photo:"",rates:{직원1:r(3.5,"양이 많다"),직원2:r(4.5,"바삭하고 소스가 맛있다"),직원3:r(3.5,""),직원4:r(4,"혼자 먹기 편하다")}},
  {id:"c",name:"예시 쌀국수",kind:"아시안",price:1,photo:"",rates:{직원2:r(3,"무난하다"),직원4:r(4.5,"해장으로 좋다")}},
  {id:"d",name:"예시 중국집",kind:"중식",price:1,photo:"",rates:{직원1:r(2.5,"짬뽕이 짜다"),직원3:r(3,"탕수육은 괜찮다"),직원4:r(2,"")}},
- {id:"e",name:"예시 회식 고깃집",kind:"고기",price:3,photo:"",rates:{직원1:r(5,"회식은 여기"),직원3:r(4.5,"단체석이 넓다"),직원4:r(4.5,"된장찌개까지 맛있다")}},
+ {id:"e",name:"예시 회식 고깃집",client:true,kind:"고기",price:3,photo:"",rates:{직원1:r(5,"회식은 여기"),직원3:r(4.5,"단체석이 넓다"),직원4:r(4.5,"된장찌개까지 맛있다")}},
  {id:"f",name:"예시 새로 생긴 분식집",kind:"분식",price:0,photo:"",rates:{}}];
 let db=API?[]:SAMPLE,me="",busy=false,ready=!API,key="avg",dir=-1,cur=null,star=0,photo="";
 try{me=localStorage.getItem(MEKEY)||"";if(!API){const o=JSON.parse(localStorage.getItem(KEY));if(o&&Array.isArray(o.db))db=o.db}}catch(e){}
@@ -186,7 +188,7 @@ function draw(){
  $("count").textContent=(list.length===db.length?`식당 ${db.length}곳`:`식당 ${db.length}곳 중 ${list.length}곳`)+(me?". 점선 칸을 누르면 내 별점과 평을 적을 수 있습니다.":". 오른쪽 위에서 내 이름을 고르면 별점을 줄 수 있습니다.");
  $("rows").innerHTML=list.map(x=>{const a=avg(x),c=Object.keys(x.rates).length;return `<tr>
  <td class="avg">${a===null?'<span class="none">아직 없음</span>':`<b>${a.toFixed(1)}</b><small>${c}명 평가</small>`}</td>
- <td class="shop-c"><div class="shop">${x.photo?`<button type="button" data-big="${esc(x.id)}" aria-label="${esc(x.name)} 사진 크게 보기"><img src="${esc(src(x.photo))}" alt="" loading="lazy"></button>`:""}<div><div class="nm">${esc(x.name)}</div><button class="link" type="button" data-edit="${esc(x.id)}" aria-label="${esc(x.name)} 고치기">고치기</button></div></div></td>
+ <td class="shop-c"><div class="shop">${x.photo?`<button type="button" data-big="${esc(x.id)}" aria-label="${esc(x.name)} 사진 크게 보기"><img src="${esc(src(x.photo))}" alt="" loading="lazy"></button>`:""}<div><div class="nm">${x.client?'<span class="cl" role="img" aria-label="거래처" title="거래처">★</span>':""}${esc(x.name)}</div><button class="link" type="button" data-edit="${esc(x.id)}" aria-label="${esc(x.name)} 고치기">고치기</button></div></div></td>
  <td class="kind">${esc(x.kind)}</td><td class="price">${PRICES[x.price]??""}</td>
  ${PEOPLE.map(p=>{const v=x.rates[p],body=v?`${stars(v.s)}<span class="n">${v.s.toFixed(1)}</span>${v.t?`<p class="say">${esc(v.t)}</p>`:""}`:"";
   return `<td class="rate"><span class="who">${esc(p)}</span>${p===me?`<button type="button" class="mine" data-rate="${esc(x.id)}">${body||'<span class="add">별점 주기</span>'}</button>`:`<div>${body||'<span class="none">아직 없음</span>'}</div>`}</td>`}).join("")}</tr>`}).join("")||`<tr><td class="empty" colspan="${COLS.length}">${db.length?"조건에 맞는 식당이 없습니다.":"아직 식당이 없습니다. 식당 추가를 눌러 첫 식당을 넣어 주세요."}</td></tr>`;
@@ -198,7 +200,7 @@ $("pick").onclick=e=>{const b=e.target.closest("[data-s]");if(b){setStar(+b.data
 function openRate(id){cur=id;const x=find(id),v=x.rates[me];$("rt").textContent=`${x.name}, ${me}의 별점`;$("say").value=v?.t||"";$("re").textContent="";$("rdel").hidden=!v;setStar(v?.s||0);$("rd").showModal()}
 function setPhoto(p){photo=p;$("pimg").hidden=$("pdel").hidden=!p;if(p)$("pimg").src=src(p);else $("pimg").removeAttribute("src")}
 let asked=false;
-function openShop(id){cur=id;asked=false;const x=id?find(id):{name:"",kind:KINDS[0],price:0,photo:""};$("stt").textContent=id?"식당 고치기":"식당 추가";$("name").value=x.name;$("kind").value=x.kind;$("price").value=x.price;$("photo").value="";$("se").textContent="";$("sdel").hidden=!id;$("sdel").textContent="식당 삭제";setPhoto(x.photo);$("sd").showModal()}
+function openShop(id){cur=id;asked=false;const x=id?find(id):{name:"",kind:KINDS[0],price:0,photo:""};$("stt").textContent=id?"식당 고치기":"식당 추가";$("name").value=x.name;$("kind").value=x.kind;$("price").value=x.price;$("client").checked=!!x.client;$("photo").value="";$("se").textContent="";$("sdel").hidden=!id;$("sdel").textContent="식당 삭제";setPhoto(x.photo);$("sd").showModal()}
 async function commit(next,action,data,errEl,dlg){if(busy)return;errEl.textContent="";
  if(API){busy=true;const b=dlg.querySelectorAll(".act button"),m=dlg.querySelector(".main");b.forEach(x=>x.disabled=true);m.textContent="저장 중";
   try{await call(action,data);dlg.close();draw()}catch(e){errEl.textContent=e.message}finally{busy=false;b.forEach(x=>x.disabled=false);m.textContent="저장"}return}
@@ -210,8 +212,8 @@ $("rdel").onclick=()=>commit(db.map(x=>{if(x.id!==cur)return x;const rates={...x
 $("sf").onsubmit=e=>{e.preventDefault();const name=$("name").value.trim();
  if(!name){$("se").textContent="식당 이름을 적어 주세요.";$("name").focus();return}
  if(db.some(x=>x.id!==cur&&x.name.replace(/\s/g,"")===name.replace(/\s/g,""))){$("se").textContent="이미 목록에 있는 식당입니다.";return}
- const d={name,kind:$("kind").value,price:+$("price").value,photo};
- commit(cur?db.map(x=>x.id===cur?{...x,...d}:x):[...db,{id:"s"+Date.now().toString(36),rates:{},...d}],"eat.save",{id:cur||"",name,kind:d.kind,price:d.price,...(photo===(cur?find(cur)?.photo:"")?{}:{photo})},$("se"),$("sd"))};
+ const d={name,kind:$("kind").value,price:+$("price").value,client:$("client").checked,photo};
+ commit(cur?db.map(x=>x.id===cur?{...x,...d}:x):[...db,{id:"s"+Date.now().toString(36),rates:{},...d}],"eat.save",{id:cur||"",name,kind:d.kind,price:d.price,client:d.client,...(photo===(cur?find(cur)?.photo:"")?{}:{photo})},$("se"),$("sd"))};
 $("sdel").onclick=()=>{if(!asked){asked=true;$("sdel").textContent="정말 삭제";$("se").textContent="모든 직원의 별점과 평도 함께 지워집니다.";return}commit(db.filter(x=>x.id!==cur),"eat.delete",{id:cur},$("se"),$("sd"))};
 $("pdel").onclick=()=>{$("photo").value="";setPhoto("")};
 $("photo").onchange=async e=>{const f=e.target.files[0];if(!f)return;$("se").textContent="";const u=URL.createObjectURL(f);
@@ -232,8 +234,8 @@ cols();$("demo").hidden=!!API;
 if(API)load();else draw();
 const hot=window.claude?.hot;
 const back=d=>{if(!d||API)return;$("q").value=d.q||"";$("fk").value=d.fk||"";$("fp").value=d.fp||"";if(d.key){key=d.key;dir=d.dir}draw();
- if(d.rd&&find(d.cur)){openRate(d.cur);$("say").value=d.say;setStar(d.star)}else if(d.sd&&(!d.cur||find(d.cur))){openShop(d.cur);$("name").value=d.name;$("kind").value=d.kind;$("price").value=d.price;setPhoto(d.photo)}};
-hot?.snapshot?.(()=>({q:$("q").value,fk:$("fk").value,fp:$("fp").value,key,dir,cur,star,rd:$("rd").open,sd:$("sd").open,say:$("say").value,name:$("name").value,kind:$("kind").value,price:$("price").value,photo}));
+ if(d.rd&&find(d.cur)){openRate(d.cur);$("say").value=d.say;setStar(d.star)}else if(d.sd&&(!d.cur||find(d.cur))){openShop(d.cur);$("name").value=d.name;$("kind").value=d.kind;$("price").value=d.price;$("client").checked=!!d.client;setPhoto(d.photo)}};
+hot?.snapshot?.(()=>({q:$("q").value,fk:$("fk").value,fp:$("fp").value,key,dir,cur,star,rd:$("rd").open,sd:$("sd").open,say:$("say").value,name:$("name").value,kind:$("kind").value,price:$("price").value,client:$("client").checked,photo}));
 hot?.ready?hot.ready(back):back(hot?.data);
 }
 </script>
